@@ -1,0 +1,9 @@
+{
+  "name": "d2-arch-page-skill",
+  "private": true,
+  "type": "module",
+  "description": "Build an interactive dynamic-composition diagram page from a D2 source file",
+  "dependencies": {
+    "@d2lang/d2": "^0.4.0"
+  }
+}
