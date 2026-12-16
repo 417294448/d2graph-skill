@@ -1,1 +1,66 @@
 # d2graph-skill
+
+一个 Claude Code skill（`d2-arch-page`）：把代码仓库、文档或口述的系统画成**一张**图，输出可离线打开的单文件 HTML，支持导出 SVG、PNG（1x/2x/3x）和 ZIP。页面同时内嵌静态与动态两份图，默认打开静态图，页面内可切换 静态 / 动态（`M`）与画布背景（`B`）；用户明确要求动态效果时，构建加 `--animated` 让页面默认打开动态图（连线流动 / 图标传输动画），并可导出动画 SVG。
+
+渲染用 `@d2lang/d2`（WASM），不需要安装原生 D2 CLI，也不需要管理员权限。`.d2` 只是临时中间产物，写在系统临时目录，产物页面不含源码。
+
+## 内置 13 套场景模板
+
+| 类别 | 模板 |
+|---|---|
+| 技术架构 | 分层架构 `layered`、服务组件架构 `microservices`、部署架构 `deployment`、数据管道 `data-pipeline`、CI/CD `cicd` |
+| 流程与交互 | 业务流程图 `flowchart`、泳道图 `swimlane`、时序图 `sequence`、状态机 `state-machine` |
+| 数据与结构 | ER 图 `er`、思维导图 `mindmap`、组织架构 `org-chart`、路线图 `timeline` |
+
+每套都是能直接构建的 `.d2`，文件头写明适用场景、节点预算和改写规则；如何按需求选模板见 [references/templates.md](references/templates.md)。
+
+## 安装
+
+需要 Node 18+（自检脚本需要 Node 22+ 和本机 Chrome / Edge / Chromium）。
+
+```bash
+npm install
+```
+
+把本目录放到（或软链接到）Claude Code 的 skills 目录，例如 `~/.claude/skills/d2-arch-page`，之后对 Claude 说"把这个项目画成架构图""给登录流程画个时序图"即可触发。完整工作流见 [SKILL.md](SKILL.md)。
+
+## 手动使用
+
+```bash
+# 构建：单画板 .d2 → 单文件 HTML（默认打开静态图；加 --animated 默认打开动态图；--layout 不传时读取 .d2 里的 layout-engine）
+node scripts/build.mjs <input.d2> <output.html>
+
+# 自检：导出是否正常，并检查动态播放/暂停、静态无残留动画、画布背景切换，同时把图片落盘
+node scripts/check.mjs <output.html> --out <images-dir> --screenshot <shot.png> --anim
+```
+
+构建回执会给出页面默认"铺满宽度"时的缩放估算（最多放大到 2 倍），低于 45% 说明图太宽、文字难以阅读，调整办法见 [references/templates.md](references/templates.md) 的「可读性调整」。
+
+试一下：
+
+```bash
+node scripts/build.mjs templates/microservices.d2 .d2-page/demo/demo.html
+```
+
+## 产物页面
+
+- 网格画布，裁切角标标出导出范围，左上角显示画布尺寸与缩放比例；
+- 静态 / 动态切换（`M`）与画布背景预设切换（`B`：浅灰蓝 / 纯白 / 暖米 / 淡青），导出的 SVG / PNG 跟随当前背景；
+- 铺满宽度（默认，纵向超出随页面滚动）/ 适应窗口 / 实际尺寸（可拖拽平移）三档缩放、全屏；快捷键 `0`、`F`；动态模式下另有播放 / 暂停与 `Space`；
+- 导出列表直接显示文件名和像素尺寸；浅色 / 深色跟随系统。
+
+## 目录
+
+```
+SKILL.md                  skill 入口与工作流
+scripts/build.mjs         .d2 → 单文件 HTML
+scripts/check.mjs         无头浏览器自检 + 导出图片
+assets/page.template.html 产物页面模板
+templates/                13 套场景模板
+references/               模板选择、抽取方法、D2 语法、动画与构建管线
+examples/single-arch.d2   单画板示例
+```
+
+## 限制
+
+只走 WASM 渲染：能出 SVG、动画 SVG、PNG、ZIP；GIF、MP4、PDF、PPTX 需要原生 D2 CLI。D2 的动画仍是 alpha 特性，`@d2lang/d2` 版本已在 `package-lock.json` 中锁定。中文依赖系统字体渲染，不同机器上的 PNG 会有细微差异。

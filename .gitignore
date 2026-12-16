@@ -1,0 +1,25 @@
+# 依赖（缺失时按 SKILL.md 执行 npm install 重新安装）
+node_modules/
+
+# 本地运行 skill 产生的构建产物（HTML / 导出图片 / ZIP）
+.d2-page/
+
+# 临时 .d2 中间文件（正常应写在系统临时目录，防止误落到仓库）
+*.d2
+!examples/**/*.d2
+!templates/**/*.d2
+
+# 日志
+npm-debug.log*
+*.log
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# Claude Code 本地配置
+.claude/settings.local.json

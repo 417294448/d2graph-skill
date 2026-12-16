@@ -1,5 +1,7 @@
 # 单板动画与构建管线
 
+页面同时内嵌静态与动态两份图，默认打开静态图（关掉连线流动与图标传输）；加 `--animated` 时默认打开动态图。页面内可随时切换两种模式。
+
 ## 单板动画（D2）
 
 ```d2
@@ -16,22 +18,30 @@ a -> e: custom { icon.style.animated: 3/s; icon.shape: diamond }  # circle|squar
 
 ## build.mjs 做了什么
 
-输入单画板 `.d2`（可放在系统临时目录），输出单文件 HTML（内嵌画板、动画 SVG、播放器脚本，**不含源码**）：
+输入单画板 `.d2`（可放在系统临时目录），输出单文件 HTML（**不含源码**）：
 
 1. `d2.validate(source)`：校验语法；有错误直接失败并打印行列。
-2. `d2.compile(source, { layout, target: '*', animateInterval, animateDuration })`。
+2. `d2.compile(source, { layout, target: '*', animateInterval, animateDuration })`（过渡帧必须在编译阶段就带上才会生成；页面要能切到动态图，所以总是带上）。
 3. 枚举画板，**要求只有 root 一个**，否则报错退出。
-4. 渲染两份静态 SVG（浅色 + 深色主题，`scale: 1`、`pad` 统一、`salt` 防止 ID 冲突），记录宽高。
+4. 渲染两份静态 SVG（浅色 + 深色主题，`scale: 1`、`pad` 统一、`salt` 防止 ID 冲突）用于导出，记录宽高：先在编译结果上关掉 `animated` / `iconAnimation` / `iconShape`，所以导出的 SVG 永远不含动画。
    - 形状数 >100 警告；存在非内嵌 `href` 警告。
-5. 渲染整段动画 SVG（单画板关闭 `animateProgress`，不显示时间轴进度线），解析时间轴并校验画板在停留点唯一可见。
-6. 打包 payload 注入 `assets/page.template.html`：`title` / `description` / `fileName`（取自输出 HTML 文件名，用于下载文件命名）/ 画板 / 动画，**不包含 `.d2` 源码**。
+5. 总是渲染两份嵌入页面的图：带浅色 + 深色主题的静态 SVG（`staticSvg`），以及整段动画 SVG（`animated`，单画板关闭 `animateProgress`，不显示时间轴进度线）；同时渲染导出的动画 SVG（`animatedFile`）。解析时间轴并校验画板在停留点唯一可见。
+   - 所有 SVG 里尺寸接近整张画布的底色矩形会被打上 `data-canvas="1"`，页面切换画布背景时靠它定位。
+6. 按画布尺寸估算页面默认"铺满宽度"时的缩放（参照 1440×900 视口，最多放大到 2 倍），低于 45% 打 warning，提示缩短主链。
+7. 打包 payload 注入 `assets/page.template.html`：`mode`（`static` / `animated`，页面默认打开哪种）/ `canvases`（两份图各自的画布尺寸）/ `title` / `description` / `fileName`（取自输出 HTML 文件名，用于下载文件命名）/ 画板 / `staticSvg` / `animated` / `animatedFile`，**不包含 `.d2` 源码**。
 
 ## 页面（模板）行为
 
-- 播放/暂停：控制连线流动、图标传输等循环动画（Web Animations API）。单画板时隐藏上一板/下一板、标签页、计数与进度条。
-- 图注：`vars.d2-config.data.root` 提供则显示，否则隐藏图注卡片。
-- 下载：当前画板 SVG / PNG 1x/2x/3x；全部 PNG/ZIP；全部 SVG/ZIP；动画 SVG。PNG 由浏览器把 SVG 画到 canvas 导出，填充色取舞台背景，主题跟随系统深浅色。
-- 自检：`?selftest=1` 会播放 3.5 秒验证推进、导出画板 PNG 与两个 ZIP，并把结果和 base64 写进 DOM 供 `scripts/check.mjs` 收集。
+- 布局：顶栏（文件名 + 快捷键）→ 大标题与描述 → 网格画布（图居中，四角裁切标记即导出范围，左上角实时显示画布尺寸与缩放比例）→ 图注与参数表 + 导出列表。
+- 画布：底色由画布背景预设决定（浅灰蓝 / 纯白 / 暖米 / 淡青），切换时同步改画布底色矩形、连线标签遮罩（`.fill-N7`）与画布容器底色；导出的 SVG / PNG 也跟随当前预设。竖长图（高 > 宽 × 1.2）允许更高的显示高度。
+- 悬浮控制坞：静态 / 动态切换、画布背景切换、播放/暂停（两套机制一起控制：连线流动 `style.animated` 是 CSS 动画，走 Web Animations API；图标沿线传输 `icon.style.animated` 是 SMIL `<animateMotion>`，不在 `getAnimations()` 里，挂在内层 `svg.d2-svg` 自己的时钟上，须对外层和内层 `<svg>` 都调用 `pauseAnimations()` / `unpauseAnimations()`。自检会断言暂停后两者都停）、铺满宽度（默认，最多放大到 2 倍，纵向超出随页面滚动）/ 适应窗口 / 实际尺寸三档缩放切换（实际尺寸下可拖拽平移）、全屏。单画板时隐藏上一板/下一板、标签页、计数与进度条。
+- 切换模式会整张换图并重绑状态：动画、缩放、播放控件都按新模式重置；静态与动态两份图的画布尺寸可能不同，缩放按各自尺寸重算。
+- 静态模式（默认打开）：隐藏播放/暂停、进度条与"动画 SVG"导出行；切到动态模式后显示。
+- 快捷键：`M` 静态/动态，`B` 画布背景，`Space` 播放/暂停，`0` 切换缩放，`F` 全屏，`←` / `→` 切换画板（多画板时）。
+- 图注：`vars.d2-config.data.root` 提供则显示图注，否则用 `description` 作为"关于这张图"；两者都没有则隐藏。
+- 下载：导出列表逐行显示格式、实际文件名与像素尺寸——SVG、PNG @1x/2x/3x、动画 SVG；另有全部 PNG/ZIP、全部 SVG/ZIP。PNG 由浏览器把 SVG 画到 canvas 导出，填充色取画布背景，主题跟随系统深浅色。
+- 视觉：浅色/深色跟随系统；强调色与模板 `main` 主线同色（浅 `#2F6FDE` / 深 `#6E9BFF`）；只用系统字体（SF Pro / PingFang SC / Segoe UI / 微软雅黑），技术数据用等宽字体，完全离线。
+- 自检：`?selftest=1` 会切到动态图播放 3.5 秒验证推进与暂停、切回静态图确认没有残留动画、逐个切换画布背景确认底色变化与导出跟随，然后导出画板 PNG 与两个 ZIP，并把结果和 base64 写进 DOM 供 `scripts/check.mjs` 收集。
 - `prefers-reduced-motion`：不自动播放。
 
 ## check.mjs 做了什么
@@ -40,8 +50,8 @@ a -> e: custom { icon.style.animated: 3/s; icon.shape: diamond }  # circle|squar
 
 - 等待 `#selftest` 出现（默认 90s；`--wait` 可调）；
 - **继续等待逐板 PNG 与两个 ZIP 的 base64 全部写入 DOM**（`#selftest` 先于它们出现，早收集会漏文件）；
-- 断言：`ready=true`、播放推进（结束时间 > 开始时间）、无浏览器报错/资源加载失败；
-- 可选 `--out <dir>`：写入 `<slug>.png`（2x）、`<slug>.svg`，`all-boards@2x.zip`，`--anim` 再写 `*-animated.svg`；
+- 断言：`ready=true`、播放推进（结束时间 > 开始时间）、暂停后 SMIL 时钟不再前进且没有仍在运行的 Web Animation（`pause:ok`）、切回静态图后没有残留动画（`static:ok`）、画布背景预设切换后底色确实变化且导出的 SVG 跟随预设、无浏览器报错/资源加载失败；
+- 可选 `--out <dir>`：写入 `<slug>.png`（2x）、`<slug>.svg`，`all-boards@2x.zip`，`--anim` 再写 `*-animated.svg`（页面始终内嵌动画 SVG）；
 - 可选 `--screenshot <png>` 截页面图（`--board N` 指定画板）。
 
 ## 已知限制与取舍

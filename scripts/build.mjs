@@ -1,9 +1,13 @@
 #!/usr/bin/env node
-// 构建单张动态架构图页面（每次一张图，产物不含 D2 源码）
+// 构建单张架构图页面（每次一张图，产物不含 D2 源码）
 // 输入 .d2 只允许 root 一个画板，可放在系统临时目录，不落地到工作区。
-// 用法: node scripts/build.mjs <input.d2> <output.html>
+// 用法: node scripts/build.mjs <input.d2> <output.html> [--animated]
 //         [--interval 2600] [--duration 400] [--pad 40]
 //         [--theme 0] [--dark-theme 200] [--layout elk|dagre|tala]
+// 页面同时内嵌静态与动态两份图，默认打开静态图（无连线流动、无图标传输）；
+// 加 --animated 则默认打开动态图。页面内可随时切换 静态 / 动态 与画布背景预设。
+// --layout 不传时读取 .d2 里 vars.d2-config.layout-engine，都没有则用 elk。
+// 回执包含画板尺寸、形状/连接数、页面"适应窗口"缩放估算（低于 45% 告警）与页面大小。
 // 依赖: @d2lang/d2 (WASM)。优先使用本 skill 目录下的 node_modules；
 //       也可用环境变量 D2_NODE_MODULES 指向其它 node_modules 目录。
 import { createRequire } from 'node:module';
@@ -47,7 +51,7 @@ function parseArgs(argv) {
   return { positional, flags };
 }
 
-const USAGE = '用法: node scripts/build.mjs <input.d2> <output.html> [--interval ms] [--duration ms] [--pad px] [--theme id] [--dark-theme id] [--layout elk|dagre|tala]';
+const USAGE = '用法: node scripts/build.mjs <input.d2> <output.html> [--animated] [--interval ms] [--duration ms] [--pad px] [--theme id] [--dark-theme id] [--layout elk|dagre|tala]';
 
 const { positional, flags } = parseArgs(process.argv.slice(2));
 const [inputArg, outputArg] = positional;
@@ -64,9 +68,17 @@ const duration = Number(flags.duration ?? 400);
 const pad = Number(flags.pad ?? 40);
 const theme = Number(flags.theme ?? 0);
 const darkTheme = Number(flags['dark-theme'] ?? 200);
-const layout = String(flags.layout ?? 'elk');
 const maxShapesPerBoard = 100;
 const maxPageBytes = 4 * 1024 * 1024;
+const minReadableZoom = 0.45;
+// 页面默认打开静态图；--animated 让页面默认打开动态图。两种图始终都内嵌。
+const animatedMode = Boolean(flags.animated);
+
+// 参照 1440×900 视口估算页面默认"铺满宽度"时的缩放（与模板 CSS 一致）：
+// 画布可用宽约 1232px，最多放大到 2 倍；"适应窗口"模式另有高度上限（70vh≈630px，竖长图放宽到 1100px）。
+function fillZoom(width) {
+  return Math.min(2, 1232 / width);
+}
 
 if (!Number.isFinite(interval) || interval <= 0) {
   console.error('--interval 必须是正数（毫秒）');
@@ -79,6 +91,9 @@ if (!(duration >= 0 && duration < interval)) {
 
 const source = readFileSync(inputPath, 'utf8');
 const template = readFileSync(templatePath, 'utf8');
+// 未传 --layout 时沿用 .d2 里 vars.d2-config.layout-engine 的声明（如流程图模板用 dagre），都没有则用 elk。
+const declaredLayout = (source.match(/^\s*layout-engine:\s*(elk|dagre|tala)\b/m) || [])[1];
+const layout = String(flags.layout ?? declaredLayout ?? 'elk');
 
 function collectBoards(board, parts, kind, out) {
   out.push({
@@ -178,6 +193,36 @@ function parseTimeline(svg, boardCount, intervalMs, durationMs) {
   return groups;
 }
 
+// 静态图：编译后关掉连线流动与图标传输，渲染出的 SVG 不含 CSS 关键帧与 SMIL。
+// iconShape 也要一起去掉，否则 D2 会在连线中间留一个孤立的静态图标。
+function freeze(diagram) {
+  const still = JSON.parse(JSON.stringify(diagram));
+  for (const shape of still.shapes || []) shape.animated = false;
+  for (const connection of still.connections || []) {
+    connection.animated = false;
+    delete connection.iconAnimation;
+    delete connection.iconShape;
+  }
+  if (still.root) still.root.animated = false;
+  return still;
+}
+
+// 给画布底色矩形打上 data-canvas="1"，页面切换画布背景时靠它定位。
+// 只有尺寸接近整张画布的矩形才是画布底色，避免误伤表格、节点等形状。
+function tagCanvas(svg) {
+  const box = (svg.match(/<svg[^>]*viewBox="0 0 (\d+) (\d+)"/) || []).slice(1).map(Number);
+  if (box.length !== 2) return svg;
+  let done = false;
+  return svg.replace(/<rect\b[^>]*>/g, (tag) => {
+    if (done) return tag;
+    const width = Number((tag.match(/\bwidth="([^"]+)"/) || [])[1]);
+    const height = Number((tag.match(/\bheight="([^"]+)"/) || [])[1]);
+    if (!width || !height || width < box[0] * 0.8 || height < box[1] * 0.8) return tag;
+    done = true;
+    return tag.replace(/^<rect\b/, '<rect data-canvas="1"');
+  });
+}
+
 const D2 = loadD2();
 const d2 = new D2();
 let exitCode = 0;
@@ -188,7 +233,7 @@ try {
   }
   if (!report.valid) throw new Error('D2 源码校验未通过，先修复上面的错误');
 
-  // 过渡帧必须在 compile 阶段就带上 animate-duration 才会生成。
+  // 过渡帧必须在 compile 阶段就带上 animate-duration 才会生成；页面要能切到动态，所以总是带上。
   const root = await d2.compile(source, { layout, target: '*', animateInterval: interval, animateDuration: duration });
   const { diagram, renderOptions } = root;
   const boards = collectBoards(diagram, [], 'root', []);
@@ -207,6 +252,8 @@ try {
     board.slug = slug(board.path, index);
 
     const compiled = await d2.compile(source, { layout, target: board.path });
+    // 导出的 SVG / PNG 始终是静态图；动画只存在于页面切到动态模式时与动画 SVG 里。
+    const still = freeze(compiled.diagram);
     const base = {
       ...compiled.renderOptions,
       scale: 1,
@@ -216,8 +263,10 @@ try {
       noXMLTag: true,
       salt: `s${index}`,
     };
-    board.light = await d2.render(compiled.diagram, { ...base, themeID: theme, darkThemeID: null });
-    board.dark = await d2.render(compiled.diagram, { ...base, themeID: darkTheme, darkThemeID: null });
+    board.light = tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: null }));
+    board.dark = tagCanvas(await d2.render(still, { ...base, themeID: darkTheme, darkThemeID: null }));
+    // 静态图直接嵌入页面：浅色与深色主题都在里面，跟随系统配色。
+    board.page = tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: darkTheme }));
     const size = board.light.match(/<svg[^>]*\swidth="(\d+)"\sheight="(\d+)"/);
     board.width = size ? Number(size[1]) : 0;
     board.height = size ? Number(size[2]) : 0;
@@ -244,15 +293,21 @@ try {
     // 单画板没有画板切换，D2 的时间轴进度线只是视觉噪声，关闭。
     animateProgress: boards.length > 1,
   };
-  const animated = await d2.render(diagram, { ...animatedBase, noXMLTag: true });
-  const animatedFile = await d2.render(diagram, { ...animatedBase, noXMLTag: false });
+  const animatedSvg = tagCanvas(await d2.render(diagram, { ...animatedBase, noXMLTag: true }));
+  const animatedFile = tagCanvas(await d2.render(diagram, { ...animatedBase, noXMLTag: false }));
+  const staticSvg = boards[0].page;
 
-  const frames = parseTimeline(animated, boards.length, interval, duration);
-  const canvas = (animated.match(/<svg[^>]*viewBox="0 0 (\d+) (\d+)"/) || []).slice(1).map(Number);
-  if (canvas.length !== 2) throw new Error('无法读取动画画布尺寸');
+  const canvasOf = (svg) => (svg.match(/<svg[^>]*viewBox="0 0 (\d+) (\d+)"/) || []).slice(1).map(Number);
+  const staticCanvas = canvasOf(staticSvg);
+  const animatedCanvas = canvasOf(animatedSvg);
+  if (staticCanvas.length !== 2 || animatedCanvas.length !== 2) throw new Error('无法读取画布尺寸');
+  const canvas = animatedMode ? animatedCanvas : staticCanvas;
 
   // D2 把所有画板放在一张共享画布的左上角。页面里把每个画板居中；
   // 有过渡帧相连的画板必须用同一个偏移，否则过渡时内容会跳。
+  const frames = parseTimeline(animatedSvg, boards.length, interval, duration);
+  const frameCount = frames.length;
+  const tweenFrames = frames.length - boards.length;
   const framesPerSlot = boards.map((_, k) => frames.filter((g) => g.slot === k).length);
   const chainOf = [0];
   for (let k = 1; k < boards.length; k += 1) chainOf.push(framesPerSlot[k] > 1 ? chainOf[k - 1] : chainOf[k - 1] + 1);
@@ -263,13 +318,13 @@ try {
   });
   const groups = frames.map((g) => {
     const size = chainSize.get(chainOf[g.slot]);
-    return { slot: g.slot, dx: Math.round((canvas[0] - size.width) / 2), dy: Math.round((canvas[1] - size.height) / 2) };
+    return { slot: g.slot, dx: Math.round((animatedCanvas[0] - size.width) / 2), dy: Math.round((animatedCanvas[1] - size.height) / 2) };
   });
 
-  const d2Version = (animated.match(/d2Version="([^"]+)"/) || animated.match(/data-d2-version="([^"]+)"/) || [])[1] || 'unknown';
-  const tweenFrames = frames.length - boards.length;
+  const d2Version = (animatedSvg.match(/d2Version="([^"]+)"/) || animatedSvg.match(/data-d2-version="([^"]+)"/) || [])[1] || 'unknown';
 
   const payload = {
+    mode: animatedMode ? 'animated' : 'static',
     title,
     description,
     fileName: path.basename(outputPath, path.extname(outputPath)),
@@ -279,11 +334,16 @@ try {
     interval,
     duration,
     canvas: { width: canvas[0], height: canvas[1] },
+    canvases: {
+      static: { width: staticCanvas[0], height: staticCanvas[1] },
+      animated: { width: animatedCanvas[0], height: animatedCanvas[1] },
+    },
     boards: boards.map(({ path: boardPath, kind, name, caption, slug: fileSlug, width, height, light, dark }) => ({
       path: boardPath, kind, name, caption, slug: fileSlug, width, height, light, dark,
     })),
     groups,
-    animated,
+    staticSvg,
+    animated: animatedSvg,
     animatedFile,
   };
 
@@ -302,15 +362,22 @@ try {
   const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
   console.log(`已生成 ${outputPath}`);
   console.log(`  标题: ${title}`);
-  console.log(`  画板: ${boards.length} 个，播放间隔 ${interval}ms，过渡 ${duration}ms，布局 ${layout}，D2 ${d2Version}`);
+  console.log(`  模式: 默认打开${animatedMode ? '动态（--animated）' : '静态（默认）'}，页面内可切换 静态 / 动态 与画布背景`);
+  console.log(`  画板: ${boards.length} 个，布局 ${layout}，D2 ${d2Version}`);
   for (const b of boards) {
     console.log(`    ${b.slug.padEnd(40)} ${b.width}x${b.height}  ${b.shapes} 形状 / ${b.connections} 连接  ${b.name}`);
   }
-  console.log(`  动画: ${frames.length} 个画面（过渡帧 ${tweenFrames} 个），时间轴 ${(boards.length * interval) / 1000}s，画布 ${canvas[0]}x${canvas[1]}`);
+  console.log(`  画布: 静态 ${staticCanvas[0]}x${staticCanvas[1]}，动态 ${animatedCanvas[0]}x${animatedCanvas[1]}`);
+  console.log(`  动画: ${frameCount} 个画面（过渡帧 ${tweenFrames} 个），播放间隔 ${interval}ms，过渡 ${duration}ms，时间轴 ${(boards.length * interval) / 1000}s`);
   console.log(`  过渡帧分布: ${framesPerSlot.join(' / ')}`);
   console.log(`  页面: ${kb(pageBytes)}`);
+  const zoom = fillZoom(canvas[0]);
+  console.log(`  可读性: 默认铺满宽度时约缩放到 ${Math.round(zoom * 100)}%（参照 1440×900 视口）`);
+  if (zoom < minReadableZoom) {
+    console.log(`[warning] 画布 ${canvas[0]}×${canvas[1]} 铺满宽度后文字难以阅读：缩短主链（合并同步步骤、去掉中转节点、把连线标签的说明移进节点），主链仍 ≥ 6 段时改用 direction: down；调整办法见 references/templates.md「可读性调整」`);
+  }
   if (pageBytes > maxPageBytes) {
-    console.log('[warning] 页面超过 4 MB，主要是过渡帧占体积；可减小 --duration，或减少会触发过渡的画板');
+    console.log('[warning] 页面超过 4 MB，主要是过渡帧与内嵌图占体积；可减小 --duration，或减少会触发过渡的画板');
   }
 } catch (error) {
   console.error(`构建失败: ${error.message}`);

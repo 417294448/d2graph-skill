@@ -1,0 +1,89 @@
+# 模板: 时间线 / 路线图 (timeline)
+# 回答: 分几个阶段推进、每个阶段做什么、关键里程碑在哪
+# 适用: 项目计划、产品路线图、版本规划、迁移/重构分期方案、个人学习计划
+# 预算: 3–6 个阶段，每个阶段 2–4 项任务，里程碑 ≤ 1 个/阶段；总计 ≤ 28
+# 改写:
+#   - 保留 classes 块，只改 vars 与正文
+#   - 每个阶段一个容器，标签写"阶段名\n时间段"；阶段之间用 class: main 串成一条主线
+#   - 阶段内任务用 grid-rows（= 该阶段条目数）固定从上到下的书写顺序；里程碑/交付物用 class: doc 放在最后
+#   - 连线只连在阶段容器之间，不要给阶段内的任务连边（它们是 grid 格子，连边会打乱布局）
+#   - 当前进行中的阶段可把阶段容器设为 class: core 以示强调
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme: 0
+    dark-theme: 200
+    theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    title: 单体拆分微服务路线图
+    description: 分四个阶段把单体应用平滑迁移到微服务架构
+    data: {
+      root: "迁移路线|先打基础设施与可观测性，再按业务域逐步拆分，最后下线单体；每阶段都有可验证的里程碑"
+    }
+  }
+}
+
+style: {
+  fill: "#F6F9FC"
+  stroke: "#CBD6E0"
+  stroke-width: 2
+  border-radius: 12
+}
+
+# ---- 统一样式（所有模板共用，保持不变）----
+classes: {
+  actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
+  core: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"; bold: true}}
+  store: {shape: cylinder; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  queue: {shape: queue; style: {fill: "#FFE7CB"; stroke-width: 0; border-radius: 20; font-color: "#9E2146"}}
+  ext: {shape: cloud; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  muted: {style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  start: {shape: oval; style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 20; shadow: true; font-color: "#6772E5"}}
+  decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  io: {shape: parallelogram; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  doc: {shape: page; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  table: {style: {fill: "#E6EBF1"; stroke: "#FFFFFF"; stroke-width: 1; border-radius: 12; font-color: "#6772E5"; bold: true}}
+  main: {style: {stroke: "#6772E5"; stroke-width: 2; animated: true}}
+  data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
+  event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
+  async: {style: {stroke: "#8A94A6"; stroke-dash: 3}}
+  warn: {style.stroke: "#D14343"}
+}
+
+direction: right
+
+p1: 阶段一 基础设施\n2027 Q1 {
+  grid-rows: 3
+  k8s: 搭建 K8s 集群
+  obs: 接入监控与链路追踪
+  m1: 里程碑：新服务可一键发布 {class: doc}
+}
+
+p2: 阶段二 拆分用户域\n2027 Q2 {
+  class: core
+  grid-rows: 3
+  user: 用户服务独立部署
+  gw: 引入 API 网关
+  m2: 里程碑：登录流量 100% 切换 {class: doc}
+}
+
+p3: 阶段三 拆分交易域\n2027 Q3 {
+  grid-rows: 4
+  order: 订单服务
+  pay: 支付服务
+  mq: 引入消息队列
+  m3: 里程碑：大促零故障 {class: doc}
+}
+
+p4: 阶段四 下线单体\n2027 Q4 {
+  grid-rows: 3
+  migrate: 剩余接口迁移
+  off: 单体只读后下线
+  m4: 里程碑：单体机器回收 {class: doc}
+}
+
+p1 -> p2: 平台就绪 {class: main}
+p2 -> p3: 网关可路由 {class: main}
+p3 -> p4: 核心域完成 {class: main}

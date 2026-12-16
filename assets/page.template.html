@@ -8,129 +8,369 @@
 <style>
   :root {
     color-scheme: light dark;
-    --bg: #f5f6f8;
-    --panel: #ffffff;
-    --stage: #ffffff;
-    --text: #16181d;
-    --muted: #5b6170;
-    --line: #e2e5eb;
-    --accent: #0d32b2;
-    --accent-soft: #e8edfd;
+    --paper: #f5f5f7;
+    --surface: #ffffff;
+    --ink: #1d1d1f;
+    --ink-2: #6e6e73;
+    --ink-3: #a1a1a6;
+    --hair: rgba(0, 0, 0, .08);
+    --hair-strong: rgba(0, 0, 0, .14);
+    --accent: #2f6fde;
     --on-accent: #ffffff;
+    --accent-wash: rgba(47, 111, 222, .08);
+    --grid: rgba(29, 29, 31, .09);
+    --glass: rgba(255, 255, 255, .72);
+    --glass-edge: rgba(255, 255, 255, .6);
+    --dock-shadow: 0 10px 40px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .06);
+    --tick: rgba(29, 29, 31, .38);
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB",
+            "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", "Cascadia Mono", Consolas, monospace;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+    --gutter: clamp(20px, 4vw, 56px);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #121318;
-      --panel: #1b1d25;
-      --stage: #141726;
-      --text: #e9eaf0;
-      --muted: #9da3b4;
-      --line: #2d303b;
-      --accent: #9db2ff;
-      --accent-soft: #252a44;
-      --on-accent: #10131f;
+      --paper: #000000;
+      --surface: #121217;
+      --ink: #f5f5f7;
+      --ink-2: #a1a1a6;
+      --ink-3: #6e6e73;
+      --hair: rgba(255, 255, 255, .1);
+      --hair-strong: rgba(255, 255, 255, .18);
+      --accent: #6e9bff;
+      --on-accent: #050a18;
+      --accent-wash: rgba(110, 155, 255, .12);
+      --grid: rgba(255, 255, 255, .07);
+      --glass: rgba(36, 36, 44, .66);
+      --glass-edge: rgba(255, 255, 255, .08);
+      --dock-shadow: 0 10px 40px rgba(0, 0, 0, .5), 0 0 0 1px rgba(255, 255, 255, .04);
+      --tick: rgba(255, 255, 255, .4);
     }
   }
+
   * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
   body {
     margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font: 15px/1.6 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    font: 15px/1.6 var(--sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
-  .wrap { max-width: 1400px; margin: 0 auto; padding: 28px 24px 56px; }
-  header { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
-  h1 { margin: 0; font-size: 24px; line-height: 1.3; }
-  .desc { margin: 6px 0 0; color: var(--muted); max-width: 68ch; }
-  .meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; color: var(--muted); font-size: 13px; }
-  .meta div { display: flex; gap: 6px; }
-  .meta dt::after { content: ":"; }
-  .meta dd { margin: 0; color: var(--text); }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
-  .stage { background: var(--stage); padding: 20px; min-height: 240px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-  .stage svg { display: block; width: 100%; height: auto; max-height: 68vh; }
-  .player { margin-top: 14px; padding: 12px 16px 14px; }
-  .row { display: flex; align-items: center; gap: 12px; }
-  button {
-    font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
-    border-radius: 8px; padding: 6px 12px; cursor: pointer;
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+
+  /* ---------- 顶栏 ---------- */
+  .bar {
+    position: sticky; top: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    height: 48px; padding: 0 var(--gutter);
+    background: color-mix(in srgb, var(--paper) 78%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--hair);
   }
-  button:hover { border-color: var(--accent); }
-  button:disabled { opacity: .5; cursor: default; }
-  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .icon { width: 34px; padding: 6px 0; text-align: center; }
-  .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); min-width: 76px; }
-  .progress { flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  .file { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--ink-2); font-size: 13px; }
+  .file svg { flex: none; color: var(--ink); }
+  .file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .keys { display: flex; align-items: center; gap: 18px; margin: 0; padding: 0; list-style: none; color: var(--ink-2); font-size: 12px; }
+  .keys li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  kbd {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 22px; height: 20px; padding: 0 6px;
+    font: 500 11px/1 var(--mono); color: var(--ink);
+    background: var(--surface); border: 1px solid var(--hair-strong); border-bottom-width: 2px; border-radius: 5px;
+  }
+
+  /* ---------- 标题 ---------- */
+  .page { max-width: 1480px; margin: 0 auto; padding: 0 var(--gutter) 72px; }
+  /* 标题是这张图的名称，不是首屏主角：比区块标题 h2（21px）高一档（×1.333 ≈ 28px），
+     不压过画布里的图；中文字面饱满，字距只轻微收紧。 */
+  .hero { padding: clamp(24px, 3vw, 40px) 0 clamp(16px, 2vw, 24px); }
+  h1 {
+    margin: 0; max-width: 32em;
+    font-size: clamp(24px, 1.95vw, 28px); line-height: 1.25; font-weight: 600; letter-spacing: -.01em;
+    text-wrap: balance;
+    /* 中文标题只在空格处换行，避免把"报案"这类词拆到两行；没有空格的超长标题再任意断开。 */
+    word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .desc { margin: 6px 0 0; max-width: 48em; color: var(--ink-2); font-size: 15px; line-height: 1.6; text-wrap: pretty; }
+
+  /* ---------- 画布 ---------- */
+  .stage {
+    position: relative;
+    background-color: var(--surface);
+    background-image: radial-gradient(var(--grid) 1px, transparent 1.2px);
+    background-size: 22px 22px;
+    background-position: 11px 11px;
+    border-radius: 20px;
+    box-shadow: inset 0 0 0 1px var(--hair);
+    overflow: hidden;
+  }
+  .stage:fullscreen { border-radius: 0; box-shadow: none; display: flex; flex-direction: column; }
+  .readout {
+    position: absolute; top: 18px; left: 22px; z-index: 2;
+    display: flex; gap: 18px; margin: 0; color: var(--ink-3); font-size: 12px; pointer-events: none;
+  }
+  .readout div { display: flex; gap: 6px; }
+  .readout dt { font-family: var(--sans); }
+  .readout dd { margin: 0; color: var(--ink-2); }
+  .viewport {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 360px; padding: 72px 48px 112px;
+    overflow: hidden;
+  }
+  .stage:fullscreen .viewport { flex: 1; min-height: 0; }
+  .frame { position: relative; flex: 0 1 auto; min-width: 0; max-width: 100%; line-height: 0; }
+  .crop {
+    position: absolute; inset: -12px; pointer-events: none;
+    --l: 14px;
+    background:
+      linear-gradient(var(--tick), var(--tick)) top left / var(--l) 1px no-repeat,
+      linear-gradient(var(--tick), var(--tick)) top left / 1px var(--l) no-repeat,
+      linear-gradient(var(--tick), var(--tick)) top right / var(--l) 1px no-repeat,
+      linear-gradient(var(--tick), var(--tick)) top right / 1px var(--l) no-repeat,
+      linear-gradient(var(--tick), var(--tick)) bottom left / var(--l) 1px no-repeat,
+      linear-gradient(var(--tick), var(--tick)) bottom left / 1px var(--l) no-repeat,
+      linear-gradient(var(--tick), var(--tick)) bottom right / var(--l) 1px no-repeat,
+      linear-gradient(var(--tick), var(--tick)) bottom right / 1px var(--l) no-repeat;
+  }
+  .frame svg { display: block; max-width: 100%; width: auto; height: auto; }
+  /* 铺满宽度（默认）：图按画布可用宽度等比缩放，纵向超出时随页面滚动；最多放大到 2 倍，避免小图被吹得过大 */
+  .stage[data-zoom="fill"] .frame { width: min(100%, calc(var(--canvas-w) * 2)); }
+  .stage[data-zoom="fill"] .frame svg { width: 100%; height: auto; max-height: none; }
+  /* 适应窗口：整张图在一屏内可见 */
+  .stage[data-zoom="fit"] .frame svg { max-height: min(70vh, 860px); }
+  /* 竖长图（流程图、状态机）自上而下阅读，允许更高、随页面滚动，避免缩得过小 */
+  .stage[data-shape="tall"][data-zoom="fit"] .frame svg { max-height: max(70vh, 1100px); }
+  .stage:fullscreen[data-zoom] .frame svg { max-height: calc(100vh - 200px); }
+
+  /* 原始尺寸：可滚动、可拖拽平移 */
+  .stage[data-zoom="actual"] .viewport { display: block; overflow: auto; max-height: 78vh; cursor: grab; text-align: center; }
+  .stage[data-zoom="actual"] .viewport.dragging { cursor: grabbing; user-select: none; }
+  .stage[data-zoom="actual"] .frame { display: inline-block; max-width: none; margin: 12px; text-align: left; }
+  .stage[data-zoom="actual"] .frame svg { max-width: none; max-height: none; }
+  .stage:fullscreen[data-zoom="actual"] .viewport { max-height: none; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .frame { animation: resolve .9s var(--ease) both; }
+    @keyframes resolve {
+      from { opacity: 0; transform: scale(.985); filter: blur(6px); }
+      to { opacity: 1; transform: none; filter: none; }
+    }
+  }
+
+  /* ---------- 悬浮控制坞 ---------- */
+  .dock {
+    position: absolute; left: 50%; bottom: 22px; z-index: 3; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 4px; padding: 5px;
+    background: var(--glass);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    backdrop-filter: saturate(180%) blur(24px);
+    border: 1px solid var(--glass-edge);
+    border-radius: 999px;
+    box-shadow: var(--dock-shadow);
+  }
+  .dock .sep { width: 1px; height: 20px; margin: 0 4px; background: var(--hair-strong); }
+  .tool {
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 36px; padding: 0 14px;
+    font-size: 13px; font-weight: 500; white-space: nowrap;
+    background: transparent; border: 0; border-radius: 999px; cursor: pointer;
+    transition: background-color .2s var(--ease), transform .15s var(--ease);
+  }
+  .tool:hover { background: var(--accent-wash); }
+  .tool:active { transform: scale(.96); }
+  .tool:disabled { opacity: .4; cursor: default; }
+  .tool svg { flex: none; }
+  .tool.round { width: 36px; padding: 0; justify-content: center; }
+  .play { min-width: 92px; justify-content: center; color: var(--on-accent); background: var(--accent); }
+  .play:hover { background: var(--accent); filter: brightness(1.08); }
+  .play .i-pause, .play[aria-pressed="true"] .i-play { display: none; }
+  .play[aria-pressed="true"] .i-pause { display: block; }
+  .zoom svg { display: none; }
+  .stage[data-zoom="fill"] .zoom .i-fit,
+  .stage[data-zoom="fit"] .zoom .i-actual,
+  .stage[data-zoom="actual"] .zoom .i-fill { display: block; }
+  #mode .i-anim, #mode[data-mode="animated"] .i-static { display: none; }
+  #mode[data-mode="animated"] .i-anim { display: block; }
+  .swatch { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--hair-strong); }
+  .counter { padding: 0 8px; color: var(--ink-2); font-size: 12px; }
+  .progress { width: 72px; height: 3px; margin: 0 6px; border-radius: 2px; background: var(--hair-strong); overflow: hidden; }
   .progress i { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
-  .counter { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; min-width: 52px; text-align: right; }
-  .tabs { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 12px 0 0; padding: 0; }
-  .tab { display: flex; align-items: baseline; gap: 6px; padding: 5px 10px; font-size: 13px; }
-  .tab .no { color: var(--muted); font-variant-numeric: tabular-nums; }
-  .tab .kd { color: var(--muted); font-size: 12px; }
-  .tab[aria-current="true"] { background: var(--accent-soft); border-color: var(--accent); }
-  .caption { margin-top: 14px; padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; }
-  .caption h2 { margin: 0; font-size: 17px; }
-  .caption p { margin: 0; color: var(--muted); flex: 1 1 320px; }
-  .downloads { margin-top: 14px; padding: 14px 18px 16px; display: grid; gap: 10px; }
-  .downloads h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
-  .btns { display: flex; flex-wrap: wrap; gap: 8px; }
-  .hint { margin: 0; color: var(--muted); font-size: 13px; min-height: 20px; }
-  details { margin-top: 14px; padding: 12px 18px; }
-  summary { cursor: pointer; font-weight: 600; }
-  pre { margin: 12px 0 0; padding: 14px; background: var(--bg); border-radius: 8px; overflow: auto; max-height: 420px; }
-  code { font: 13px/1.5 "Cascadia Mono", Consolas, "SF Mono", monospace; }
+
+  /* 多画板标签（本 skill 默认单画板时隐藏） */
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 0; padding: 0; list-style: none; }
+  .tab {
+    display: flex; align-items: baseline; gap: 8px; padding: 6px 12px; font-size: 13px;
+    background: transparent; border: 1px solid var(--hair-strong); border-radius: 999px; cursor: pointer;
+  }
+  .tab .no, .tab .kd { color: var(--ink-3); font-size: 12px; }
+  .tab .no { font-family: var(--mono); }
+  .tab[aria-current="true"] { color: var(--accent); background: var(--accent-wash); border-color: transparent; }
+
+  /* ---------- 下方信息 ---------- */
+  .lower {
+    display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(28px, 5vw, 80px);
+    margin-top: clamp(40px, 5vw, 64px);
+  }
+  h2 { margin: 0 0 14px; font-size: 21px; line-height: 1.25; font-weight: 600; letter-spacing: -.01em; }
+  .caption { margin-bottom: 32px; }
+  .caption p { margin: 0; max-width: 40em; color: var(--ink-2); font-size: 15px; line-height: 1.7; text-wrap: pretty; }
+  .spec { display: grid; grid-template-columns: max-content 1fr; margin: 0; border-top: 1px solid var(--hair); }
+  .spec dt, .spec dd { padding: 11px 0; border-bottom: 1px solid var(--hair); font-size: 13px; }
+  .spec dt { padding-right: 32px; color: var(--ink-2); }
+  .spec dd { margin: 0; }
+
+  .exports { margin: 0; padding: 0; list-style: none; background: var(--surface); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--hair); overflow: hidden; }
+  .exports li + li { border-top: 1px solid var(--hair); }
+  .exp {
+    display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto 16px; align-items: center; gap: 16px;
+    width: 100%; padding: 14px 18px; text-align: left;
+    background: transparent; border: 0; cursor: pointer;
+    transition: background-color .2s var(--ease);
+  }
+  .exp:hover { background: var(--accent-wash); }
+  .exp:disabled { cursor: progress; opacity: .55; }
+  .exp:focus-visible { outline-offset: -2px; }
+  .exp b { font-size: 15px; font-weight: 600; }
+  .exp .fn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); font-size: 12px; }
+  .exp .px { color: var(--ink-3); font-size: 12px; text-align: right; white-space: nowrap; }
+  .exp svg { color: var(--accent); }
+  .bundle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 14px 2px 0; font-size: 13px; color: var(--ink-2); }
+  .link { padding: 0; background: none; border: 0; color: var(--accent); cursor: pointer; }
+  .link:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .link:disabled { opacity: .5; cursor: progress; }
+  .hint { min-height: 22px; margin: 12px 2px 0; color: var(--ink-2); font-size: 13px; }
+  .hint.ok { color: var(--accent); }
+
+  footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--hair); color: var(--ink-3); font-size: 12px; }
+
+  @media (max-width: 860px) {
+    .keys { display: none; }
+    h2 { font-size: 19px; }
+    .lower { grid-template-columns: 1fr; }
+    .viewport { padding: 56px 20px 96px; min-height: 280px; }
+    .tool .lbl { display: none; }
+    .tool:not(.play) { width: 36px; padding: 0; justify-content: center; }
+    .play { min-width: 0; }
+    .exp { grid-template-columns: 6.5em minmax(0, 1fr) 16px; }
+    .exp .px { display: none; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div>
-      <h1 id="title"></h1>
-      <p class="desc" id="desc"></p>
-    </div>
-    <dl class="meta">
-      <div><dt>画板</dt><dd id="m-boards"></dd></div>
-      <div><dt>引擎</dt><dd id="m-engine"></dd></div>
-      <div><dt>生成</dt><dd id="m-time"></dd></div>
-    </dl>
-  </header>
+<header class="bar">
+  <div class="file">
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+      <rect x="1.5" y="2.5" width="6" height="5" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
+      <rect x="10.5" y="10.5" width="6" height="5" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
+      <path d="M4.5 7.5v3.5a2 2 0 0 0 2 2h4" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round"/>
+    </svg>
+    <span class="mono" id="file"></span>
+  </div>
+  <ul class="keys" aria-label="快捷键">
+    <li id="key-play"><kbd>Space</kbd>播放 / 暂停</li>
+    <li><kbd>M</kbd>静态 / 动态</li>
+    <li><kbd>B</kbd>画布背景</li>
+    <li><kbd>0</kbd>切换缩放</li>
+    <li><kbd>F</kbd>全屏</li>
+  </ul>
+</header>
+
+<div class="page">
+  <section class="hero">
+    <h1 id="title"></h1>
+    <p class="desc" id="desc"></p>
+  </section>
 
   <main>
-    <section class="card stage" id="stage" aria-label="动态构图"></section>
-
-    <section class="card player" aria-label="播放控制">
-      <div class="row">
-        <button class="icon" id="prev" type="button" aria-label="上一画板">&#8249;</button>
-        <button class="primary" id="play" type="button">播放</button>
-        <button class="icon" id="next" type="button" aria-label="下一画板">&#8250;</button>
+    <section class="stage" id="stage" data-zoom="fill" aria-label="架构图">
+      <dl class="readout">
+        <div><dt>画布</dt><dd class="mono" id="r-size"></dd></div>
+        <div><dt>缩放</dt><dd class="mono" id="r-zoom"></dd></div>
+      </dl>
+      <div class="viewport" id="viewport">
+        <div class="frame" id="frame"><span class="crop" aria-hidden="true"></span></div>
+      </div>
+      <div class="dock" role="toolbar" aria-label="播放与视图">
+        <button class="tool round" id="prev" type="button" aria-label="上一画板">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="tool play" id="play" type="button" aria-pressed="false">
+          <svg class="i-play" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 2.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L4.4 1.7a.6.6 0 0 0-.9.5Z" fill="currentColor"/></svg>
+          <svg class="i-pause" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="2" width="2.8" height="10" rx=".9" fill="currentColor"/><rect x="8.2" y="2" width="2.8" height="10" rx=".9" fill="currentColor"/></svg>
+          <span id="play-label">播放</span>
+        </button>
+        <button class="tool round" id="next" type="button" aria-label="下一画板">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
         <div class="progress" aria-hidden="true"><i id="bar"></i></div>
-        <span class="counter" id="counter"></span>
+        <span class="counter mono" id="counter"></span>
+        <span class="sep" aria-hidden="true"></span>
+        <button class="tool" id="mode" type="button" data-mode="static" aria-pressed="false" title="切换 静态 / 动态（M）">
+          <svg class="i-static" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.2" y="3.2" width="9.6" height="9.6" rx="2" stroke="currentColor" stroke-width="1.5"/></svg>
+          <svg class="i-anim" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 4.5h5M2.5 8h6M2.5 11.5h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M10.6 3.6v8.8a.5.5 0 0 0 .8.4l3-4.4a.5.5 0 0 0 0-.6l-3-4.4a.5.5 0 0 0-.8.4Z" fill="currentColor"/></svg>
+          <span class="lbl" id="mode-label">静态</span>
+        </button>
+        <button class="tool" id="bg" type="button" title="切换画布背景（B）">
+          <span class="swatch" id="bg-swatch" aria-hidden="true"></span>
+          <span class="lbl" id="bg-label">浅灰蓝</span>
+        </button>
+        <button class="tool zoom" id="zoom" type="button" title="切换缩放（0）">
+          <svg class="i-actual" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg class="i-fit" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5l4-4M6.5 9.5l-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <svg class="i-fill" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8h11M2.5 8 5 5.5M2.5 8 5 10.5M13.5 8 11 5.5M13.5 8 11 10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="lbl" id="zoom-label">适应窗口</span>
+        </button>
+        <button class="tool" id="full" type="button" title="全屏（F）">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 6V3.5a1 1 0 0 1 1-1H6M10 2.5h2.5a1 1 0 0 1 1 1V6M13.5 10v2.5a1 1 0 0 1-1 1H10M6 13.5H3.5a1 1 0 0 1-1-1V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <span class="lbl" id="full-label">全屏</span>
+        </button>
       </div>
-      <ol class="tabs" id="tabs"></ol>
     </section>
+    <ol class="tabs" id="tabs"></ol>
 
-    <section class="card caption" aria-live="polite">
-      <h2 id="cap-title"></h2>
-      <p id="cap-text"></p>
-    </section>
+    <div class="lower">
+      <section aria-label="图注与参数">
+        <div class="caption" aria-live="polite">
+          <h2 id="cap-title"></h2>
+          <p id="cap-text"></p>
+        </div>
+        <dl class="spec">
+          <dt>画布尺寸</dt><dd class="mono" id="m-size"></dd>
+          <dt id="m-anims-label">连线动画</dt><dd id="m-anims"></dd>
+          <dt>渲染引擎</dt><dd class="mono" id="m-engine"></dd>
+          <dt>布局算法</dt><dd class="mono" id="m-layout"></dd>
+          <dt class="multi">画板</dt><dd class="multi" id="m-boards"></dd>
+          <dt>生成于</dt><dd class="mono" id="m-time"></dd>
+        </dl>
+      </section>
 
-    <section class="card downloads" aria-label="下载">
-      <h3>下载当前画板</h3>
-      <div class="btns">
-        <button type="button" data-act="svg">SVG</button>
-        <button type="button" data-act="png1">PNG 1x</button>
-        <button type="button" data-act="png2">PNG 2x</button>
-        <button type="button" data-act="png3">PNG 3x</button>
-      </div>
-      <h3>全部画板</h3>
-      <div class="btns">
-        <button type="button" data-act="zip-png">全部 PNG（ZIP）</button>
-        <button type="button" data-act="zip-svg">全部 SVG（ZIP）</button>
-        <button type="button" data-act="anim">动画 SVG</button>
-      </div>
-      <p class="hint" id="hint"></p>
-    </section>
+      <section class="downloads" aria-labelledby="dl-title">
+        <h2 id="dl-title">导出</h2>
+        <ul class="exports">
+          <li><button class="exp" type="button" data-act="svg"><b>SVG 矢量</b><span class="fn mono" data-fn="svg"></span><span class="px mono" data-px="1"></span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+          <li><button class="exp" type="button" data-act="png1"><b>PNG @1x</b><span class="fn mono" data-fn="png1"></span><span class="px mono" data-px="1"></span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+          <li><button class="exp" type="button" data-act="png2"><b>PNG @2x</b><span class="fn mono" data-fn="png2"></span><span class="px mono" data-px="2"></span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+          <li><button class="exp" type="button" data-act="png3"><b>PNG @3x</b><span class="fn mono" data-fn="png3"></span><span class="px mono" data-px="3"></span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+          <li><button class="exp" type="button" data-act="anim"><b>动画 SVG</b><span class="fn mono" data-fn="anim"></span><span class="px">保留连线动画</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+        </ul>
+        <p class="bundle">
+          <span>打包下载</span>
+          <button class="link" type="button" data-act="zip-png">全部 PNG（ZIP）</button>
+          <button class="link" type="button" data-act="zip-svg">全部 SVG（ZIP）</button>
+        </p>
+        <p class="hint" id="hint" role="status"></p>
+      </section>
+    </div>
   </main>
+
+  <footer id="foot"></footer>
 </div>
 
 <script id="payload" type="application/json">__PAYLOAD__</script>
@@ -142,25 +382,55 @@
   const total = boards.length * data.interval;
   const KIND = { root: '总览', layers: '下钻', scenarios: '视角', steps: '步骤' };
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const size = (w, h) => `${w} × ${h}`;
 
   $('title').textContent = data.title;
   $('desc').textContent = data.description;
+  if (!data.description) $('desc').hidden = true;
   document.title = data.title;
+  $('file').textContent = `${data.fileName}.html`;
+  $('r-size').textContent = size(data.canvas.width, data.canvas.height);
+  $('m-size').textContent = `${size(data.canvas.width, data.canvas.height)} px`;
   $('m-boards').textContent = `${boards.length} 个`;
-  $('m-engine').textContent = `D2 ${data.d2Version} · ${data.layout}`;
+  $('m-engine').textContent = `D2 ${data.d2Version}`;
+  $('m-layout').textContent = data.layout;
   $('m-time').textContent = data.generatedAt;
+  $('foot').textContent = `由 D2 ${data.d2Version} 渲染，布局引擎 ${data.layout}。离线单文件，不含源码。`;
 
   // 本 skill 每次只出一张图：单画板时隐藏画板切换控件，只保留播放/暂停（控制连线流动等动画）。
   const single = boards.length === 1;
   if (single) {
     for (const id of ['prev', 'next', 'counter', 'tabs']) $(id).style.display = 'none';
-    document.querySelector('.progress').style.display = 'none';
-    if (!boards[0].caption) document.querySelector('.caption').style.display = 'none';
+    for (const el of document.querySelectorAll('.progress, .multi')) el.style.display = 'none';
   }
 
+  // 页面同时内嵌静态与动态两份图：初始模式由构建时的 --animated 决定，默认静态；
+  // 页面内可随时切换两种模式，以及画布背景预设。
+  const initialMode = data.mode === 'animated' ? 'animated' : 'static';
+  const PRESETS = [
+    { id: 'mist', name: '浅灰蓝', fill: '#F6F9FC', stroke: '#CBD6E0' },
+    { id: 'white', name: '纯白', fill: '#FFFFFF', stroke: '#E3E8EE' },
+    { id: 'sand', name: '暖米', fill: '#FBF7F0', stroke: '#E6DCCB' },
+    { id: 'mint', name: '淡青', fill: '#F1F8F6', stroke: '#CFE3DD' },
+  ];
+  const SVG_NS = 'http://www.w3.org/2000/svg';
   const stage = $('stage');
-  stage.innerHTML = data.animated;
-  const svg = stage.querySelector('svg');
+  const viewport = $('viewport');
+  const frame = $('frame');
+  const box = () => data.canvases[mode];
+
+  let mode = initialMode;
+  let presetIndex = 0;
+  let svg = null;
+  let canvas = null;
+  let timeline = [];
+  let free = [];
+  let smilClocks = [];
+  let frameEls = [];
+  let playerReady = false;
+  let motionCount = 0;
+  let current = 0;
+  let playing = false;
 
   // 时间轴动画（画板切换、过渡帧、进度线）统一 seek；
   // 连线流动、图标传输这类循环动画独立运行，只跟随暂停和播放。
@@ -169,22 +439,87 @@
     const all = svg.getAnimations({ subtree: true });
     return { timeline: all.filter(isTimeline), free: all.filter((a) => !isTimeline(a)) };
   };
-  let { timeline, free } = collect();
+  // 图标沿线传输（icon.style.animated）是 SMIL <animateMotion>，不在 getAnimations() 里；
+  // 它们挂在内层 svg.d2-svg 自己的时钟上，所以外层和内层 <svg> 都要一起暂停/恢复。
+  const runSmil = (run) => smilClocks.forEach((s) => (run ? s.unpauseAnimations() : s.pauseAnimations()));
   const clock = () => timeline.find((a) => /^d2Transition/.test(a.animationName || ''));
-  const playerReady = timeline.filter((a) => /^d2Transition/.test(a.animationName || '')).length === data.groups.length;
-
-  // D2 把所有画板放在一张共享画布的左上角，这里按构建时算好的偏移把每个画面居中。
-  const frameEls = [...svg.querySelectorAll('g[style*="d2Transition"]')]
-    .sort((a, b) => Number((a.getAttribute('style').match(/d2Transition-\S+?-(\d+)/) || [])[1]) - Number((b.getAttribute('style').match(/d2Transition-\S+?-(\d+)/) || [])[1]));
-  const canvas = svg.viewBox.baseVal;
-  frameEls.forEach((el, index) => {
-    const offset = data.groups[index];
-    if (offset && (offset.dx || offset.dy)) el.setAttribute('transform', `translate(${offset.dx} ${offset.dy})`);
-  });
   const hold = (data.duration + data.interval) / 2;
 
-  let current = 0;
-  let playing = false;
+  // 画布背景预设：改画布底色矩形、连线标签遮罩（.fill-N7）与画布容器的底色。
+  function applyPreset() {
+    const preset = PRESETS[presetIndex];
+    stage.style.backgroundColor = preset.fill;
+    const rect = svg.querySelector('[data-canvas]');
+    if (rect) {
+      rect.setAttribute('fill', preset.fill);
+      rect.setAttribute('stroke', preset.stroke);
+    }
+    let style = svg.querySelector('style[data-canvas-style]');
+    if (!style) {
+      style = document.createElementNS(SVG_NS, 'style');
+      style.setAttribute('data-canvas-style', '1');
+      svg.append(style);
+    }
+    style.textContent = `.fill-N7{fill:${preset.fill} !important}`;
+    $('bg-label').textContent = preset.name;
+    $('bg-swatch').style.backgroundColor = preset.fill;
+  }
+
+  // 导出的 SVG / PNG 同样跟随当前背景预设。
+  function paintText(text) {
+    const preset = PRESETS[presetIndex];
+    return text
+      .replace(/<rect\b[^>]*data-canvas="1"[^>]*>/, (tag) => tag
+        .replace(/\bfill="[^"]*"/, `fill="${preset.fill}"`)
+        .replace(/\bstroke="[^"]*"/, `stroke="${preset.stroke}"`))
+      .replace(/\.fill-N7\{fill:[^}]*\}/g, `.fill-N7{fill:${preset.fill}}`);
+  }
+
+  // 换图并重绑所有状态：动画、缩放、播放控件都按新模式重置。
+  function mount(next) {
+    mode = next;
+    for (const el of [...frame.querySelectorAll('svg')]) el.remove();
+    frame.insertAdjacentHTML('afterbegin', mode === 'animated' ? data.animated : data.staticSvg);
+    svg = frame.querySelector('svg');
+    // 给外层 SVG 写入固有尺寸，CSS 才能在"适应窗口"时等比缩小、在"实际尺寸"时按 1:1 显示。
+    const dims = box();
+    svg.setAttribute('width', String(dims.width));
+    svg.setAttribute('height', String(dims.height));
+    canvas = svg.viewBox.baseVal;
+    ({ timeline, free } = collect());
+    smilClocks = [...frame.querySelectorAll('svg')];
+    // D2 把所有画板放在一张共享画布的左上角，这里按构建时算好的偏移把每个画面居中。
+    frameEls = [...svg.querySelectorAll('g[style*="d2Transition"]')]
+      .sort((a, b) => Number((a.getAttribute('style').match(/d2Transition-\S+?-(\d+)/) || [])[1]) - Number((b.getAttribute('style').match(/d2Transition-\S+?-(\d+)/) || [])[1]));
+    frameEls.forEach((el, index) => {
+      const offset = data.groups[index];
+      if (offset && (offset.dx || offset.dy)) el.setAttribute('transform', `translate(${offset.dx} ${offset.dy})`);
+    });
+    const animated = mode === 'animated';
+    playerReady = animated && timeline.filter((a) => /^d2Transition/.test(a.animationName || '')).length === data.groups.length;
+    motionCount = svg.querySelectorAll('.d2-moving-icons, [style*="dashdraw"]').length;
+    applyPreset();
+
+    stage.dataset.shape = dims.height > dims.width * 1.2 ? 'tall' : '';
+    $('r-size').textContent = size(dims.width, dims.height);
+    $('m-size').textContent = `${size(dims.width, dims.height)} px`;
+    $('m-anims').textContent = animated ? (motionCount ? `${motionCount} 条，循环播放` : '无') : '无（静态）';
+    $('mode').dataset.mode = mode;
+    $('mode-label').textContent = animated ? '动态' : '静态';
+    $('mode').setAttribute('aria-pressed', String(animated));
+    for (const id of ['play', 'key-play']) $(id).style.display = animated ? '' : 'none';
+    document.querySelector('[data-act="anim"]').closest('li').style.display = animated ? '' : 'none';
+
+    playing = false;
+    $('play-label').textContent = '播放';
+    $('play').setAttribute('aria-pressed', 'false');
+    if (animated) seek(current * data.interval + hold);
+    // 铺满宽度模式按这张图的固有宽度封顶（最多 2 倍），两种模式各自的画布尺寸可能不同。
+    frame.style.setProperty('--canvas-w', `${dims.width}px`);
+    viewport.scrollLeft = 0;
+    viewport.scrollTop = 0;
+    setZoom('fill');
+  }
 
   const tabs = $('tabs');
   boards.forEach((board, index) => {
@@ -209,11 +544,22 @@
 
   function render() {
     const board = boards[current];
-    $('cap-title').textContent = board.name;
-    $('cap-text').textContent = board.caption;
+    $('cap-title').textContent = board.caption ? board.name : '关于这张图';
+    $('cap-text').textContent = board.caption || data.description || '';
+    document.querySelector('.caption').hidden = !board.caption && !data.description;
     $('counter').textContent = `${current + 1} / ${boards.length}`;
     for (const btn of tabs.querySelectorAll('.tab')) {
       btn.setAttribute('aria-current', btn.dataset.index === String(current) ? 'true' : 'false');
+    }
+    for (const el of document.querySelectorAll('[data-fn]')) {
+      const act = el.dataset.fn;
+      el.textContent = act === 'svg' ? `${board.slug}.svg`
+        : act === 'anim' ? `${data.fileName}-animated.svg`
+        : `${board.slug}@${act.slice(3)}x.png`;
+    }
+    for (const el of document.querySelectorAll('[data-px]')) {
+      const k = Number(el.dataset.px);
+      el.textContent = size(board.width * k, board.height * k);
     }
   }
 
@@ -223,6 +569,7 @@
       a.currentTime = ms;
     }
     for (const a of free) a.pause();
+    runSmil(false);
   }
 
   function show(index) {
@@ -242,10 +589,11 @@
       ({ timeline, free } = collect());
       for (const a of timeline) a.play();
       for (const a of free) a.play();
+      runSmil(true);
     } else {
       seek(current * data.interval + hold);
     }
-    $('play').textContent = playing ? '暂停' : '播放';
+    $('play-label').textContent = playing ? '暂停' : '播放';
     $('play').setAttribute('aria-pressed', String(playing));
   }
 
@@ -263,33 +611,91 @@
     requestAnimationFrame(tick);
   }
 
+  // ---------- 视图：适应窗口 / 实际尺寸 / 全屏 ----------
+  function updateZoom() {
+    const shown = svg ? svg.getBoundingClientRect().width : 0;
+    $('r-zoom').textContent = shown ? `${Math.round((shown / canvas.width) * 100)}%` : '';
+  }
+  // 缩放三档：铺满宽度（默认）→ 适应窗口 → 实际尺寸，按钮显示的是"切到下一档"的动作。
+  const ZOOM_MODES = ['fill', 'fit', 'actual'];
+  const ZOOM_LABEL = { fill: '铺满宽度', fit: '适应窗口', actual: '实际尺寸' };
+  function setZoom(mode) {
+    stage.dataset.zoom = mode;
+    const next = ZOOM_MODES[(ZOOM_MODES.indexOf(mode) + 1) % ZOOM_MODES.length];
+    $('zoom-label').textContent = ZOOM_LABEL[next];
+    $('zoom').setAttribute('aria-label', `切换到${ZOOM_LABEL[next]}`);
+    updateZoom();
+  }
+  const cycleZoom = () => setZoom(ZOOM_MODES[(ZOOM_MODES.indexOf(stage.dataset.zoom) + 1) % ZOOM_MODES.length]);
+  function toggleFull() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else stage.requestFullscreen?.();
+  }
+  document.addEventListener('fullscreenchange', () => {
+    $('full-label').textContent = document.fullscreenElement ? '退出全屏' : '全屏';
+    updateZoom();
+  });
+  new ResizeObserver(updateZoom).observe(viewport);
+
+  // 实际尺寸下按住拖拽平移
+  let drag = null;
+  viewport.addEventListener('pointerdown', (event) => {
+    if (stage.dataset.zoom !== 'actual' || event.button !== 0) return;
+    drag = { x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: viewport.scrollTop };
+    viewport.classList.add('dragging');
+    viewport.setPointerCapture(event.pointerId);
+  });
+  viewport.addEventListener('pointermove', (event) => {
+    if (!drag) return;
+    viewport.scrollLeft = drag.left - (event.clientX - drag.x);
+    viewport.scrollTop = drag.top - (event.clientY - drag.y);
+  });
+  const endDrag = () => { drag = null; viewport.classList.remove('dragging'); };
+  viewport.addEventListener('pointerup', endDrag);
+  viewport.addEventListener('pointercancel', endDrag);
+
   $('play').addEventListener('click', () => setPlaying(!playing));
   $('prev').addEventListener('click', () => show(current - 1));
   $('next').addEventListener('click', () => show(current + 1));
+  $('zoom').addEventListener('click', cycleZoom);
+  $('full').addEventListener('click', toggleFull);
+  $('mode').addEventListener('click', () => {
+    mount(mode === 'animated' ? 'static' : 'animated');
+    render();
+    if (playerReady && !reducedMotion && !params.has('selftest')) setPlaying(true);
+  });
+  $('bg').addEventListener('click', () => {
+    presetIndex = (presetIndex + 1) % PRESETS.length;
+    applyPreset();
+  });
   tabs.addEventListener('click', (event) => {
     const btn = event.target.closest('.tab');
     if (btn) show(Number(btn.dataset.index));
   });
   document.addEventListener('keydown', (event) => {
-    if (event.target.closest('input, textarea, pre, code')) return;
+    if (event.target.closest('input, textarea, pre, code') || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === 'ArrowLeft') show(current - 1);
     else if (event.key === 'ArrowRight') show(current + 1);
     else if (event.key === ' ') { event.preventDefault(); setPlaying(!playing); }
+    else if (event.key === 'f' || event.key === 'F') toggleFull();
+    else if (event.key === 'm' || event.key === 'M') $('mode').click();
+    else if (event.key === 'b' || event.key === 'B') $('bg').click();
+    else if (event.key === '0') cycleZoom();
   });
 
   const params = new URLSearchParams(location.search || location.hash.replace(/^#/, '?'));
   const wanted = Number(params.get('board'));
+  mount(initialMode);
   show(Number.isFinite(wanted) && wanted >= 1 && wanted <= boards.length ? wanted - 1 : 0);
   if (playerReady && !reducedMotion && !params.has('board') && !params.has('selftest')) setPlaying(true);
-  $('play').textContent = playing ? '暂停' : '播放';
-  $('play').setAttribute('aria-pressed', String(playing));
-  if (!playerReady) $('play').disabled = true;
+  if (!document.fullscreenEnabled) $('full').hidden = true;
+  setZoom('fill');
   requestAnimationFrame(tick);
 
   // ---------- 下载 ----------
   const encoder = new TextEncoder();
   const isDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
-  const svgOf = (board) => (isDark() ? board.dark : board.light);
+  const svgOf = (board) => paintText(isDark() ? board.dark : board.light);
   const hint = $('hint');
 
   function save(blob, filename) {
@@ -404,6 +810,7 @@
     const board = boards[current];
     const buttons = [...document.querySelectorAll('[data-act]')];
     buttons.forEach((b) => { b.disabled = true; });
+    hint.classList.remove('ok');
     hint.textContent = '正在导出…';
     try {
       if (action === 'svg') {
@@ -426,9 +833,10 @@
         save(zip(files), `${data.fileName}-png.zip`);
         hint.textContent = `已保存 ${boards.length} 个 PNG`;
       } else if (action === 'anim') {
-        save(new Blob([data.animatedFile], { type: 'image/svg+xml;charset=utf-8' }), `${data.fileName}-animated.svg`);
+        save(new Blob([paintText(data.animatedFile)], { type: 'image/svg+xml;charset=utf-8' }), `${data.fileName}-animated.svg`);
         hint.textContent = '已保存动画 SVG，可直接嵌入网页或 README';
       }
+      hint.classList.add('ok');
     } catch (error) {
       hint.textContent = `导出失败：${error.message}`;
     } finally {
@@ -446,16 +854,59 @@
     (async () => {
       const lines = [];
       const pngBlobs = [];
-      const pngText = [];
-      setPlaying(true);
-      const startedAt = Number(clock()?.currentTime || 0);
-      await new Promise((resolve) => setTimeout(resolve, 3500));
-      const endedAt = Number(clock()?.currentTime || 0);
-      lines.push(`play:${Math.round(startedAt)}->${Math.round(endedAt)}@board${current + 1}@playing${playing}`);
+      const pngLines = [];
+      lines.push(`initial:${initialMode}`);
+
+      // 动态模式：播放推进，暂停后所有动画（含 SMIL 图标传输）停止。
+      mount('animated');
+      show(0);
+      const ready = playerReady;
+      const animTimeline = timeline.length;
+      const animFree = free.length;
+      const animFrames = frameEls.length;
+      if (ready) {
+        setPlaying(true);
+        const startedAt = Number(clock()?.currentTime || 0);
+        await new Promise((resolve) => setTimeout(resolve, 3500));
+        const endedAt = Number(clock()?.currentTime || 0);
+        lines.push(`play:${Math.round(startedAt)}->${Math.round(endedAt)}@board${current + 1}@playing${playing}`);
+        // 暂停后：SMIL 时钟（图标沿线传输）不再前进，Web Animations（连线流动等）没有仍在运行的。
+        setPlaying(false);
+        const clockBefore = smilClocks.map((s) => s.getCurrentTime());
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        const smilFrozen = smilClocks.every((s, i) => Math.abs(s.getCurrentTime() - clockBefore[i]) < 0.001);
+        const stillRunning = svg.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length;
+        lines.push(`pause:${smilFrozen && !stillRunning ? 'ok' : 'fail'}(smilFrozen=${smilFrozen},running=${stillRunning})`);
+      } else {
+        lines.push('play:skipped');
+      }
+
+      // 静态模式：换图后不应残留任何动画。
+      mount('static');
+      show(0);
+      const staticAnims = svg.getAnimations({ subtree: true }).length;
+      lines.push(`static:${staticAnims === 0 ? 'ok' : 'fail'}(anims=${staticAnims})`);
+
+      // 画布背景预设：逐个切换，读取画布底色矩形的填充色。
+      const fills = [];
+      for (let i = 0; i < PRESETS.length; i += 1) {
+        presetIndex = i;
+        applyPreset();
+        const rect = svg.querySelector('[data-canvas]');
+        fills.push(`${PRESETS[i].id}:${rect ? rect.getAttribute('fill') : 'none'}`);
+      }
+      presetIndex = 1;
+      applyPreset();
+      const exported = (svgOf(boards[0]).match(/data-canvas="1"[^>]*>/) || [''])[0];
+      lines.push(`export:${(exported.match(/fill="([^"]+)"/) || [])[1] || 'none'}`);
+      presetIndex = 0;
+      applyPreset();
+      lines.push(`bg:[${fills.join(' ')}]`);
+
       for (const b of boards) {
         const blob = await toPng(svgOf(b), 2);
         pngBlobs.push(blob);
-        lines.push(`${b.slug}:${blob.size}`);
+        pngLines.push(`${b.slug}:${blob.size}`);
       }
       const svgZip = zip(boards.map((b) => ({ name: `${b.slug}.svg`, data: encoder.encode(svgOf(b)) })));
       const pngZip = zip(await Promise.all(pngBlobs.map(async (blob, i) => ({
@@ -469,17 +920,20 @@
       });
       const pre = document.createElement('pre');
       pre.id = 'selftest';
-      pre.textContent = `SELFTEST timeline=${timeline.length} free=${free.length} frames=${frameEls.length} boards=${boards.length} canvas=${canvas.width}x${canvas.height} ready=${playerReady} png=[${lines.join(' ')}] zipSvg=${svgZip.size} zipPng=${pngZip.size}`;
+      pre.hidden = true;
+      pre.textContent = `SELFTEST initial=${initialMode} ready=${ready} timeline=${animTimeline} free=${animFree} frames=${animFrames} boards=${boards.length} canvas=${canvas.width}x${canvas.height} ${lines.join(' ')} png=[${pngLines.join(' ')}] zipSvg=${svgZip.size} zipPng=${pngZip.size}`;
       document.body.append(pre);
       for (const [id, blob] of [['selftest-zip-svg', svgZip], ['selftest-zip-png', pngZip]]) {
         const dump = document.createElement('pre');
         dump.id = id;
+        dump.hidden = true;
         dump.textContent = await toBase64(blob);
         document.body.append(dump);
       }
       for (let i = 0; i < pngBlobs.length; i += 1) {
         const dump = document.createElement('pre');
         dump.id = `selftest-png-${i}`;
+        dump.hidden = true;
         dump.textContent = await toBase64(pngBlobs[i]);
         document.body.append(dump);
       }

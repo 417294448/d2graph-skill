@@ -1,0 +1,77 @@
+# 模板: 状态机图 (state-machine)
+# 回答: 一个对象有哪些状态、在什么事件/条件下从一个状态转到另一个
+# 适用: 订单/工单/审批单状态流转、设备或连接的生命周期、业务对象状态设计评审
+# 预算: 4–12 个状态，转换 ≤ 18 条；只有 1 个初始状态，终态 1–3 个
+# 改写:
+#   - 保留 classes 块，只改 vars 与正文
+#   - 布局固定 layout-engine: dagre（状态机必然有环，ELK 会把初始状态排乱）
+#   - 初始与终态用 class: start；普通状态默认矩形，核心状态用 class: core
+#   - 每条转换都要带"事件"标签（如"支付成功""超时 30 分钟"），动词开头、≤ 8 个字
+#   - 正常主路径用 class: main，异常/取消路径用 class: warn，自动/定时触发用 class: async
+#   - 状态 key 用英文（pending、paid），label 用中文
+
+vars: {
+  d2-config: {
+    layout-engine: dagre
+    theme: 0
+    dark-theme: 200
+    theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    title: 订单状态流转
+    description: 订单从创建到完成的状态与触发事件
+    data: {
+      root: "订单状态机|主路径：待支付 → 已支付 → 已发货 → 已完成；超时或用户操作可进入已取消，售后进入退款"
+    }
+  }
+}
+
+style: {
+  fill: "#F6F9FC"
+  stroke: "#CBD6E0"
+  stroke-width: 2
+  border-radius: 12
+}
+
+# ---- 统一样式（所有模板共用，保持不变）----
+classes: {
+  actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
+  core: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"; bold: true}}
+  store: {shape: cylinder; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  queue: {shape: queue; style: {fill: "#FFE7CB"; stroke-width: 0; border-radius: 20; font-color: "#9E2146"}}
+  ext: {shape: cloud; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  muted: {style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  start: {shape: oval; style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 20; shadow: true; font-color: "#6772E5"}}
+  decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  io: {shape: parallelogram; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  doc: {shape: page; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  table: {style: {fill: "#E6EBF1"; stroke: "#FFFFFF"; stroke-width: 1; border-radius: 12; font-color: "#6772E5"; bold: true}}
+  main: {style: {stroke: "#6772E5"; stroke-width: 2; animated: true}}
+  data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
+  event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
+  async: {style: {stroke: "#8A94A6"; stroke-dash: 3}}
+  warn: {style.stroke: "#D14343"}
+}
+
+direction: down
+
+init: 创建订单 {class: start}
+pending: 待支付
+paid: 已支付 {class: core}
+shipped: 已发货
+completed: 已完成 {class: start}
+cancelled: 已取消 {class: start}
+refunding: 退款中
+refunded: 已退款
+
+init -> pending: 提交 {class: main}
+pending -> paid: 支付成功 {class: main}
+pending -> cancelled: 超时 30 分钟 {class: async}
+pending -> cancelled: 用户取消 {class: warn}
+paid -> shipped: 仓库发货 {class: main}
+paid -> refunding: 申请退款 {class: warn}
+shipped -> completed: 确认收货 {class: main}
+shipped -> completed: 7 天自动确认 {class: async}
+completed -> refunding: 售后退款 {class: warn}
+refunding -> refunded: 退款到账
+refunding -> paid: 撤销申请 {class: async}

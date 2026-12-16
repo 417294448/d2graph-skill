@@ -1,5 +1,8 @@
 #!/usr/bin/env node
-// 无头浏览器自检：打开构建好的页面，验证播放推进行为、逐板 PNG 导出、ZIP 完整性，并可把图片落盘。
+// 无头浏览器自检：打开构建好的页面，验证逐板 PNG 导出与 ZIP 完整性，打印默认"铺满宽度"缩放的实测值，
+// 并可把图片落盘。页面同时内嵌静态与动态两份图，自检会依次验证：
+// 动态模式下播放推进、暂停后所有动画（含 SMIL 图标传输）停止；切回静态后没有残留动画；
+// 画布背景预设逐个切换后底色确实变化。
 // 用法: node scripts/check.mjs <page.html> [--out <dir>] [--screenshot <png>] [--board <n>]
 //                              [--chrome <path>] [--wait <ms>] [--anim]
 // 依赖: Node 22+（内置 WebSocket 与 fetch）和本机已安装的 Chrome / Edge / Chromium。
@@ -205,18 +208,35 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
         png: dumps,
         zipSvg: document.getElementById('selftest-zip-svg')?.textContent || '',
         zipPng: document.getElementById('selftest-zip-png')?.textContent || '',
-        play: play?.textContent,
+        play: play?.textContent.replace(/\s+/g, ' ').trim(),
         tab: cur?.textContent,
         counter: document.getElementById('counter')?.textContent,
+        zoom: document.getElementById('r-zoom')?.textContent || '',
         anims: document.getAnimations().length,
       };
     })()`);
 
-    const playMatch = selftest.match(/play:(\d+)->(\d+)@board(\d+)@playing(\w+)/);
+    const initialMode = (selftest.match(/initial=(\w+)/) || [])[1] || 'unknown';
     const problems = [];
-    if (!/ready=true/.test(selftest)) problems.push('播放器未就绪（时间轴动画数量与画板不一致）');
+    if (!/ready=true/.test(selftest)) problems.push('动态模式播放器未就绪（时间轴动画数量与画板不一致）');
+    const playMatch = selftest.match(/play:(\d+)->(\d+)@board(\d+)@playing(\w+)/);
     if (!playMatch) problems.push('缺少播放推进记录');
     else if (Number(playMatch[2]) <= Number(playMatch[1])) problems.push(`播放没有推进（${playMatch[1]} -> ${playMatch[2]}）`);
+    const pauseMatch = selftest.match(/pause:(ok|fail)\(([^)]*)\)/);
+    if (!pauseMatch) problems.push('缺少暂停检查记录');
+    else if (pauseMatch[1] !== 'ok') problems.push(`暂停后仍有动画在走（${pauseMatch[2]}）`);
+    const staticMatch = selftest.match(/static:(ok|fail)\(([^)]*)\)/);
+    if (!staticMatch) problems.push('缺少静态模式检查记录');
+    else if (staticMatch[1] !== 'ok') problems.push(`静态模式仍有动画（${staticMatch[2]}）`);
+    const bgMatch = selftest.match(/bg:\[([^\]]*)\]/);
+    if (!bgMatch) problems.push('缺少画布背景检查记录');
+    else {
+      const fills = bgMatch[1].split(/\s+/).filter(Boolean).map((item) => item.split(':')[1]);
+      if (fills.length < 2 || fills.some((fill) => fill === 'none')) problems.push(`画布背景预设未生效（${bgMatch[1]}）`);
+      else if (new Set(fills).size < 2) problems.push(`画布背景预设颜色没有变化（${bgMatch[1]}）`);
+    }
+    const exportMatch = selftest.match(/export:(#[0-9A-Fa-f]{6}|none)/);
+    if (!exportMatch || exportMatch[1] === 'none') problems.push('导出的 SVG 没有跟随画布背景预设');
     if (logs.length) problems.push(`页面报错: ${logs.join(' | ')}`);
 
     if (outDir) {
@@ -240,6 +260,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
         writeFileSync(path.join(outDir, `${name}-animated.svg`), state.animatedFile);
       }
     }
+    if (saveAnim && !state.animatedFile) console.log('  提示: 页面里没有动画 SVG，已忽略 --anim');
 
     if (screenshotPath) {
       mkdirSync(path.dirname(screenshotPath), { recursive: true });
@@ -251,9 +272,11 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     }
 
     console.log(`自检: ${problems.length ? '失败' : '通过'}`);
+    console.log(`  模式: 默认打开${initialMode === 'animated' ? '动态' : '静态'}，页面内可切换 静态 / 动态 与画布背景`);
     console.log(`  ${selftest.replace(/\s+/g, ' ').slice(0, 400)}`);
     console.log(`  页面状态: 按钮=${state.play} 当前标签=${state.tab} 页码=${state.counter} 动画数=${state.anims}`);
-    if (outDir) console.log(`  已导出: ${outDir}（${state.slugs.length} 张 PNG + SVG，${saveAnim ? '含动画 SVG，' : ''}all-boards@2x.zip）`);
+    if (state.zoom) console.log(`  铺满宽度缩放: ${state.zoom}（1440×1000 视口实测，低于 45% 时文字难以阅读）`);
+    if (outDir) console.log(`  已导出: ${outDir}（${state.slugs.length} 张 PNG + SVG，${saveAnim && state.animatedFile ? '含动画 SVG，' : ''}all-boards@2x.zip）`);
     if (screenshotPath) console.log(`  截图: ${screenshotPath}（${statSync(screenshotPath).size} 字节）`);
     if (problems.length) {
       for (const p of problems) console.error(`  - ${p}`);

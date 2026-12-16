@@ -1,0 +1,87 @@
+# 模板: 部署架构图 (deployment)
+# 回答: 系统部署在哪里、流量怎么从公网进入、各组件跑在哪个网络/集群里
+# 适用: 云上部署、K8s 集群拓扑、机房/网络分区、上线方案评审
+# 预算: 10–22 个节点；嵌套 ≤ 3 层（云 → VPC/集群 → 工作负载）
+# 改写:
+#   - 保留 classes 块，只改 vars 与正文
+#   - 嵌套表达"运行在哪"：云厂商/机房 → 网络(VPC/子网)或集群 → 工作负载
+#   - 多副本工作负载用 style.multiple: true 表示，不要画多个相同节点
+#   - 公网入口流量用 class: main，内部数据访问用 class: data，跨区复制/备份用 class: async
+#   - 只有单机/单集群时去掉一层嵌套，不要为了层次硬造容器
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme: 0
+    dark-theme: 200
+    theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    title: 生产环境部署架构
+    description: 公网流量经 CDN 与负载均衡进入 K8s 集群，数据层托管在云数据库
+    data: {
+      root: "部署架构|用户 → CDN → 负载均衡 → K8s 工作负载 → 托管数据服务，数据库跨可用区备份"
+    }
+  }
+}
+
+style: {
+  fill: "#F6F9FC"
+  stroke: "#CBD6E0"
+  stroke-width: 2
+  border-radius: 12
+}
+
+# ---- 统一样式（所有模板共用，保持不变）----
+classes: {
+  actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
+  core: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"; bold: true}}
+  store: {shape: cylinder; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  queue: {shape: queue; style: {fill: "#FFE7CB"; stroke-width: 0; border-radius: 20; font-color: "#9E2146"}}
+  ext: {shape: cloud; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  muted: {style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  start: {shape: oval; style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 20; shadow: true; font-color: "#6772E5"}}
+  decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  io: {shape: parallelogram; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  doc: {shape: page; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  table: {style: {fill: "#E6EBF1"; stroke: "#FFFFFF"; stroke-width: 1; border-radius: 12; font-color: "#6772E5"; bold: true}}
+  main: {style: {stroke: "#6772E5"; stroke-width: 2; animated: true}}
+  data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
+  event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
+  async: {style: {stroke: "#8A94A6"; stroke-dash: 3}}
+  warn: {style.stroke: "#D14343"}
+}
+
+direction: right
+
+user: 用户 {class: actor}
+cdn: CDN {class: ext}
+
+cloud: 云平台 华东区 {
+  vpc: 生产 VPC {
+    slb: 负载均衡 {class: entry}
+    k8s: K8s 集群 {
+      ingress: Ingress {class: entry}
+      web: Web 前端 {style.multiple: true}
+      api: API 服务 {class: core; style.multiple: true}
+      worker: 异步 Worker {style.multiple: true}
+    }
+  }
+  managed: 托管服务 {
+    rds: RDS 主库 {class: store}
+    redis: Redis {class: store}
+    oss: 对象存储 {class: store}
+  }
+}
+
+backup: 异地备份 {class: store}
+
+user -> cdn: HTTPS {class: main}
+cdn -> cloud.vpc.slb: 回源 {class: main}
+cloud.vpc.slb -> cloud.vpc.k8s.ingress: 转发 {class: main}
+cloud.vpc.k8s.ingress -> cloud.vpc.k8s.web
+cloud.vpc.k8s.ingress -> cloud.vpc.k8s.api: /api {class: main}
+cloud.vpc.k8s.api -> cloud.managed.rds: 读写 {class: data}
+cloud.vpc.k8s.api -> cloud.managed.redis: 缓存
+cloud.vpc.k8s.worker -> cloud.managed.oss: 上传文件 {class: data}
+cloud.managed.rds -> backup: 每日备份 {class: async}

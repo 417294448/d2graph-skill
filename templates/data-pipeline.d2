@@ -1,0 +1,97 @@
+# 模板: 数据流/数据管道图 (data-pipeline)
+# 回答: 数据从哪来、经过哪些处理、落到哪里、被谁消费
+# 适用: ETL/ELT、数仓/湖仓链路、日志采集、实时+离线计算、埋点数据流
+# 预算: 5 段（来源 → 采集 → 传输 → 计算 → 存储/消费），每段 1–4 个节点；总计 ≤ 22
+# 改写:
+#   - 保留 classes 块，只改 vars 与正文
+#   - 段落顺序固定从左到右；某段不存在就删掉整段容器，相邻段直接相连
+#   - 实时链路用 class: data（图标传输，表达"数据在流动"），离线/批处理用 class: async
+#   - 存储节点统一 class: store，消息通道统一 class: queue
+#   - 段内节点之间一般不连线，避免 ELK 把容器拉长
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme: 0
+    dark-theme: 200
+    theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    title: 用户行为数据管道
+    description: 埋点与业务库数据经采集、消息队列进入实时与离线计算，最终服务报表与推荐
+    data: {
+      root: "数据管道|实时链路：埋点 → Kafka → Flink → ClickHouse；离线链路：业务库 → 数仓 → 报表"
+    }
+  }
+}
+
+style: {
+  fill: "#F6F9FC"
+  stroke: "#CBD6E0"
+  stroke-width: 2
+  border-radius: 12
+}
+
+# ---- 统一样式（所有模板共用，保持不变）----
+classes: {
+  actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
+  core: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"; bold: true}}
+  store: {shape: cylinder; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  queue: {shape: queue; style: {fill: "#FFE7CB"; stroke-width: 0; border-radius: 20; font-color: "#9E2146"}}
+  ext: {shape: cloud; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  muted: {style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  start: {shape: oval; style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 20; shadow: true; font-color: "#6772E5"}}
+  decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  io: {shape: parallelogram; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  doc: {shape: page; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  table: {style: {fill: "#E6EBF1"; stroke: "#FFFFFF"; stroke-width: 1; border-radius: 12; font-color: "#6772E5"; bold: true}}
+  main: {style: {stroke: "#6772E5"; stroke-width: 2; animated: true}}
+  data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
+  event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
+  async: {style: {stroke: "#8A94A6"; stroke-dash: 3}}
+  warn: {style.stroke: "#D14343"}
+}
+
+direction: right
+
+sources: 数据源 {
+  track: 前端埋点 {class: doc}
+  bizdb: 业务数据库 {class: store}
+}
+
+collect: 采集 {
+  sdk: 采集网关
+  cdc: CDC 同步
+}
+
+transport: 传输 {
+  kafka: Kafka {class: queue}
+}
+
+compute: 计算 {
+  flink: Flink 实时计算 {class: core}
+  spark: Spark 离线批处理
+}
+
+sink: 存储 {
+  olap: ClickHouse {class: store}
+  dw: Hive 数仓 {class: store}
+}
+
+consume: 消费 {
+  dashboard: 实时大盘
+  report: 经营报表
+  rec: 推荐系统
+}
+
+sources.track -> collect.sdk: 上报 {class: data}
+sources.bizdb -> collect.cdc: binlog {class: data}
+collect.sdk -> transport.kafka {class: data}
+collect.cdc -> transport.kafka {class: data}
+transport.kafka -> compute.flink: 实时流 {class: data}
+transport.kafka -> compute.spark: 每日落盘 {class: async}
+compute.flink -> sink.olap: 写入 {class: data}
+compute.spark -> sink.dw: T+1 {class: async}
+sink.olap -> consume.dashboard
+sink.dw -> consume.report
+sink.olap -> consume.rec: 特征 {class: async}

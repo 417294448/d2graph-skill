@@ -1,0 +1,91 @@
+# 模板: 服务组件架构图 (microservices)
+# 回答: 系统由哪些服务组成、请求和数据怎么在它们之间流转
+# 适用: 微服务/后端系统架构、代码仓库模块关系、"这个项目由哪些部分组成"
+# 预算: 12–25 个节点；1 条主请求链 + ≤5 条支线；容器 ≤ 2 层嵌套
+# 改写:
+#   - 保留 classes 块，只改 vars 与正文
+#   - 骨架固定为 调用方 -> 入口 -> 服务群 -> 存储/消息/外部 四段，从左到右
+#   - 主请求链用 class: main（流动），数据写入用 class: data（图标传输），异步事件用 class: event
+#   - 服务之间的同步依赖只画关键的 2–4 条，不要画全连接
+#   - 没有消息队列或外部系统时，删除对应节点及连线
+#   - 外部系统的连线从实际调用它的服务出发，不要汇总到一个"适配层"节点；回程流量（SSE、回调）用 <-> 画在原连线上
+#   - 有队列把受理与执行隔开时，按阶段拆成两个容器（受理 → 队列 → 执行），不要让连线出了容器又回到同一容器
+#   - 主链（调用方到外部服务）超过 5 段时先合并同步步骤；仍 ≥ 6 段改 direction: down（见 references/templates.md「可读性调整」）
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme: 0
+    dark-theme: 200
+    theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    title: 订单系统服务架构
+    description: 下单请求从网关进入，经订单、库存、支付服务落库并异步通知
+    data: {
+      root: "服务架构|主链路：客户端 → 网关 → 订单服务 → 数据库；支付结果通过消息队列异步回流"
+    }
+  }
+}
+
+style: {
+  fill: "#F6F9FC"
+  stroke: "#CBD6E0"
+  stroke-width: 2
+  border-radius: 12
+}
+
+# ---- 统一样式（所有模板共用，保持不变）----
+classes: {
+  actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
+  core: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"; bold: true}}
+  store: {shape: cylinder; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  queue: {shape: queue; style: {fill: "#FFE7CB"; stroke-width: 0; border-radius: 20; font-color: "#9E2146"}}
+  ext: {shape: cloud; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  muted: {style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  start: {shape: oval; style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 20; shadow: true; font-color: "#6772E5"}}
+  decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  io: {shape: parallelogram; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  doc: {shape: page; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  table: {style: {fill: "#E6EBF1"; stroke: "#FFFFFF"; stroke-width: 1; border-radius: 12; font-color: "#6772E5"; bold: true}}
+  main: {style: {stroke: "#6772E5"; stroke-width: 2; animated: true}}
+  data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
+  event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
+  async: {style: {stroke: "#8A94A6"; stroke-dash: 3}}
+  warn: {style.stroke: "#D14343"}
+}
+
+direction: right
+
+client: 客户端 {class: actor}
+
+edge: 接入 {
+  gw: API 网关 {class: entry}
+  auth: 鉴权服务
+}
+
+services: 业务服务 {
+  order: 订单服务 {class: core}
+  inventory: 库存服务
+  payment: 支付服务
+  notify: 通知服务
+}
+
+infra: 基础设施 {
+  db: 订单库 {class: store}
+  cache: Redis 缓存 {class: store}
+  mq: 消息队列 {class: queue}
+}
+
+third: 第三方支付 {class: ext}
+
+client -> edge.gw: 下单请求 {class: main}
+edge.gw -> edge.auth: 校验令牌 {class: async}
+edge.gw -> services.order: 转发 {class: main}
+services.order -> services.inventory: 扣减库存
+services.order -> services.payment: 发起支付
+services.order -> infra.db: 写订单 {class: data}
+services.inventory -> infra.cache: 读写库存
+services.payment -> third: 调用支付 {class: async}
+services.payment -> infra.mq: 支付结果 {class: event}
+infra.mq -> services.notify: 消费事件 {class: event}

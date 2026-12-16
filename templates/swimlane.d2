@@ -1,0 +1,81 @@
+# 模板: 跨角色流程图 / 泳道图 (swimlane)
+# 回答: 一件事涉及哪些角色/部门、每个角色负责哪几步、交接点在哪
+# 适用: 跨部门协作流程、端到端业务流程（下单到收货）、客服工单流转、职责划分
+# 预算: 2–5 个角色，每个角色 1–4 个步骤；总步骤 ≤ 16
+# 改写:
+#   - 保留 classes 块，只改 vars 与正文
+#   - 布局固定 layout-engine: dagre + direction: right：角色容器排成横向泳道，时间从左往右推进（ELK 会把角色顺序打乱）
+#   - 每个角色一个容器，按首次出场顺序书写；步骤之间用一条主线串起来（class: main），交接连线可加标签说明交付物
+#   - 同一角色在流程中多次出场时，步骤仍放在同一容器里，该泳道会被拉长覆盖多个时间段（属正常）
+#   - 限制：泳道上下次序由布局决定，不保证与书写顺序一致；判断分支 ≤ 2 个，复杂分支改用 flowchart 模板
+
+vars: {
+  d2-config: {
+    layout-engine: dagre
+    theme: 0
+    dark-theme: 200
+    theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    title: 电商订单履约流程
+    description: 客户下单后，销售、财务、仓库依次接力，直到客户确认收货
+    data: {
+      root: "履约流程|客户 → 销售审核 → 财务确认收款 → 仓库拣货发货 → 客户签收；收款异常退回销售跟进"
+    }
+  }
+}
+
+style: {
+  fill: "#F6F9FC"
+  stroke: "#CBD6E0"
+  stroke-width: 2
+  border-radius: 12
+}
+
+# ---- 统一样式（所有模板共用，保持不变）----
+classes: {
+  actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
+  core: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"; bold: true}}
+  store: {shape: cylinder; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  queue: {shape: queue; style: {fill: "#FFE7CB"; stroke-width: 0; border-radius: 20; font-color: "#9E2146"}}
+  ext: {shape: cloud; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  muted: {style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  start: {shape: oval; style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 20; shadow: true; font-color: "#6772E5"}}
+  decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  io: {shape: parallelogram; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  doc: {shape: page; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  table: {style: {fill: "#E6EBF1"; stroke: "#FFFFFF"; stroke-width: 1; border-radius: 12; font-color: "#6772E5"; bold: true}}
+  main: {style: {stroke: "#6772E5"; stroke-width: 2; animated: true}}
+  data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
+  event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
+  async: {style: {stroke: "#8A94A6"; stroke-dash: 3}}
+  warn: {style.stroke: "#D14343"}
+}
+
+direction: right
+
+customer: 客户 {
+  order: 提交订单 {class: start}
+  receive: 确认收货 {class: start}
+}
+
+sales: 销售 {
+  review: 审核订单
+  follow: 跟进异常
+}
+
+finance: 财务 {
+  paid: 收款到账？ {class: decision}
+}
+
+warehouse: 仓库 {
+  pick: 拣货打包
+  ship: 发货出库 {class: core}
+}
+
+customer.order -> sales.review: 订单 {class: main}
+sales.review -> finance.paid {class: main}
+finance.paid -> warehouse.pick: 是 {class: main}
+finance.paid -> sales.follow: 否 {class: async}
+warehouse.pick -> warehouse.ship {class: main}
+warehouse.ship -> customer.receive: 物流单号 {class: main}

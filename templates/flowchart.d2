@@ -1,0 +1,79 @@
+# 模板: 业务流程图 (flowchart)
+# 回答: 一件事按什么步骤推进、在哪些条件下分支/回退、怎样结束
+# 适用: 审批流程、业务办理流程、算法/处理逻辑、操作 SOP、故障处理步骤
+# 预算: 6–20 个节点；判断节点 ≤ 4 个；只有 1 个开始节点，结束节点 1–2 个
+# 改写:
+#   - 保留 classes 块，只改 vars 与正文
+#   - 方向固定 direction: down（自上而下读）；布局固定 layout-engine: dagre（ELK 遇到回退环会把开始节点排到中间）
+#   - 开始/结束用 class: start，判断用 class: decision（标签以"？"结尾），输入/提交用 class: io，产出文档用 class: doc
+#   - 判断节点的出边必须带标签（是/否、通过/驳回）；正常路径用 class: main，回退路径用 class: async
+#   - 步骤标签用"动词 + 对象"，≤ 8 个字；超过 20 步说明粒度太细，合并相邻步骤
+
+vars: {
+  d2-config: {
+    layout-engine: dagre
+    theme: 0
+    dark-theme: 200
+    theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    title: 报销审批流程
+    description: 员工提交报销单，经资料校验、主管与财务两级审批后打款
+    data: {
+      root: "报销流程|资料不全退回补充；超过 5000 元需财务总监复核；审批驳回可修改后重新提交"
+    }
+  }
+}
+
+style: {
+  fill: "#F6F9FC"
+  stroke: "#CBD6E0"
+  stroke-width: 2
+  border-radius: 12
+}
+
+# ---- 统一样式（所有模板共用，保持不变）----
+classes: {
+  actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
+  core: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"; bold: true}}
+  store: {shape: cylinder; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  queue: {shape: queue; style: {fill: "#FFE7CB"; stroke-width: 0; border-radius: 20; font-color: "#9E2146"}}
+  ext: {shape: cloud; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  muted: {style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  start: {shape: oval; style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 20; shadow: true; font-color: "#6772E5"}}
+  decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  io: {shape: parallelogram; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  doc: {shape: page; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  table: {style: {fill: "#E6EBF1"; stroke: "#FFFFFF"; stroke-width: 1; border-radius: 12; font-color: "#6772E5"; bold: true}}
+  main: {style: {stroke: "#6772E5"; stroke-width: 2; animated: true}}
+  data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
+  event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
+  async: {style: {stroke: "#8A94A6"; stroke-dash: 3}}
+  warn: {style.stroke: "#D14343"}
+}
+
+direction: down
+
+begin: 开始 {class: start}
+submit: 提交报销单 {class: io}
+complete: 资料齐全？ {class: decision}
+manager: 主管审批
+manager_ok: 主管通过？ {class: decision}
+amount: 金额 > 5000？ {class: decision}
+cfo: 财务总监复核
+finance: 财务打款 {class: core}
+voucher: 生成凭证 {class: doc}
+finish: 结束 {class: start}
+
+begin -> submit {class: main}
+submit -> complete {class: main}
+complete -> manager: 是 {class: main}
+complete -> submit: 否，补充资料 {class: async}
+manager -> manager_ok {class: main}
+manager_ok -> amount: 通过 {class: main}
+manager_ok -> submit: 驳回 {class: async}
+amount -> cfo: 是
+amount -> finance: 否 {class: main}
+cfo -> finance: 复核通过
+finance -> voucher {class: main}
+voucher -> finish {class: main}

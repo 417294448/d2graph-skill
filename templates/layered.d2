@@ -1,0 +1,105 @@
+# 模板: 分层架构图 (layered)
+# 回答: 系统自上而下分几层、每层有哪些能力/组件
+# 适用: 整体技术架构、技术栈全景、平台能力分层、"一张图看懂系统"
+# 预算: 3–5 层，每层 2–6 个组件，外加 1 个调用方和 ≤1 个侧边支撑栏；总计 ≤ 30
+# 改写:
+#   - 保留 classes 块（全模板统一），只改 vars 与正文
+#   - 层数按实际增删：grid-rows 必须等于层数；层内组件数变化时同步改该层 grid-columns
+#   - 层与层之间不画连线（grid 格子连边会打乱布局），层次关系靠上下顺序表达
+#   - 连线只连在顶层容器之间（调用方 -> 平台、支撑栏 -> 平台）
+#   - 没有运维/安全等横切能力时，整块删除 ops 容器及其连线
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme: 0
+    dark-theme: 200
+    theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    title: 电商平台分层架构
+    description: 从接入到数据的五层技术架构
+    data: {
+      root: "分层架构|请求自上而下穿过接入、网关、业务、中台与数据五层，运维能力横向支撑"
+    }
+  }
+}
+
+style: {
+  fill: "#F6F9FC"
+  stroke: "#CBD6E0"
+  stroke-width: 2
+  border-radius: 12
+}
+
+# ---- 统一样式（所有模板共用，保持不变）----
+classes: {
+  actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
+  core: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"; bold: true}}
+  store: {shape: cylinder; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  queue: {shape: queue; style: {fill: "#FFE7CB"; stroke-width: 0; border-radius: 20; font-color: "#9E2146"}}
+  ext: {shape: cloud; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  muted: {style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  start: {shape: oval; style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 20; shadow: true; font-color: "#6772E5"}}
+  decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  io: {shape: parallelogram; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  doc: {shape: page; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  table: {style: {fill: "#E6EBF1"; stroke: "#FFFFFF"; stroke-width: 1; border-radius: 12; font-color: "#6772E5"; bold: true}}
+  main: {style: {stroke: "#6772E5"; stroke-width: 2; animated: true}}
+  data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
+  event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
+  async: {style: {stroke: "#8A94A6"; stroke-dash: 3}}
+  warn: {style.stroke: "#D14343"}
+}
+
+direction: right
+
+user: 用户 {class: actor}
+
+platform: 电商平台 {
+  grid-rows: 5
+  grid-gap: 16
+
+  access: 接入层 {
+    grid-columns: 3
+    web: Web 商城
+    app: 移动 App
+    mini: 小程序
+  }
+  gateway: 网关层 {
+    grid-columns: 3
+    lb: 负载均衡 {class: entry}
+    gw: API 网关 {class: entry}
+    auth: 统一鉴权 {class: entry}
+  }
+  biz: 业务层 {
+    grid-columns: 4
+    product: 商品服务 {class: core}
+    order: 订单服务 {class: core}
+    pay: 支付服务 {class: core}
+    member: 会员服务 {class: core}
+  }
+  middle: 中台层 {
+    grid-columns: 3
+    search: 搜索
+    recommend: 推荐
+    message: 消息推送
+  }
+  storage: 数据层 {
+    grid-columns: 4
+    mysql: MySQL {class: store}
+    redis: Redis {class: store}
+    es: Elasticsearch {class: store}
+    mq: Kafka {class: queue}
+  }
+}
+
+ops: 运维支撑 {
+  grid-rows: 3
+  monitor: 监控告警
+  logging: 日志中心
+  cicd: CI/CD
+}
+
+user -> platform: 访问 {class: main}
+ops -> platform: 横向支撑 {class: async}

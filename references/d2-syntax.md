@@ -12,7 +12,8 @@ a; b; c                    # 分号：一行多个节点
 ```
 
 - 默认形状 `rectangle`。
-- 常用 `shape`：`rectangle` `square` `page` `parallelogram` `document` `cylinder` `queue` `package` `step` `callout` `stored_data` `person` `diamond` `oval` `circle` `hexagon` `cloud` `text` `image` `sequence_diagram` `sql_table` `class`。
+- 常用 `shape`：`rectangle` `square` `page` `parallelogram` `document` `cylinder` `queue` `package` `step` `callout` `stored_data` `person` `diamond` `oval` `circle` `hexagon` `cloud` `text` `image` `sequence-diagram` `sql-table` `class`。
+- v0.11 起 `sequence_diagram` / `sql_table` 等下划线写法已废弃（构建会打 warning，D2 1.0 移除），统一用连字符写法。
 - `circle`/`square` 保持 1:1 比例。
 - key 不区分大小写；`x` 和 `X` 是同一个节点。
 
@@ -157,33 +158,35 @@ grid: {
 - `grid-rows` / `grid-columns` 控制填充方向（先写的为主方向）。
 - `grid-gap` / `horizontal-gap` / `vertical-gap`。
 - 网格内可放容器、sequence diagram 等。
+- 网格会按书写顺序摆放子节点；需要固定竖排顺序时用 `grid-rows: N`（N = 子节点数）。
+- 不要给网格格子连边，连线只连到网格容器本身。
 
 ## 序列图与表格
 
 ```d2
 orders: {
-  shape: sequence_diagram
+  shape: sequence-diagram
   client -> api: 下单
   api -> db: 写入
   api -> client: 返回
 }
 
 users: {
-  shape: sql_table
-  id: int {constraint: primary_key}
+  shape: sql-table
+  id: int {constraint: primary-key}
   email: text {constraint: unique}
 }
 ```
 
-- 序列图内顺序即绘制顺序；`a.t -> b.t` 表示激活条/span；不连线的嵌套对象是注释。
-- `sql_table` 每个字段的值为类型，约束用 `{constraint: primary_key|foreign_key|unique}`。
-- 连接可指向具体列（ELK/TALA）。
+- 序列图内顺序即绘制顺序；不连线的嵌套对象是注释。整张图就是时序图时，把 `shape: sequence-diagram` 写在顶层（见 `templates/sequence.d2`）。
+- `sql-table` 每个字段的值为类型，约束用 `{constraint: primary-key|foreign-key|unique}`（下划线写法已废弃）。
+- 连接可指向具体列（ELK/TALA），如 `orders.user_id -> users.id`。
 
 ## 定位、手绘、交互
 
 - `near`：标题/图例/说明放到画布边（`top-center`、`bottom-center`、`left-center` 等）或放到另一个节点旁（TALA）。
 - TALA 支持 `top` / `left` 锁定位置；本 skill 默认用 ELK 更稳定。
-- `--layout` 可切 `elk`（默认，稳）| `dagre`（默认布局）| `tala`（类似手绘白板，但有随机性）。
+- 布局引擎：`elk`（默认，稳）| `dagre`（有环的图更好：流程回退、状态机、泳道）| `tala`（类似手绘白板，但有随机性）。在 `vars.d2-config.layout-engine` 声明即可，`build.mjs` 未传 `--layout` 时会读取它。
 - `sketch`（手绘）由渲染选项控制，构建脚本未暴露；保持默认。
 - `tooltip` / `link` 用于交互，但导出 PNG 时 tooltip 会变为附录编号；页面导出场景里非必要不要用。
 
