@@ -5,7 +5,7 @@
 //         [--interval 2600] [--duration 400] [--pad 40]
 //         [--theme 0] [--dark-theme 200] [--layout elk|dagre|tala]
 // 页面同时内嵌静态与动态两份图，默认打开静态图（无连线流动、无图标传输）；
-// 加 --animated 则默认打开动态图。页面内可随时切换 静态 / 动态、画布背景预设与方框边框风格。
+// 加 --animated 则默认打开动态图。页面内可随时切换 静态 / 动态、画布背景预设、方框边框风格与连线划线风格。
 // --layout 不传时读取 .d2 里 vars.d2-config.layout-engine，都没有则用 elk。
 // 回执包含画板尺寸、形状/连接数、页面默认"铺满宽度"缩放估算（低于 45% 告警）与页面大小。
 // payload 里的 containers 列出容器分组的 class（形状 ID 的 base64），页面切换边框风格时给容器更轻的边框。

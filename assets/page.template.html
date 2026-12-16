@@ -283,6 +283,7 @@
     <li><kbd>M</kbd>静态 / 动态</li>
     <li><kbd>B</kbd>画布背景</li>
     <li><kbd>E</kbd>边框风格</li>
+    <li><kbd>L</kbd>划线风格</li>
     <li><kbd>0</kbd>切换缩放</li>
     <li><kbd>F</kbd>全屏</li>
   </ul>
@@ -330,6 +331,10 @@
         <button class="tool" id="border" type="button" data-border="card" title="切换边框风格（E）">
           <span class="edge-glyph" aria-hidden="true"></span>
           <span class="lbl" id="border-label">卡片</span>
+        </button>
+        <button class="tool" id="line" type="button" data-line="native" title="切换划线风格（L）">
+          <svg class="line-glyph" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path id="line-glyph" d="M1.5 8h13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span class="lbl" id="line-label">原样</span>
         </button>
         <button class="tool zoom" id="zoom" type="button" title="切换缩放（0）">
           <svg class="i-actual" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -558,6 +563,56 @@
     $('border-label').textContent = preset.name;
   }
 
+  // 连线划线风格预设：原样保留模板语义（主线实线、异步/事件虚线），其余档位统一改写连线虚线。
+  // 页面与导出共用 paintLines：只改 connection 路径的 stroke-dasharray，不动颜色、线宽、箭头与标签；
+  // 动画流动线（animated-connection）的虚线属于流动动画本身，保持原样。
+  const LINES = [
+    { id: 'native', name: '原样', glyph: '6 2 1.5 2' },
+    { id: 'solid', name: '实线' },
+    { id: 'dashed', name: '虚线', dash: '10 8', glyph: '4 3' },
+    { id: 'dotted', name: '点线', dash: '1.5 4', glyph: '1 3' },
+  ];
+  let lineIndex = 0;
+
+  function paintLines(root, preset, record) {
+    for (const path of root.querySelectorAll('path.connection:not(.animated-connection)')) {
+      if (record) path.setAttribute('data-l-style', path.getAttribute('style') || '');
+      if (preset.dash) path.style.setProperty('stroke-dasharray', preset.dash);
+      else path.style.removeProperty('stroke-dasharray');
+    }
+  }
+
+  function restoreLines(root) {
+    for (const el of root.querySelectorAll('[data-l-style]')) {
+      const original = el.getAttribute('data-l-style');
+      if (original) el.setAttribute('style', original);
+      else el.removeAttribute('style');
+      el.removeAttribute('data-l-style');
+    }
+  }
+
+  function applyLines() {
+    const preset = LINES[lineIndex];
+    restoreLines(svg);
+    if (preset.id !== 'native') paintLines(svg, preset, true);
+    $('line').dataset.line = preset.id;
+    $('line-label').textContent = preset.name;
+    if (preset.glyph) $('line-glyph').setAttribute('stroke-dasharray', preset.glyph);
+    else $('line-glyph').removeAttribute('stroke-dasharray');
+  }
+
+  // 导出的 SVG / PNG / 动画 SVG 跟随当前划线风格：解析一份副本重画后再序列化。
+  function lineText(text) {
+    const preset = LINES[lineIndex];
+    if (preset.id === 'native') return text;
+    const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    if (doc.querySelector('parsererror')) return text;
+    paintLines(doc.documentElement, preset, false);
+    const out = new XMLSerializer().serializeToString(doc.documentElement);
+    const declaration = (text.match(/^\s*<\?xml[^>]*\?>/) || [''])[0];
+    return declaration ? `${declaration}\n${out}` : out;
+  }
+
   // 导出的 SVG / PNG / 动画 SVG 跟随当前边框风格：解析一份副本重画后再序列化。
   function borderText(text) {
     const preset = BORDERS[borderIndex];
@@ -595,6 +650,7 @@
     motionCount = svg.querySelectorAll('.d2-moving-icons, [style*="dashdraw"]').length;
     applyPreset();
     applyBorder();
+    applyLines();
 
     stage.dataset.shape = dims.height > dims.width * 1.2 ? 'tall' : '';
     $('r-size').textContent = size(dims.width, dims.height);
@@ -770,6 +826,10 @@
     borderIndex = (borderIndex + 1) % BORDERS.length;
     applyBorder();
   });
+  $('line').addEventListener('click', () => {
+    lineIndex = (lineIndex + 1) % LINES.length;
+    applyLines();
+  });
   tabs.addEventListener('click', (event) => {
     const btn = event.target.closest('.tab');
     if (btn) show(Number(btn.dataset.index));
@@ -783,6 +843,7 @@
     else if (event.key === 'm' || event.key === 'M') $('mode').click();
     else if (event.key === 'b' || event.key === 'B') $('bg').click();
     else if (event.key === 'e' || event.key === 'E') $('border').click();
+    else if (event.key === 'l' || event.key === 'L') $('line').click();
     else if (event.key === '0') cycleZoom();
   });
 
@@ -798,7 +859,7 @@
   // ---------- 下载 ----------
   const encoder = new TextEncoder();
   const isDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
-  const svgOf = (board) => borderText(paintText(isDark() ? board.dark : board.light));
+  const svgOf = (board) => lineText(borderText(paintText(isDark() ? board.dark : board.light)));
   const hint = $('hint');
 
   function save(blob, filename) {
@@ -1038,6 +1099,32 @@
       if (shadowCount() !== originalShadows) borderProblems.push('restore:shadow');
       if (svg.querySelector('[data-b-style], [data-b-filter]')) borderProblems.push('restore:leftover');
       lines.push(`border:${borderProblems.length ? 'fail' : 'ok'}(${(borderProblems.length ? borderProblems : borderSeen).join(',')})`);
+
+      // 划线风格：逐个切换，取一条连线看虚线样式；导出跟随当前风格；切回原样后恢复。
+      const probeLink = svg.querySelector('path.connection:not(.animated-connection)');
+      const originalLinkStyle = probeLink ? probeLink.getAttribute('style') : null;
+      const lineProblems = [];
+      const lineSeen = [];
+      if (probeLink) {
+        for (let i = 1; i < LINES.length; i += 1) {
+          lineIndex = i;
+          applyLines();
+          const dashed = getComputedStyle(probeLink).strokeDasharray !== 'none';
+          lineSeen.push(`${LINES[i].id}=${dashed ? 'dash' : 'solid'}`);
+          if (dashed !== Boolean(LINES[i].dash)) lineProblems.push(`${LINES[i].id}:dash=${dashed}`);
+        }
+        lineIndex = LINES.findIndex((l) => l.id === 'dashed');
+        applyLines();
+        const lineExport = svgOf(boards[0]);
+        if (!/stroke-dasharray:\s*10(px)?[\s,]+8(px)?/.test(lineExport)) lineProblems.push('export:nodash');
+        lineIndex = 0;
+        applyLines();
+        if (probeLink.getAttribute('style') !== originalLinkStyle) lineProblems.push('restore:style');
+        if (svg.querySelector('[data-l-style]')) lineProblems.push('restore:leftover');
+      } else {
+        lineSeen.push('nolink');
+      }
+      lines.push(`line:${lineProblems.length ? 'fail' : 'ok'}(${(lineProblems.length ? lineProblems : lineSeen).join(',')})`);
 
       for (const b of boards) {
         const blob = await toPng(svgOf(b), 2);

@@ -37,6 +37,8 @@ high -> ec2 <- low: 托管   # 多端
 - 允许环。
 - 箭头类型：默认 `triangle`，可设 `source-arrowhead` / `target-arrowhead` 的 `shape`：`triangle` `arrow` `diamond` `circle` `box` `cf-one` `cf-many` `cross` 等。
 - 引用已有连接：`(a -> b)[0].style.stroke: red`（按创建顺序编号）。
+- 连接连到连接（文档 `connecting-to-connections` 的 `(a -> b)[0] -> (c -> d)[0]`、分支挂在连线上）需要更新的 D2 构建；本 skill 内置 WASM v0.11.0 校验会报 `connection missing destination`，不支持。
+- 连线样式原生支持：`style.stroke` / `stroke-width` / `stroke-dash`（虚线，渲染为 `stroke-dasharray`），节点可用 `stroke` + `stroke-width` + `border-radius` 画圆角彩色边框；页面里 `E` 切边框风格、`L` 切划线风格。
 
 ## 容器与嵌套
 

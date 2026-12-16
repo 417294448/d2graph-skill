@@ -37,14 +37,16 @@ a -> e: custom { icon.style.animated: 3/s; icon.shape: diamond }  # circle|squar
 - 边框风格：四种预设循环切换——卡片（默认，模板原样：无边框 + 卡片阴影）、线框（1.5px 实线、去阴影）、工程（1px 实线、矩形直角）、草稿（1.5px 虚线、圆角 6）。
   - 边框颜色取节点自己的文字色（`<text fill>`），保留模板语义配色；容器（`payload.containers`）用更细更淡的边框；ER 表头（`.class_header`）与所有连线不受影响。圆角只对矩形有效，云、圆柱、人形等路径形状只改线宽与线型。
   - 页面与导出共用 `paintBorders`：直接改属性与行内样式（不靠 CSS `!important`），导出时用 `DOMParser` 解析副本重画再序列化，SVG / PNG / 动画 SVG 都跟随当前风格，在 Figma / Illustrator 里打开也一致。页面里改之前把原值存进 `data-b-*`，切回卡片原样恢复。
+- 划线风格：四种预设循环切换——原样（默认，模板语义：主线实线、异步/事件虚线）、实线、虚线（`10 8`）、点线（`1.5 4`）。
+  - 页面与导出共用 `paintLines`：只改 `path.connection` 的 `stroke-dasharray`，不动颜色、线宽、箭头与标签；动画流动线（`.animated-connection`）的虚线属于动画本身，保持原样。页面里改之前把原值存进 `data-l-style`，切回原样后恢复；导出用 `lineText` 解析副本重画再序列化，SVG / PNG / 动画 SVG 都跟随当前风格。
 - 悬浮控制坞：静态 / 动态切换、画布背景切换、边框风格切换（按钮图示即当前风格的预览）、播放/暂停（两套机制一起控制：连线流动 `style.animated` 是 CSS 动画，走 Web Animations API；图标沿线传输 `icon.style.animated` 是 SMIL `<animateMotion>`，不在 `getAnimations()` 里，挂在内层 `svg.d2-svg` 自己的时钟上，须对外层和内层 `<svg>` 都调用 `pauseAnimations()` / `unpauseAnimations()`。自检会断言暂停后两者都停）、铺满宽度（默认，最多放大到 2 倍，纵向超出随页面滚动）/ 适应窗口 / 实际尺寸三档缩放切换（实际尺寸下可拖拽平移）、全屏。单画板时隐藏上一板/下一板、标签页、计数与进度条。
 - 切换模式会整张换图并重绑状态：动画、缩放、播放控件都按新模式重置；静态与动态两份图的画布尺寸可能不同，缩放按各自尺寸重算。
 - 静态模式（默认打开）：隐藏播放/暂停、进度条与"动画 SVG"导出行；切到动态模式后显示。
-- 快捷键：`M` 静态/动态，`B` 画布背景，`E` 边框风格，`Space` 播放/暂停，`0` 切换缩放，`F` 全屏，`←` / `→` 切换画板（多画板时）。
+- 快捷键：`M` 静态/动态，`B` 画布背景，`E` 边框风格，`L` 划线风格，`Space` 播放/暂停，`0` 切换缩放，`F` 全屏，`←` / `→` 切换画板（多画板时）。
 - 图注：`vars.d2-config.data.root` 提供则显示图注，否则用 `description` 作为"关于这张图"；两者都没有则隐藏。
 - 下载：导出列表逐行显示格式、实际文件名与像素尺寸——SVG、PNG @1x/2x/3x、动画 SVG；另有全部 PNG/ZIP、全部 SVG/ZIP。PNG 由浏览器把 SVG 画到 canvas 导出，填充色取画布背景，主题跟随系统深浅色。
 - 视觉：浅色/深色跟随系统；强调色与模板 `main` 主线同色（浅 `#2F6FDE` / 深 `#6E9BFF`）；只用系统字体（SF Pro / PingFang SC / Segoe UI / 微软雅黑），技术数据用等宽字体，完全离线。
-- 自检：`?selftest=1` 会切到动态图播放 3.5 秒验证推进与暂停、切回静态图确认没有残留动画、逐个切换画布背景确认底色变化与导出跟随、逐个切换边框风格确认描边与阴影变化、导出跟随且切回卡片后原样恢复，然后导出画板 PNG 与两个 ZIP，并把结果和 base64 写进 DOM 供 `scripts/check.mjs` 收集。
+- 自检：`?selftest=1` 会切到动态图播放 3.5 秒验证推进与暂停、切回静态图确认没有残留动画、逐个切换画布背景确认底色变化与导出跟随、逐个切换边框风格确认描边与阴影变化、导出跟随且切回卡片后原样恢复、逐个切换划线风格确认连线虚实变化、导出跟随且切回原样后恢复，然后导出画板 PNG 与两个 ZIP，并把结果和 base64 写进 DOM 供 `scripts/check.mjs` 收集。
 - `prefers-reduced-motion`：不自动播放。
 
 ## check.mjs 做了什么
@@ -53,7 +55,7 @@ a -> e: custom { icon.style.animated: 3/s; icon.shape: diamond }  # circle|squar
 
 - 等待 `#selftest` 出现（默认 90s；`--wait` 可调）；
 - **继续等待逐板 PNG 与两个 ZIP 的 base64 全部写入 DOM**（`#selftest` 先于它们出现，早收集会漏文件）；
-- 断言：`ready=true`、播放推进（结束时间 > 开始时间）、暂停后 SMIL 时钟不再前进且没有仍在运行的 Web Animation（`pause:ok`）、切回静态图后没有残留动画（`static:ok`）、画布背景预设切换后底色确实变化且导出的 SVG 跟随预设、边框风格切换后描边宽度/虚线/阴影符合预设且导出跟随、切回卡片后无残留（`border:ok`）、无浏览器报错/资源加载失败；
+- 断言：`ready=true`、播放推进（结束时间 > 开始时间）、暂停后 SMIL 时钟不再前进且没有仍在运行的 Web Animation（`pause:ok`）、切回静态图后没有残留动画（`static:ok`）、画布背景预设切换后底色确实变化且导出的 SVG 跟随预设、边框风格切换后描边宽度/虚线/阴影符合预设且导出跟随、切回卡片后无残留（`border:ok`）、划线风格切换后连线虚实符合预设且导出跟随、切回原样后无残留（`line:ok`）、无浏览器报错/资源加载失败；
 - 可选 `--out <dir>`：写入 `<slug>.png`（2x）、`<slug>.svg`，`all-boards@2x.zip`，`--anim` 再写 `*-animated.svg`（页面始终内嵌动画 SVG）；
 - 可选 `--screenshot <png>` 截页面图（`--board N` 指定画板）。
 
