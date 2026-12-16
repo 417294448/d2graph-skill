@@ -2,7 +2,7 @@
   "name": "d2-arch-page-skill",
   "private": true,
   "type": "module",
-  "description": "Render one D2 diagram (13 scenario templates) into a self-contained offline HTML page with SVG/PNG export; the page embeds static and animated diagrams, opens static by default and can switch mode (M), canvas background (B) and zoom (0) in place; --animated opens the animated diagram by default",
+  "description": "Render one D2 diagram (13 scenario templates) into a self-contained offline HTML page with SVG/PNG export; the page embeds static and animated diagrams, opens static by default and can switch mode (M), canvas background (B), node border style (E) and zoom (0) in place; --animated opens the animated diagram by default",
   "dependencies": {
     "@d2lang/d2": "^0.4.0"
   }

@@ -5,9 +5,10 @@
 //         [--interval 2600] [--duration 400] [--pad 40]
 //         [--theme 0] [--dark-theme 200] [--layout elk|dagre|tala]
 // 页面同时内嵌静态与动态两份图，默认打开静态图（无连线流动、无图标传输）；
-// 加 --animated 则默认打开动态图。页面内可随时切换 静态 / 动态 与画布背景预设。
+// 加 --animated 则默认打开动态图。页面内可随时切换 静态 / 动态、画布背景预设与方框边框风格。
 // --layout 不传时读取 .d2 里 vars.d2-config.layout-engine，都没有则用 elk。
-// 回执包含画板尺寸、形状/连接数、页面"适应窗口"缩放估算（低于 45% 告警）与页面大小。
+// 回执包含画板尺寸、形状/连接数、页面默认"铺满宽度"缩放估算（低于 45% 告警）与页面大小。
+// payload 里的 containers 列出容器分组的 class（形状 ID 的 base64），页面切换边框风格时给容器更轻的边框。
 // 依赖: @d2lang/d2 (WASM)。优先使用本 skill 目录下的 node_modules；
 //       也可用环境变量 D2_NODE_MODULES 指向其它 node_modules 目录。
 import { createRequire } from 'node:module';
@@ -241,6 +242,12 @@ try {
     const extra = boards.slice(1).map((b) => b.path).join(', ');
     throw new Error(`本 skill 每次只生成一张图，检测到 ${boards.length} 个画板（${extra}）。请删除 layers / scenarios / steps 声明，只保留 root。`);
   }
+  // 容器（有子节点的形状）在 SVG 里和普通节点是平铺的兄弟分组，单靠 CSS 分不出来；
+  // 分组 class 是形状 ID 的 base64，列出容器的分组 class，页面切换边框风格时给容器更轻的边框。
+  const shapeIds = (diagram.shapes || []).map((shape) => shape.id).filter(Boolean);
+  const containers = shapeIds
+    .filter((id) => shapeIds.some((other) => other.startsWith(`${id}.`)))
+    .map((id) => Buffer.from(id).toString('base64'));
   const captions = diagram.config?.data || {};
   const title = String(diagram.config?.title || path.basename(inputPath, path.extname(inputPath)));
   const description = String(diagram.config?.description || '');
@@ -342,6 +349,7 @@ try {
       path: boardPath, kind, name, caption, slug: fileSlug, width, height, light, dark,
     })),
     groups,
+    containers,
     staticSvg,
     animated: animatedSvg,
     animatedFile,

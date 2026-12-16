@@ -2,7 +2,8 @@
 // 无头浏览器自检：打开构建好的页面，验证逐板 PNG 导出与 ZIP 完整性，打印默认"铺满宽度"缩放的实测值，
 // 并可把图片落盘。页面同时内嵌静态与动态两份图，自检会依次验证：
 // 动态模式下播放推进、暂停后所有动画（含 SMIL 图标传输）停止；切回静态后没有残留动画；
-// 画布背景预设逐个切换后底色确实变化。
+// 画布背景预设逐个切换后底色确实变化；边框风格逐个切换后描边宽度、虚线、阴影符合预设，
+// 导出跟随当前风格，切回卡片后原样恢复。
 // 用法: node scripts/check.mjs <page.html> [--out <dir>] [--screenshot <png>] [--board <n>]
 //                              [--chrome <path>] [--wait <ms>] [--anim]
 // 依赖: Node 22+（内置 WebSocket 与 fetch）和本机已安装的 Chrome / Edge / Chromium。
@@ -237,6 +238,9 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     }
     const exportMatch = selftest.match(/export:(#[0-9A-Fa-f]{6}|none)/);
     if (!exportMatch || exportMatch[1] === 'none') problems.push('导出的 SVG 没有跟随画布背景预设');
+    const borderMatch = selftest.match(/border:(ok|fail)\(([^)]*)\)/);
+    if (!borderMatch) problems.push('缺少边框风格检查记录');
+    else if (borderMatch[1] !== 'ok') problems.push(`边框风格切换或导出未生效（${borderMatch[2]}）`);
     if (logs.length) problems.push(`页面报错: ${logs.join(' | ')}`);
 
     if (outDir) {

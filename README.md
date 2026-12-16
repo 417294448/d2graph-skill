@@ -1,6 +1,6 @@
 # d2graph-skill
 
-一个 Claude Code skill（`d2-arch-page`）：把代码仓库、文档或口述的系统画成**一张**图，输出可离线打开的单文件 HTML，支持导出 SVG、PNG（1x/2x/3x）和 ZIP。页面同时内嵌静态与动态两份图，默认打开静态图，页面内可切换 静态 / 动态（`M`）与画布背景（`B`）；用户明确要求动态效果时，构建加 `--animated` 让页面默认打开动态图（连线流动 / 图标传输动画），并可导出动画 SVG。
+一个 Claude Code skill（`d2-arch-page`）：把代码仓库、文档或口述的系统画成**一张**图，输出可离线打开的单文件 HTML，支持导出 SVG、PNG（1x/2x/3x）和 ZIP。页面同时内嵌静态与动态两份图，默认打开静态图，页面内可切换 静态 / 动态（`M`）、画布背景（`B`）与方框边框风格（`E`）；用户明确要求动态效果时，构建加 `--animated` 让页面默认打开动态图（连线流动 / 图标传输动画），并可导出动画 SVG。
 
 渲染用 `@d2lang/d2`（WASM），不需要安装原生 D2 CLI，也不需要管理员权限。`.d2` 只是临时中间产物，写在系统临时目录，产物页面不含源码。
 
@@ -30,7 +30,7 @@ npm install
 # 构建：单画板 .d2 → 单文件 HTML（默认打开静态图；加 --animated 默认打开动态图；--layout 不传时读取 .d2 里的 layout-engine）
 node scripts/build.mjs <input.d2> <output.html>
 
-# 自检：导出是否正常，并检查动态播放/暂停、静态无残留动画、画布背景切换，同时把图片落盘
+# 自检：导出是否正常，并检查动态播放/暂停、静态无残留动画、画布背景与边框风格切换，同时把图片落盘
 node scripts/check.mjs <output.html> --out <images-dir> --screenshot <shot.png> --anim
 ```
 
@@ -46,6 +46,7 @@ node scripts/build.mjs templates/microservices.d2 .d2-page/demo/demo.html
 
 - 网格画布，裁切角标标出导出范围，左上角显示画布尺寸与缩放比例；
 - 静态 / 动态切换（`M`）与画布背景预设切换（`B`：浅灰蓝 / 纯白 / 暖米 / 淡青），导出的 SVG / PNG 跟随当前背景；
+- 方框边框风格切换（`E`：卡片 / 线框 / 工程 / 草稿）：边框沿用各节点的语义颜色，容器更轻，导出的 SVG / PNG / 动画 SVG 跟随当前风格，在 Figma、Illustrator 里打开也一致；
 - 铺满宽度（默认，纵向超出随页面滚动）/ 适应窗口 / 实际尺寸（可拖拽平移）三档缩放、全屏；快捷键 `0`、`F`；动态模式下另有播放 / 暂停与 `Space`；
 - 导出列表直接显示文件名和像素尺寸；浅色 / 深色跟随系统。
 

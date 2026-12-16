@@ -199,6 +199,11 @@
   #mode .i-anim, #mode[data-mode="animated"] .i-static { display: none; }
   #mode[data-mode="animated"] .i-anim { display: block; }
   .swatch { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--hair-strong); }
+  /* 边框风格按钮的小图示直接预览当前风格：卡片有阴影无边框，线框实线，工程直角细线，草稿虚线。 */
+  .edge-glyph { flex: none; width: 15px; height: 12px; border: 1.5px solid currentColor; border-radius: 3px; background: var(--surface); }
+  #border[data-border="card"] .edge-glyph { border-color: transparent; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+  #border[data-border="blueprint"] .edge-glyph { border-width: 1px; border-radius: 0; }
+  #border[data-border="draft"] .edge-glyph { border-style: dashed; }
   .counter { padding: 0 8px; color: var(--ink-2); font-size: 12px; }
   .progress { width: 72px; height: 3px; margin: 0 6px; border-radius: 2px; background: var(--hair-strong); overflow: hidden; }
   .progress i { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
@@ -277,6 +282,7 @@
     <li id="key-play"><kbd>Space</kbd>播放 / 暂停</li>
     <li><kbd>M</kbd>静态 / 动态</li>
     <li><kbd>B</kbd>画布背景</li>
+    <li><kbd>E</kbd>边框风格</li>
     <li><kbd>0</kbd>切换缩放</li>
     <li><kbd>F</kbd>全屏</li>
   </ul>
@@ -320,6 +326,10 @@
         <button class="tool" id="bg" type="button" title="切换画布背景（B）">
           <span class="swatch" id="bg-swatch" aria-hidden="true"></span>
           <span class="lbl" id="bg-label">浅灰蓝</span>
+        </button>
+        <button class="tool" id="border" type="button" data-border="card" title="切换边框风格（E）">
+          <span class="edge-glyph" aria-hidden="true"></span>
+          <span class="lbl" id="border-label">卡片</span>
         </button>
         <button class="tool zoom" id="zoom" type="button" title="切换缩放（0）">
           <svg class="i-actual" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -475,6 +485,91 @@
       .replace(/\.fill-N7\{fill:[^}]*\}/g, `.fill-N7{fill:${preset.fill}}`);
   }
 
+  // 边框风格预设。页面与导出共用 paintBorders：直接改属性和行内样式、不靠 CSS，
+  // 导出的 SVG 在 Figma / Illustrator 里也一样。边框颜色取节点自己的文字色，保留模板的语义配色；
+  // 容器（data.containers）用更细更淡的边框，层次不被压平。卡片 = 模板原样，不做任何改动。
+  const BORDERS = [
+    { id: 'card', name: '卡片' },
+    { id: 'line', name: '线框', node: { width: 1.5 }, container: { width: 1, opacity: 0.55 } },
+    { id: 'blueprint', name: '工程', node: { width: 1, radius: 0 }, container: { width: 1, radius: 0, opacity: 0.6 } },
+    { id: 'draft', name: '草稿', node: { width: 1.5, dash: '5 4', radius: 6 }, container: { width: 1, dash: '3 4', opacity: 0.5 } },
+  ];
+  const BORDER_INK = '#8A94A6';
+  const containerSet = new Set(data.containers || []);
+  let borderIndex = 0;
+
+  // record=true 用于页面：改之前把原值存进 data-b-*，切回卡片时原样恢复；导出每次都从原始文本重画，不需要记录。
+  function paintBorders(root, preset, record) {
+    for (const shape of root.querySelectorAll('g.shape')) {
+      const group = shape.parentNode;
+      const isContainer = [...(group.classList || [])].some((name) => containerSet.has(name));
+      const spec = isContainer ? preset.container : preset.node;
+      if (shape.hasAttribute('filter')) {
+        if (record) shape.setAttribute('data-b-filter', shape.getAttribute('filter'));
+        shape.removeAttribute('filter');
+      }
+      const label = group.querySelector('text');
+      const ink = (label && label.getAttribute('fill')) || BORDER_INK;
+      for (const el of shape.children) {
+        if (!['rect', 'path', 'ellipse', 'polygon', 'circle'].includes(el.localName)) continue;
+        if (el.classList.contains('class_header')) continue; // ER 表头是填充块，不画边
+        if (record) {
+          el.setAttribute('data-b-style', el.getAttribute('style') || '');
+          el.setAttribute('data-b-rx', el.getAttribute('rx') ?? '');
+          el.setAttribute('data-b-ry', el.getAttribute('ry') ?? '');
+        }
+        el.style.setProperty('stroke', ink);
+        el.style.setProperty('stroke-width', String(spec.width));
+        el.style.setProperty('stroke-opacity', String(spec.opacity ?? 1));
+        if (spec.dash) el.style.setProperty('stroke-dasharray', spec.dash);
+        else el.style.removeProperty('stroke-dasharray');
+        if (el.localName === 'rect' && spec.radius !== undefined) {
+          el.setAttribute('rx', String(spec.radius));
+          el.setAttribute('ry', String(spec.radius));
+        }
+      }
+    }
+  }
+
+  function restoreBorders(root) {
+    for (const el of root.querySelectorAll('[data-b-style]')) {
+      const original = el.getAttribute('data-b-style');
+      if (original) el.setAttribute('style', original);
+      else el.removeAttribute('style');
+      for (const name of ['rx', 'ry']) {
+        const value = el.getAttribute(`data-b-${name}`);
+        if (value) el.setAttribute(name, value);
+        else el.removeAttribute(name);
+        el.removeAttribute(`data-b-${name}`);
+      }
+      el.removeAttribute('data-b-style');
+    }
+    for (const el of root.querySelectorAll('[data-b-filter]')) {
+      el.setAttribute('filter', el.getAttribute('data-b-filter'));
+      el.removeAttribute('data-b-filter');
+    }
+  }
+
+  function applyBorder() {
+    const preset = BORDERS[borderIndex];
+    restoreBorders(svg);
+    if (preset.node) paintBorders(svg, preset, true);
+    $('border').dataset.border = preset.id;
+    $('border-label').textContent = preset.name;
+  }
+
+  // 导出的 SVG / PNG / 动画 SVG 跟随当前边框风格：解析一份副本重画后再序列化。
+  function borderText(text) {
+    const preset = BORDERS[borderIndex];
+    if (!preset.node) return text;
+    const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    if (doc.querySelector('parsererror')) return text;
+    paintBorders(doc.documentElement, preset, false);
+    const out = new XMLSerializer().serializeToString(doc.documentElement);
+    const declaration = (text.match(/^\s*<\?xml[^>]*\?>/) || [''])[0];
+    return declaration ? `${declaration}\n${out}` : out;
+  }
+
   // 换图并重绑所有状态：动画、缩放、播放控件都按新模式重置。
   function mount(next) {
     mode = next;
@@ -499,6 +594,7 @@
     playerReady = animated && timeline.filter((a) => /^d2Transition/.test(a.animationName || '')).length === data.groups.length;
     motionCount = svg.querySelectorAll('.d2-moving-icons, [style*="dashdraw"]').length;
     applyPreset();
+    applyBorder();
 
     stage.dataset.shape = dims.height > dims.width * 1.2 ? 'tall' : '';
     $('r-size').textContent = size(dims.width, dims.height);
@@ -508,6 +604,8 @@
     $('mode-label').textContent = animated ? '动态' : '静态';
     $('mode').setAttribute('aria-pressed', String(animated));
     for (const id of ['play', 'key-play']) $(id).style.display = animated ? '' : 'none';
+    // 分隔线隔开"播放/画板切换"与"视图工具"；静态单画板时前一组全部隐藏，分隔线也不留。
+    document.querySelector('.dock .sep').style.display = animated || !single ? '' : 'none';
     document.querySelector('[data-act="anim"]').closest('li').style.display = animated ? '' : 'none';
 
     playing = false;
@@ -668,6 +766,10 @@
     presetIndex = (presetIndex + 1) % PRESETS.length;
     applyPreset();
   });
+  $('border').addEventListener('click', () => {
+    borderIndex = (borderIndex + 1) % BORDERS.length;
+    applyBorder();
+  });
   tabs.addEventListener('click', (event) => {
     const btn = event.target.closest('.tab');
     if (btn) show(Number(btn.dataset.index));
@@ -680,6 +782,7 @@
     else if (event.key === 'f' || event.key === 'F') toggleFull();
     else if (event.key === 'm' || event.key === 'M') $('mode').click();
     else if (event.key === 'b' || event.key === 'B') $('bg').click();
+    else if (event.key === 'e' || event.key === 'E') $('border').click();
     else if (event.key === '0') cycleZoom();
   });
 
@@ -695,7 +798,7 @@
   // ---------- 下载 ----------
   const encoder = new TextEncoder();
   const isDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
-  const svgOf = (board) => paintText(isDark() ? board.dark : board.light);
+  const svgOf = (board) => borderText(paintText(isDark() ? board.dark : board.light));
   const hint = $('hint');
 
   function save(blob, filename) {
@@ -833,7 +936,7 @@
         save(zip(files), `${data.fileName}-png.zip`);
         hint.textContent = `已保存 ${boards.length} 个 PNG`;
       } else if (action === 'anim') {
-        save(new Blob([paintText(data.animatedFile)], { type: 'image/svg+xml;charset=utf-8' }), `${data.fileName}-animated.svg`);
+        save(new Blob([borderText(paintText(data.animatedFile))], { type: 'image/svg+xml;charset=utf-8' }), `${data.fileName}-animated.svg`);
         hint.textContent = '已保存动画 SVG，可直接嵌入网页或 README';
       }
       hint.classList.add('ok');
@@ -902,6 +1005,39 @@
       presetIndex = 0;
       applyPreset();
       lines.push(`bg:[${fills.join(' ')}]`);
+
+      // 边框风格：逐个切换，取一个普通节点（非容器）看描边与阴影；导出跟随当前风格；切回卡片后原样恢复。
+      const isPrim = (el) => ['rect', 'path', 'ellipse', 'polygon', 'circle'].includes(el.localName) && !el.classList.contains('class_header');
+      const probeShape = [...svg.querySelectorAll('g.shape')].find((s) => ![...s.parentNode.classList].some((c) => containerSet.has(c)));
+      const probeEl = probeShape && [...probeShape.children].find(isPrim);
+      const shadowCount = () => svg.querySelectorAll('g.shape[filter]').length;
+      const originalStyle = probeEl ? probeEl.getAttribute('style') : null;
+      const originalShadows = shadowCount();
+      const borderProblems = probeEl ? [] : ['noprobe'];
+      const borderSeen = [];
+      for (let i = 1; i < BORDERS.length; i += 1) {
+        borderIndex = i;
+        applyBorder();
+        const want = BORDERS[i].node;
+        const computed = probeEl ? getComputedStyle(probeEl) : null;
+        const width = computed ? parseFloat(computed.strokeWidth) : 0;
+        const dashed = computed ? computed.strokeDasharray !== 'none' : false;
+        borderSeen.push(`${BORDERS[i].id}=${width}${dashed ? 'dash' : ''}`);
+        if (Math.abs(width - want.width) > 0.01) borderProblems.push(`${BORDERS[i].id}:width=${width}`);
+        if (dashed !== Boolean(want.dash)) borderProblems.push(`${BORDERS[i].id}:dash=${dashed}`);
+        if (shadowCount()) borderProblems.push(`${BORDERS[i].id}:shadow`);
+      }
+      borderIndex = BORDERS.findIndex((b) => b.id === 'draft');
+      applyBorder();
+      const borderExport = svgOf(boards[0]);
+      if (!/stroke-dasharray:\s*5/.test(borderExport)) borderProblems.push('export:nodash');
+      if (/<g class="shape"[^>]*\sfilter=/.test(borderExport)) borderProblems.push('export:shadow');
+      borderIndex = 0;
+      applyBorder();
+      if (probeEl && probeEl.getAttribute('style') !== originalStyle) borderProblems.push('restore:style');
+      if (shadowCount() !== originalShadows) borderProblems.push('restore:shadow');
+      if (svg.querySelector('[data-b-style], [data-b-filter]')) borderProblems.push('restore:leftover');
+      lines.push(`border:${borderProblems.length ? 'fail' : 'ok'}(${(borderProblems.length ? borderProblems : borderSeen).join(',')})`);
 
       for (const b of boards) {
         const blob = await toPng(svgOf(b), 2);
