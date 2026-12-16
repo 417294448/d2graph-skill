@@ -3,7 +3,8 @@
 // 并可把图片落盘。页面同时内嵌静态与动态两份图，自检会依次验证：
 // 动态模式下播放推进、暂停后所有动画（含 SMIL 图标传输）停止；切回静态后没有残留动画；
 // 画布背景预设逐个切换后底色确实变化；边框风格逐个切换后描边宽度、虚线、阴影符合预设，
-// 导出跟随当前风格，切回卡片后原样恢复；划线风格逐个切换后连线虚线符合预设，导出跟随，切回原样后恢复。
+// 导出跟随当前风格，切回卡片后原样恢复；划线风格逐个切换后连线虚线符合预设，导出跟随，切回原样后恢复；
+// GIF 导出能生成带循环扩展的 GIF89a 数据。
 // 用法: node scripts/check.mjs <page.html> [--out <dir>] [--screenshot <png>] [--board <n>]
 //                              [--chrome <path>] [--wait <ms>] [--anim]
 // 依赖: Node 22+（内置 WebSocket 与 fetch）和本机已安装的 Chrome / Edge / Chromium。
@@ -244,6 +245,9 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const lineMatch = selftest.match(/line:(ok|fail)\(([^)]*)\)/);
     if (!lineMatch) problems.push('缺少划线风格检查记录');
     else if (lineMatch[1] !== 'ok') problems.push(`划线风格切换或导出未生效（${lineMatch[2]}）`);
+    const gifMatch = selftest.match(/gif:(ok|fail)\(([^)]*)\)/);
+    if (!gifMatch) problems.push('缺少 GIF 导出检查记录');
+    else if (gifMatch[1] !== 'ok') problems.push(`GIF 导出未生效（${gifMatch[2]}）`);
     if (logs.length) problems.push(`页面报错: ${logs.join(' | ')}`);
 
     if (outDir) {

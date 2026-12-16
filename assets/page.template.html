@@ -373,7 +373,8 @@
           <li><button class="exp" type="button" data-act="png1"><b>PNG @1x</b><span class="fn mono" data-fn="png1"></span><span class="px mono" data-px="1"></span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
           <li><button class="exp" type="button" data-act="png2"><b>PNG @2x</b><span class="fn mono" data-fn="png2"></span><span class="px mono" data-px="2"></span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
           <li><button class="exp" type="button" data-act="png3"><b>PNG @3x</b><span class="fn mono" data-fn="png3"></span><span class="px mono" data-px="3"></span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
-          <li><button class="exp" type="button" data-act="anim"><b>动画 SVG</b><span class="fn mono" data-fn="anim"></span><span class="px">保留连线动画</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+          <li class="anim-only"><button class="exp" type="button" data-act="anim"><b>动画 SVG</b><span class="fn mono" data-fn="anim"></span><span class="px">保留连线动画</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+          <li class="anim-only"><button class="exp" type="button" data-act="gif"><b>GIF 动图</b><span class="fn mono" data-fn="gif"></span><span class="px">循环播放</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
         </ul>
         <p class="bundle">
           <span>打包下载</span>
@@ -662,7 +663,7 @@
     for (const id of ['play', 'key-play']) $(id).style.display = animated ? '' : 'none';
     // 分隔线隔开"播放/画板切换"与"视图工具"；静态单画板时前一组全部隐藏，分隔线也不留。
     document.querySelector('.dock .sep').style.display = animated || !single ? '' : 'none';
-    document.querySelector('[data-act="anim"]').closest('li').style.display = animated ? '' : 'none';
+    for (const li of document.querySelectorAll('.anim-only')) li.style.display = animated ? '' : 'none';
 
     playing = false;
     $('play-label').textContent = '播放';
@@ -709,6 +710,7 @@
       const act = el.dataset.fn;
       el.textContent = act === 'svg' ? `${board.slug}.svg`
         : act === 'anim' ? `${data.fileName}-animated.svg`
+        : act === 'gif' ? `${data.fileName}.gif`
         : `${board.slug}@${act.slice(3)}x.png`;
     }
     for (const el of document.querySelectorAll('[data-px]')) {
@@ -897,6 +899,255 @@
     }
   }
 
+  // ---------- GIF 导出：逐帧冻结动画 → canvas → 中位切分调色板 + LZW 编码 ----------
+  // D2 WASM 只输出 SVG，浏览器没有原生 GIF 编码器，这里在页面内完成逐帧快照与编码，保持离线单文件。
+  const GIF_FPS = 8;
+  const GIF_MAX_SIDE = 2400;
+
+  // 把动画停在 t 毫秒并克隆出一份静态 SVG：CSS 动画（虚线流动、过渡透明度）与 SMIL（图标位移、显隐）
+  // 都烘焙成静态属性，再去掉动画声明，这样 <img> 加载时每一帧画面都是确定的。
+  function bakeFrame(t) {
+    for (const a of timeline) { a.pause(); a.currentTime = t; }
+    for (const a of free) { a.pause(); a.currentTime = t; }
+    for (const s of smilClocks) { s.pauseAnimations(); s.setCurrentTime(t / 1000); }
+    const clone = svg.cloneNode(true);
+    const liveEls = [svg, ...svg.querySelectorAll('*')];
+    const copyEls = [clone, ...clone.querySelectorAll('*')];
+    for (let i = 0; i < liveEls.length; i += 1) {
+      const live = liveEls[i];
+      const copy = copyEls[i];
+      if (live.nodeType !== 1) continue;
+      const styleText = live.getAttribute('style') || '';
+      const smilKids = [...live.children].filter((el) => /^(animate|animateMotion|animateTransform|set)$/.test(el.localName));
+      if (!styleText.includes('animation') && !smilKids.length) continue;
+      const computed = getComputedStyle(live);
+      if (styleText.includes('animation')) {
+        copy.style.removeProperty('animation');
+        copy.style.removeProperty('animation-play-state');
+        copy.style.setProperty('opacity', computed.opacity);
+        if (computed.transform && computed.transform !== 'none') copy.style.setProperty('transform', computed.transform);
+        copy.style.setProperty('stroke-dashoffset', computed.strokeDashoffset);
+      }
+      if (smilKids.length) {
+        const hasMotion = smilKids.some((s) => s.localName === 'animateMotion' || s.localName === 'animateTransform');
+        if (hasMotion && live.getCTM) {
+          const m = live.getCTM();
+          const pm = live.parentNode && live.parentNode.getCTM ? live.parentNode.getCTM() : null;
+          const rel = pm ? pm.inverse().multiply(m) : m;
+          if (rel) copy.setAttribute('transform', `matrix(${rel.a} ${rel.b} ${rel.c} ${rel.d} ${rel.e} ${rel.f})`);
+        }
+        for (const s of smilKids) {
+          if (s.getAttribute('attributeName') === 'opacity') copy.style.setProperty('opacity', computed.opacity);
+        }
+      }
+    }
+    clone.querySelectorAll('animate, animateMotion, animateTransform, set, mpath').forEach((n) => n.remove());
+    return new XMLSerializer().serializeToString(clone);
+  }
+
+  function medianCutPalette(pixels, maxColors) {
+    const hist = new Map();
+    for (let i = 0; i < pixels.length; i += 4) {
+      const key = (pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2];
+      hist.set(key, (hist.get(key) || 0) + 1);
+    }
+    const entries = [];
+    for (const [key, count] of hist) entries.push([(key >> 16) & 255, (key >> 8) & 255, key & 255, count]);
+    if (entries.length <= maxColors) return entries.map((c) => [c[0], c[1], c[2]]);
+    let boxes = [entries];
+    while (boxes.length < maxColors) {
+      let pick = -1;
+      let bestScore = 0;
+      let bestChannel = 0;
+      for (let i = 0; i < boxes.length; i += 1) {
+        const box = boxes[i];
+        if (box.length < 2) continue;
+        const min = [255, 255, 255];
+        const max = [0, 0, 0];
+        let count = 0;
+        for (const c of box) {
+          count += c[3];
+          for (let ch = 0; ch < 3; ch += 1) {
+            if (c[ch] < min[ch]) min[ch] = c[ch];
+            if (c[ch] > max[ch]) max[ch] = c[ch];
+          }
+        }
+        let channel = 0;
+        for (let ch = 1; ch < 3; ch += 1) if (max[ch] - min[ch] > max[channel] - min[channel]) channel = ch;
+        const range = max[channel] - min[channel];
+        const score = range * Math.log2(count + 1);
+        if (range > 0 && score > bestScore) { bestScore = score; pick = i; bestChannel = channel; }
+      }
+      if (pick < 0) break;
+      const box = boxes[pick].slice().sort((a, b) => a[bestChannel] - b[bestChannel]);
+      let total = 0;
+      for (const c of box) total += c[3];
+      let acc = 0;
+      let cut = 1;
+      for (let i = 0; i < box.length - 1; i += 1) {
+        acc += box[i][3];
+        cut = i + 1;
+        if (acc >= total / 2) break;
+      }
+      boxes.splice(pick, 1, box.slice(0, cut), box.slice(cut));
+    }
+    return boxes.map((box) => {
+      let r = 0; let g = 0; let b = 0; let n = 0;
+      for (const c of box) { r += c[0] * c[3]; g += c[1] * c[3]; b += c[2] * c[3]; n += c[3]; }
+      return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
+    });
+  }
+
+  // 用 21 位 RGB（每通道 7 位）懒惰查找表把像素映射到调色板：首帧按需建表、后续帧只做位运算，
+  // 误差 ≤1/通道，避免 5 位查表造成的文字边缘偏色。
+  function paletteLookup(palette) {
+    const lut = new Uint16Array(1 << 21).fill(0xffff);
+    return lut;
+  }
+
+  function mapToIndices(pixels, lut, palette) {
+    const out = new Uint8Array(pixels.length / 4);
+    for (let i = 0, p = 0; i < pixels.length; i += 4, p += 1) {
+      const r = pixels[i]; const g = pixels[i + 1]; const b = pixels[i + 2];
+      const key = ((r >> 1) << 14) | ((g >> 1) << 7) | (b >> 1);
+      let idx = lut[key];
+      if (idx === 0xffff) {
+        let best = 0;
+        let bestD = Infinity;
+        for (let j = 0; j < palette.length; j += 1) {
+          const dr = r - palette[j][0]; const dg = g - palette[j][1]; const db = b - palette[j][2];
+          const d = dr * dr * 3 + dg * dg * 4 + db * db * 2;
+          if (d < bestD) { bestD = d; best = j; if (d === 0) break; }
+        }
+        idx = best;
+        lut[key] = idx;
+      }
+      out[p] = idx;
+    }
+    return out;
+  }
+
+  function lzwEncode(indices, minCodeSize, table) {
+    const clear = 1 << minCodeSize;
+    const eoi = clear + 1;
+    const bytes = [];
+    let acc = 0;
+    let bits = 0;
+    let codeSize = minCodeSize + 1;
+    let next = eoi + 1;
+    table.fill(0);
+    const emit = (code) => {
+      acc |= code << bits;
+      bits += codeSize;
+      while (bits >= 8) {
+        bytes.push(acc & 0xff);
+        acc >>>= 8;
+        bits -= 8;
+      }
+    };
+    emit(clear);
+    let prefix = indices[0];
+    for (let i = 1; i < indices.length; i += 1) {
+      const k = indices[i];
+      const key = (prefix << 8) | k;
+      const hit = table[key];
+      if (hit) { prefix = hit - 1; continue; }
+      emit(prefix);
+      if (next < 4096) {
+        table[key] = next + 1;
+        next += 1;
+        // 解码器的字典比编码器晚一步建表，码宽要在 next 超过 2^codeSize 之后才加。
+        if (next > (1 << codeSize) && codeSize < 12) codeSize += 1;
+      } else {
+        emit(clear);
+        table.fill(0);
+        next = eoi + 1;
+        codeSize = minCodeSize + 1;
+      }
+      prefix = k;
+    }
+    emit(prefix);
+    emit(eoi);
+    if (bits > 0) bytes.push(acc & 0xff);
+    const out = [minCodeSize];
+    for (let i = 0; i < bytes.length; i += 255) {
+      const chunk = bytes.slice(i, i + 255);
+      out.push(chunk.length, ...chunk);
+    }
+    out.push(0);
+    return new Uint8Array(out);
+  }
+
+  function gifFrameBlocks(indices, w, h, delayCs, minCodeSize, table) {
+    return [
+      new Uint8Array([0x21, 0xf9, 0x04, 0x00, delayCs & 255, (delayCs >> 8) & 255, 0x00, 0x00]),
+      new Uint8Array([0x2c, 0, 0, 0, 0, w & 255, (w >> 8) & 255, h & 255, (h >> 8) & 255, 0x00]),
+      lzwEncode(indices, minCodeSize, table),
+    ];
+  }
+
+  async function makeGif({ maxSide = GIF_MAX_SIDE, frames: frameOverride, fps = GIF_FPS, onProgress } = {}) {
+    if (mode !== 'animated') throw new Error('请先切到动态模式');
+    const totalFrames = frameOverride || Math.max(2, Math.round((data.interval / 1000) * fps));
+    const wasPlaying = playing;
+    const scale = Math.min(1, maxSide / Math.max(canvas.width, canvas.height));
+    const w = Math.max(1, Math.round(canvas.width * scale));
+    const h = Math.max(1, Math.round(canvas.height * scale));
+    const cvs = document.createElement('canvas');
+    cvs.width = w;
+    cvs.height = h;
+    const ctx = cvs.getContext('2d', { willReadFrequently: true });
+    const takeFrame = async (t) => {
+      const svgText = bakeFrame(t);
+      const url = URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' }));
+      try {
+        const img = await new Promise((resolve, reject) => {
+          const el = new Image();
+          el.onload = () => resolve(el);
+          el.onerror = () => reject(new Error('GIF 帧无法加载为图片'));
+          el.src = url;
+        });
+        ctx.fillStyle = getComputedStyle(stage).backgroundColor || '#FFFFFF';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        return ctx.getImageData(0, 0, w, h).data;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    };
+    try {
+      const durationMs = (totalFrames / fps) * 1000;
+      const delayCs = Math.max(2, Math.round(100 / fps));
+      const first = await takeFrame(0);
+      onProgress?.(1, totalFrames);
+      const palette = medianCutPalette(first, 256);
+      const lut = paletteLookup(palette);
+      const lzwTable = new Uint16Array(1 << 20);
+      let bits = 1;
+      while ((1 << bits) < palette.length) bits += 1;
+      const table = palette.slice();
+      while (table.length < (1 << bits)) table.push([0, 0, 0]);
+      const minCodeSize = Math.max(2, bits);
+      const ascii = (text) => Uint8Array.from(text, (ch) => ch.charCodeAt(0));
+      const parts = [ascii('GIF89a')];
+      parts.push(new Uint8Array([w & 255, (w >> 8) & 255, h & 255, (h >> 8) & 255, 0x80 | 0x70 | (bits - 1), 0, 0]));
+      const gct = new Uint8Array(table.length * 3);
+      table.forEach((c, i) => { gct[i * 3] = c[0]; gct[i * 3 + 1] = c[1]; gct[i * 3 + 2] = c[2]; });
+      parts.push(gct);
+      parts.push(new Uint8Array([0x21, 0xff, 0x0b, ...ascii('NETSCAPE2.0'), 0x03, 0x01, 0x00, 0x00, 0x00]));
+      for (let i = 0; i < totalFrames; i += 1) {
+        const pixels = i === 0 ? first : await takeFrame((i / totalFrames) * durationMs);
+        parts.push(...gifFrameBlocks(mapToIndices(pixels, lut, palette), w, h, delayCs, minCodeSize, lzwTable));
+        onProgress?.(i + 1, totalFrames);
+      }
+      parts.push(new Uint8Array([0x3b]));
+      return new Blob(parts, { type: 'image/gif' });
+    } finally {
+      if (wasPlaying) setPlaying(true);
+      else seek(current * data.interval + hold);
+    }
+  }
+
   const crcTable = (() => {
     const table = new Uint32Array(256);
     for (let n = 0; n < 256; n += 1) {
@@ -999,6 +1250,11 @@
       } else if (action === 'anim') {
         save(new Blob([borderText(paintText(data.animatedFile))], { type: 'image/svg+xml;charset=utf-8' }), `${data.fileName}-animated.svg`);
         hint.textContent = '已保存动画 SVG，可直接嵌入网页或 README';
+      } else if (action === 'gif') {
+        hint.textContent = '正在生成 GIF…';
+        const blob = await makeGif({ onProgress: (done, sum) => { hint.textContent = `正在生成 GIF… ${done}/${sum}`; } });
+        save(blob, `${data.fileName}.gif`);
+        hint.textContent = `已保存 ${data.fileName}.gif（${Math.round(blob.size / 1024)} KB）`;
       }
       hint.classList.add('ok');
     } catch (error) {
@@ -1125,6 +1381,22 @@
         lineSeen.push('nolink');
       }
       lines.push(`line:${lineProblems.length ? 'fail' : 'ok'}(${(lineProblems.length ? lineProblems : lineSeen).join(',')})`);
+
+      // GIF 导出：动态模式下用少量帧、小尺寸合成一次，检查 GIF89a 头、循环扩展与结束块。
+      let gifRecord = 'gif:fail(norun)';
+      try {
+        mount('animated');
+        const gifBlob = await makeGif({ maxSide: 360, frames: 3, fps: 10 });
+        const gif = new Uint8Array(await gifBlob.arrayBuffer());
+        const head = new TextDecoder('latin1').decode(gif.subarray(0, 13));
+        const loop = new TextDecoder('latin1').decode(gif.subarray(0, 1024)).includes('NETSCAPE2.0');
+        const ok = gif.length > 100 && head.startsWith('GIF89a') && loop && gif[gif.length - 1] === 0x3b;
+        gifRecord = `gif:${ok ? 'ok' : 'fail'}(bytes=${gif.length},frames=3)`;
+        mount('static');
+      } catch (error) {
+        gifRecord = `gif:fail(${error.message})`;
+      }
+      lines.push(gifRecord);
 
       for (const b of boards) {
         const blob = await toPng(svgOf(b), 2);
