@@ -5,7 +5,7 @@
 //         [--interval 2600] [--duration 400] [--pad 40]
 //         [--theme 0] [--dark-theme 200] [--layout elk|dagre|tala]
 // 页面同时内嵌静态与动态两份图，默认打开静态图（无连线流动、无图标传输）；
-// 加 --animated 则默认打开动态图。页面内可随时切换 静态 / 动态、画布背景预设、方框边框风格与连线划线风格。
+// 加 --animated 则默认打开动态图。页面内可随时切换 静态 / 动态、SVG / Sketch 渲染模式、画布背景预设、方框边框风格与连线划线风格。
 // --layout 不传时读取 .d2 里 vars.d2-config.layout-engine，都没有则用 elk。
 // 回执包含画板尺寸、形状/连接数、页面默认"铺满宽度"缩放估算（低于 45% 告警）与页面大小。
 // payload 里的 containers 列出容器分组的 class（形状 ID 的 base64），页面切换边框风格时给容器更轻的边框。
@@ -90,7 +90,9 @@ if (!(duration >= 0 && duration < interval)) {
   process.exit(2);
 }
 
-const source = readFileSync(inputPath, 'utf8');
+// 去掉 BOM：Windows 工具（PowerShell Set-Content 等）容易写入 BOM，D2 会把首行当成游离节点，
+// 表现为形状数暴增、标题回退成文件名。
+const source = readFileSync(inputPath, 'utf8').replace(/^\uFEFF/, '');
 const template = readFileSync(templatePath, 'utf8');
 // 未传 --layout 时沿用 .d2 里 vars.d2-config.layout-engine 的声明（如流程图模板用 dagre），都没有则用 elk。
 const declaredLayout = (source.match(/^\s*layout-engine:\s*(elk|dagre|tala)\b/m) || [])[1];
@@ -194,6 +196,110 @@ function parseTimeline(svg, boardCount, intervalMs, durationMs) {
   return groups;
 }
 
+// D2 的注释只有 #。写成 // 不会报错，而是被解析成一个游离节点，悄悄把画布撑宽、形状数变多。
+function strayCommentNodes(diagram) {
+  return (diagram.shapes || []).map((shape) => shape.id || '').filter((id) => id.trim().startsWith('//'));
+}
+
+// 带标签的连线太短时，标签会压在箭头或节点上。按连线主方向取标签在该方向上占用的尺寸
+// （竖线看标签高度、横线看标签宽度）估算所需空间，在布局阶段提示调大容器间距。
+function crowdedLabels(diagram) {
+  const issues = [];
+  for (const connection of diagram.connections || []) {
+    const points = connection.route || [];
+    if (!connection.label || points.length < 2) continue;
+    let length = 0;
+    for (let i = 1; i < points.length; i += 1) {
+      length += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+    }
+    const first = points[0];
+    const last = points[points.length - 1];
+    const vertical = Math.abs(last.y - first.y) >= Math.abs(last.x - first.x);
+    const extent = vertical ? (connection.labelHeight || 0) : (connection.labelWidth || 0);
+    const need = extent + 40;
+    if (length < need) issues.push({ label: connection.label, src: connection.src, dst: connection.dst, length, need });
+  }
+  return issues;
+}
+
+// 同一对节点的往返两条线，D2 会把两个标签挤在同一位置（实测重叠）。把回程线中段沿垂直方向
+// 侧移一段，标签随路由分开；端点仍锚在节点上，配合后面的平滑处理呈现为柔和弧线。
+function separateOppositePairs(diagram) {
+  const list = (diagram.connections || []).filter((c) => (c.route || []).length === 2);
+  const done = new Set();
+  for (const forward of list) {
+    const key = [forward.src, forward.dst].sort().join('|');
+    if (done.has(key)) continue;
+    const back = list.find((other) => other.src === forward.dst && other.dst === forward.src);
+    if (!back) continue;
+    done.add(key);
+    if (!forward.label && !back.label) continue;
+    if (forward.sequenceRole || back.sequenceRole) continue;
+    const [a, b] = back.route;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const length = Math.hypot(dx, dy);
+    if (length < 80) continue;
+    const shift = Math.min(26, length * 0.2);
+    const cx = (a.x + b.x) / 2;
+    const cy = (a.y + b.y) / 2;
+    const nx = -dy / length;
+    const ny = dx / length;
+    const otherMid = {
+      x: (forward.route[0].x + forward.route[1].x) / 2,
+      y: (forward.route[0].y + forward.route[1].y) / 2,
+    };
+    const away = Math.hypot(cx + nx * shift - otherMid.x, cy + ny * shift - otherMid.y)
+      >= Math.hypot(cx - nx * shift - otherMid.x, cy - ny * shift - otherMid.y) ? 1 : -1;
+    back.route = [a, { x: cx + nx * shift * away, y: cy + ny * shift * away }, b];
+  }
+}
+
+// 保留布局引擎的锚点与路由，用三次贝塞尔平滑连接；时序消息与已有曲线保持原样。
+function smoothConnections(diagram) {
+  if ((diagram.shapes || []).some((shape) => shape.type === 'sequence-diagram') || diagram.root?.type === 'sequence-diagram') return;
+  for (const connection of diagram.connections || []) {
+    const points = connection.route || [];
+    if (connection.sequenceRole || connection.isCurve || points.length < 2) continue;
+    const route = [points[0]];
+    if (points.length === 2) {
+      const [a, b] = points;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const length = Math.hypot(dx, dy);
+      if (!length) continue;
+      const bend = Math.min(12, length * 0.08);
+      route.push(
+        { x: a.x + dx / 3 - dy / length * bend, y: a.y + dy / 3 + dx / length * bend },
+        { x: a.x + dx * 2 / 3 - dy / length * bend, y: a.y + dy * 2 / 3 + dx / length * bend },
+        b,
+      );
+    } else {
+      const tangents = points.map((point, i) => {
+        const before = points[Math.max(0, i - 1)];
+        const after = points[Math.min(points.length - 1, i + 1)];
+        const length = Math.hypot(after.x - before.x, after.y - before.y);
+        const reach = Math.min(
+          i ? Math.hypot(point.x - before.x, point.y - before.y) : Infinity,
+          i < points.length - 1 ? Math.hypot(after.x - point.x, after.y - point.y) : Infinity,
+        ) / 4;
+        return length ? { x: (after.x - before.x) / length * reach, y: (after.y - before.y) / length * reach } : { x: 0, y: 0 };
+      });
+      for (let i = 0; i < points.length - 1; i += 1) {
+        const a = points[i];
+        const b = points[i + 1];
+        route.push(
+          { x: a.x + tangents[i].x, y: a.y + tangents[i].y },
+          { x: b.x - tangents[i + 1].x, y: b.y - tangents[i + 1].y },
+          b,
+        );
+      }
+    }
+    connection.route = route;
+    connection.isCurve = true;
+  }
+}
+
 // 静态图：编译后关掉连线流动与图标传输，渲染出的 SVG 不含 CSS 关键帧与 SMIL。
 // iconShape 也要一起去掉，否则 D2 会在连线中间留一个孤立的静态图标。
 function freeze(diagram) {
@@ -237,6 +343,13 @@ try {
   // 过渡帧必须在 compile 阶段就带上 animate-duration 才会生成；页面要能切到动态，所以总是带上。
   const root = await d2.compile(source, { layout, target: '*', animateInterval: interval, animateDuration: duration });
   const { diagram, renderOptions } = root;
+  const stray = strayCommentNodes(diagram);
+  if (stray.length) {
+    throw new Error(`检测到 ${stray.length} 个以 // 开头的形状：D2 注释只用 #，// 会被解析成游离节点（示例: ${stray[0]}）。请把这些行改成 # 注释或删除后重跑`);
+  }
+  const crowded = crowdedLabels(diagram);
+  separateOppositePairs(diagram);
+  smoothConnections(diagram);
   const boards = collectBoards(diagram, [], 'root', []);
   if (boards.length !== 1) {
     const extra = boards.slice(1).map((b) => b.path).join(', ');
@@ -259,6 +372,8 @@ try {
     board.slug = slug(board.path, index);
 
     const compiled = await d2.compile(source, { layout, target: board.path });
+    separateOppositePairs(compiled.diagram);
+    smoothConnections(compiled.diagram);
     // 导出的 SVG / PNG 始终是静态图；动画只存在于页面切到动态模式时与动画 SVG 里。
     const still = freeze(compiled.diagram);
     const base = {
@@ -274,6 +389,10 @@ try {
     board.dark = tagCanvas(await d2.render(still, { ...base, themeID: darkTheme, darkThemeID: null }));
     // 静态图直接嵌入页面：浅色与深色主题都在里面，跟随系统配色。
     board.page = tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: darkTheme }));
+    // Sketch 渲染只影响笔画与填充画法，布局和画布尺寸不变；页面内切到 Sketch 时使用这些副本。
+    board.sketchLight = tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: null, sketch: true }));
+    board.sketchDark = tagCanvas(await d2.render(still, { ...base, themeID: darkTheme, darkThemeID: null, sketch: true }));
+    board.sketchPage = tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: darkTheme, sketch: true }));
     const size = board.light.match(/<svg[^>]*\swidth="(\d+)"\sheight="(\d+)"/);
     board.width = size ? Number(size[1]) : 0;
     board.height = size ? Number(size[2]) : 0;
@@ -302,12 +421,20 @@ try {
   };
   const animatedSvg = tagCanvas(await d2.render(diagram, { ...animatedBase, noXMLTag: true }));
   const animatedFile = tagCanvas(await d2.render(diagram, { ...animatedBase, noXMLTag: false }));
+  const sketchAnimatedBase = { ...animatedBase, sketch: true };
+  const sketchAnimatedSvg = tagCanvas(await d2.render(diagram, { ...sketchAnimatedBase, noXMLTag: true }));
+  const sketchAnimatedFile = tagCanvas(await d2.render(diagram, { ...sketchAnimatedBase, noXMLTag: false }));
   const staticSvg = boards[0].page;
+  const sketchStaticSvg = boards[0].sketchPage;
 
   const canvasOf = (svg) => (svg.match(/<svg[^>]*viewBox="0 0 (\d+) (\d+)"/) || []).slice(1).map(Number);
   const staticCanvas = canvasOf(staticSvg);
   const animatedCanvas = canvasOf(animatedSvg);
-  if (staticCanvas.length !== 2 || animatedCanvas.length !== 2) throw new Error('无法读取画布尺寸');
+  const sketchStaticCanvas = canvasOf(sketchStaticSvg);
+  const sketchAnimatedCanvas = canvasOf(sketchAnimatedSvg);
+  if ([staticCanvas, animatedCanvas, sketchStaticCanvas, sketchAnimatedCanvas].some((box) => box.length !== 2)) {
+    throw new Error('无法读取画布尺寸');
+  }
   const canvas = animatedMode ? animatedCanvas : staticCanvas;
 
   // D2 把所有画板放在一张共享画布的左上角。页面里把每个画板居中；
@@ -327,6 +454,11 @@ try {
     const size = chainSize.get(chainOf[g.slot]);
     return { slot: g.slot, dx: Math.round((animatedCanvas[0] - size.width) / 2), dy: Math.round((animatedCanvas[1] - size.height) / 2) };
   });
+  const sketchFrames = parseTimeline(sketchAnimatedSvg, boards.length, interval, duration);
+  const sketchGroups = sketchFrames.map((g) => {
+    const board = boards[g.slot];
+    return { slot: g.slot, dx: Math.round((sketchAnimatedCanvas[0] - board.width) / 2), dy: Math.round((sketchAnimatedCanvas[1] - board.height) / 2) };
+  });
 
   const d2Version = (animatedSvg.match(/d2Version="([^"]+)"/) || animatedSvg.match(/data-d2-version="([^"]+)"/) || [])[1] || 'unknown';
 
@@ -345,14 +477,24 @@ try {
       static: { width: staticCanvas[0], height: staticCanvas[1] },
       animated: { width: animatedCanvas[0], height: animatedCanvas[1] },
     },
-    boards: boards.map(({ path: boardPath, kind, name, caption, slug: fileSlug, width, height, light, dark }) => ({
-      path: boardPath, kind, name, caption, slug: fileSlug, width, height, light, dark,
+    boards: boards.map(({ path: boardPath, kind, name, caption, slug: fileSlug, width, height, light, dark, sketchLight, sketchDark }) => ({
+      path: boardPath, kind, name, caption, slug: fileSlug, width, height, light, dark, sketchLight, sketchDark,
     })),
     groups,
     containers,
     staticSvg,
     animated: animatedSvg,
     animatedFile,
+    sketch: {
+      canvases: {
+        static: { width: sketchStaticCanvas[0], height: sketchStaticCanvas[1] },
+        animated: { width: sketchAnimatedCanvas[0], height: sketchAnimatedCanvas[1] },
+      },
+      groups: sketchGroups,
+      staticSvg: sketchStaticSvg,
+      animated: sketchAnimatedSvg,
+      animatedFile: sketchAnimatedFile,
+    },
   };
 
   const json = JSON.stringify(payload)
@@ -370,22 +512,26 @@ try {
   const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
   console.log(`已生成 ${outputPath}`);
   console.log(`  标题: ${title}`);
-  console.log(`  模式: 默认打开${animatedMode ? '动态（--animated）' : '静态（默认）'}，页面内可切换 静态 / 动态 与画布背景`);
+  console.log(`  模式: 默认打开${animatedMode ? '动态（--animated）' : '静态（默认）'}，页面内可切换 静态 / 动态、SVG / Sketch 与画布背景`);
   console.log(`  画板: ${boards.length} 个，布局 ${layout}，D2 ${d2Version}`);
   for (const b of boards) {
     console.log(`    ${b.slug.padEnd(40)} ${b.width}x${b.height}  ${b.shapes} 形状 / ${b.connections} 连接  ${b.name}`);
   }
-  console.log(`  画布: 静态 ${staticCanvas[0]}x${staticCanvas[1]}，动态 ${animatedCanvas[0]}x${animatedCanvas[1]}`);
+  console.log(`  画布: 静态 ${staticCanvas[0]}x${staticCanvas[1]}，动态 ${animatedCanvas[0]}x${animatedCanvas[1]}（SVG / Sketch 同尺寸）`);
   console.log(`  动画: ${frameCount} 个画面（过渡帧 ${tweenFrames} 个），播放间隔 ${interval}ms，过渡 ${duration}ms，时间轴 ${(boards.length * interval) / 1000}s`);
   console.log(`  过渡帧分布: ${framesPerSlot.join(' / ')}`);
   console.log(`  页面: ${kb(pageBytes)}`);
   const zoom = fillZoom(canvas[0]);
   console.log(`  可读性: 默认铺满宽度时约缩放到 ${Math.round(zoom * 100)}%（参照 1440×900 视口）`);
+  for (const issue of crowded.slice(0, 8)) {
+    console.log(`[warning] 连线标签「${issue.label}」所在连线只有 ${Math.round(issue.length)}px，标签需要约 ${Math.round(issue.need)}px：把 ${issue.src} → ${issue.dst} 之间的容器 vertical-gap / horizontal-gap 调大（无标签连线可保持较小间距），或缩短标签`); 
+  }
+  if (crowded.length > 8) console.log(`[warning] 另有 ${crowded.length - 8} 条带标签的连线过短，同样需要加大容器间距`);
   if (zoom < minReadableZoom) {
     console.log(`[warning] 画布 ${canvas[0]}×${canvas[1]} 铺满宽度后文字难以阅读：缩短主链（合并同步步骤、去掉中转节点、把连线标签的说明移进节点），主链仍 ≥ 6 段时改用 direction: down；调整办法见 references/templates.md「可读性调整」`);
   }
   if (pageBytes > maxPageBytes) {
-    console.log('[warning] 页面超过 4 MB，主要是过渡帧与内嵌图占体积；可减小 --duration，或减少会触发过渡的画板');
+    console.log('[warning] 页面超过 4 MB，主要是过渡帧与 SVG / Sketch 内嵌图占体积；可减小 --duration，或减少会触发过渡的画板');
   }
 } catch (error) {
   console.error(`构建失败: ${error.message}`);

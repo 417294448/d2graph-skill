@@ -6,6 +6,8 @@
 #   - 保留 classes 块（全模板统一），只改 vars 与正文
 #   - 层数按实际增删：grid-rows 必须等于层数；层内组件数变化时同步改该层 grid-columns
 #   - 层与层之间不画连线（grid 格子连边会打乱布局），层次关系靠上下顺序表达
+#   - 层内卡片给统一的 width，让每层总宽一致：W = n × width + (n−1) × grid-gap。
+#     各层总宽一致时 ELK 才会把层带撑满、卡片居中均匀分布；否则项少的层会在右侧留一大块空白。
 #   - 连线只连在顶层容器之间（调用方 -> 平台、支撑栏 -> 平台）
 #   - 没有运维/安全等横切能力时，整块删除 ops 容器及其连线
 
@@ -49,6 +51,7 @@ classes: {
   data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
   event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
   async: {style: {stroke: "#8A94A6"; stroke-dash: 3}}
+  back: {style: {stroke: "#0E7C86"; stroke-width: 2}}
   warn: {style.stroke: "#D14343"}
 }
 
@@ -62,35 +65,40 @@ platform: 电商平台 {
 
   access: 接入层 {
     grid-columns: 3
-    web: Web 商城
-    app: 移动 App
-    mini: 小程序
+    grid-gap: 16
+    web: Web 商城 {width: 300}
+    app: 移动 App {width: 300}
+    mini: 小程序 {width: 300}
   }
   gateway: 网关层 {
     grid-columns: 3
-    lb: 负载均衡 {class: entry}
-    gw: API 网关 {class: entry}
-    auth: 统一鉴权 {class: entry}
+    grid-gap: 16
+    lb: 负载均衡 {class: entry; width: 300}
+    gw: API 网关 {class: entry; width: 300}
+    auth: 统一鉴权 {class: entry; width: 300}
   }
   biz: 业务层 {
     grid-columns: 4
-    product: 商品服务 {class: core}
-    order: 订单服务 {class: core}
-    pay: 支付服务 {class: core}
-    member: 会员服务 {class: core}
+    grid-gap: 16
+    product: 商品服务 {class: core; width: 222}
+    order: 订单服务 {class: core; width: 222}
+    pay: 支付服务 {class: core; width: 222}
+    member: 会员服务 {class: core; width: 222}
   }
   middle: 中台层 {
     grid-columns: 3
-    search: 搜索
-    recommend: 推荐
-    message: 消息推送
+    grid-gap: 16
+    search: 搜索 {width: 300}
+    recommend: 推荐 {width: 300}
+    message: 消息推送 {width: 300}
   }
   storage: 数据层 {
     grid-columns: 4
-    mysql: MySQL {class: store}
-    redis: Redis {class: store}
-    es: Elasticsearch {class: store}
-    mq: Kafka {class: queue}
+    grid-gap: 16
+    mysql: MySQL {class: store; width: 222}
+    redis: Redis {class: store; width: 222}
+    es: Elasticsearch {class: store; width: 222}
+    mq: Kafka {class: queue; width: 222}
   }
 }
 

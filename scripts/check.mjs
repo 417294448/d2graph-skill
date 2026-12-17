@@ -4,7 +4,7 @@
 // 动态模式下播放推进、暂停后所有动画（含 SMIL 图标传输）停止；切回静态后没有残留动画；
 // 画布背景预设逐个切换后底色确实变化；边框风格逐个切换后描边宽度、虚线、阴影符合预设，
 // 导出跟随当前风格，切回卡片后原样恢复；划线风格逐个切换后连线虚线符合预设，导出跟随，切回原样后恢复；
-// GIF 导出能生成带循环扩展的 GIF89a 数据。
+// GIF 导出能生成带循环扩展的 GIF89a 数据；SVG / Sketch 渲染模式动态切换后手绘覆盖层生效且可导出。
 // 用法: node scripts/check.mjs <page.html> [--out <dir>] [--screenshot <png>] [--board <n>]
 //                              [--chrome <path>] [--wait <ms>] [--anim]
 // 依赖: Node 22+（内置 WebSocket 与 fetch）和本机已安装的 Chrome / Edge / Chromium。
@@ -248,6 +248,9 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const gifMatch = selftest.match(/gif:(ok|fail)\(([^)]*)\)/);
     if (!gifMatch) problems.push('缺少 GIF 导出检查记录');
     else if (gifMatch[1] !== 'ok') problems.push(`GIF 导出未生效（${gifMatch[2]}）`);
+    const rendererMatch = selftest.match(/renderer:(ok|fail)\(([^)]*)\)/);
+    if (!rendererMatch) problems.push('缺少渲染模式检查记录');
+    else if (rendererMatch[1] !== 'ok') problems.push(`SVG / Sketch 渲染模式切换未生效（${rendererMatch[2]}）`);
     if (logs.length) problems.push(`页面报错: ${logs.join(' | ')}`);
 
     if (outDir) {
@@ -283,7 +286,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     }
 
     console.log(`自检: ${problems.length ? '失败' : '通过'}`);
-    console.log(`  模式: 默认打开${initialMode === 'animated' ? '动态' : '静态'}，页面内可切换 静态 / 动态 与画布背景`);
+    console.log(`  模式: 默认打开${initialMode === 'animated' ? '动态' : '静态'}，页面内可切换 静态 / 动态、SVG / Sketch 与画布背景`);
     console.log(`  ${selftest.replace(/\s+/g, ' ').slice(0, 400)}`);
     console.log(`  页面状态: 按钮=${state.play} 当前标签=${state.tab} 页码=${state.counter} 动画数=${state.anims}`);
     if (state.zoom) console.log(`  铺满宽度缩放: ${state.zoom}（1440×1000 视口实测，低于 45% 时文字难以阅读）`);

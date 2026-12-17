@@ -284,6 +284,7 @@
     <li><kbd>B</kbd>画布背景</li>
     <li><kbd>E</kbd>边框风格</li>
     <li><kbd>L</kbd>划线风格</li>
+    <li><kbd>R</kbd>渲染模式</li>
     <li><kbd>0</kbd>切换缩放</li>
     <li><kbd>F</kbd>全屏</li>
   </ul>
@@ -336,6 +337,10 @@
           <svg class="line-glyph" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path id="line-glyph" d="M1.5 8h13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
           <span class="lbl" id="line-label">原样</span>
         </button>
+        <button class="tool" id="renderer" type="button" data-renderer="svg" title="切换渲染模式（R）：SVG / Sketch">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.8 13.2 4 9.9l6.6-6.6a1.1 1.1 0 0 1 1.6 0l.5.5a1.1 1.1 0 0 1 0 1.6L6.1 12 2.8 13.2Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="m9.8 4.2 2 2" stroke="currentColor" stroke-width="1.4"/></svg>
+          <span class="lbl" id="renderer-label">SVG</span>
+        </button>
         <button class="tool zoom" id="zoom" type="button" title="切换缩放（0）">
           <svg class="i-actual" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <svg class="i-fit" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5l4-4M6.5 9.5l-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -360,6 +365,7 @@
           <dt>画布尺寸</dt><dd class="mono" id="m-size"></dd>
           <dt id="m-anims-label">连线动画</dt><dd id="m-anims"></dd>
           <dt>渲染引擎</dt><dd class="mono" id="m-engine"></dd>
+          <dt>渲染模式</dt><dd class="mono" id="m-renderer">SVG</dd>
           <dt>布局算法</dt><dd class="mono" id="m-layout"></dd>
           <dt class="multi">画板</dt><dd class="multi" id="m-boards"></dd>
           <dt>生成于</dt><dd class="mono" id="m-time"></dd>
@@ -433,10 +439,20 @@
   const stage = $('stage');
   const viewport = $('viewport');
   const frame = $('frame');
-  const box = () => data.canvases[mode];
 
   let mode = initialMode;
+  let renderer = 'svg';
   let presetIndex = 0;
+  const RENDERER_LABEL = { svg: 'SVG', sketch: 'Sketch' };
+  // SVG 与 Sketch 各自内嵌静态/动态两份图；切换渲染模式时整张换图并沿用当前 静态/动态 与背景/边框状态。
+  const variant = () => (renderer === 'sketch' ? data.sketch : {
+    canvases: data.canvases,
+    groups: data.groups,
+    staticSvg: data.staticSvg,
+    animated: data.animated,
+    animatedFile: data.animatedFile,
+  });
+  const box = () => variant().canvases[mode];
   let svg = null;
   let canvas = null;
   let timeline = [];
@@ -629,8 +645,9 @@
   // 换图并重绑所有状态：动画、缩放、播放控件都按新模式重置。
   function mount(next) {
     mode = next;
+    const source = variant();
     for (const el of [...frame.querySelectorAll('svg')]) el.remove();
-    frame.insertAdjacentHTML('afterbegin', mode === 'animated' ? data.animated : data.staticSvg);
+    frame.insertAdjacentHTML('afterbegin', mode === 'animated' ? source.animated : source.staticSvg);
     svg = frame.querySelector('svg');
     // 给外层 SVG 写入固有尺寸，CSS 才能在"适应窗口"时等比缩小、在"实际尺寸"时按 1:1 显示。
     const dims = box();
@@ -643,15 +660,18 @@
     frameEls = [...svg.querySelectorAll('g[style*="d2Transition"]')]
       .sort((a, b) => Number((a.getAttribute('style').match(/d2Transition-\S+?-(\d+)/) || [])[1]) - Number((b.getAttribute('style').match(/d2Transition-\S+?-(\d+)/) || [])[1]));
     frameEls.forEach((el, index) => {
-      const offset = data.groups[index];
+      const offset = source.groups[index];
       if (offset && (offset.dx || offset.dy)) el.setAttribute('transform', `translate(${offset.dx} ${offset.dy})`);
     });
     const animated = mode === 'animated';
-    playerReady = animated && timeline.filter((a) => /^d2Transition/.test(a.animationName || '')).length === data.groups.length;
+    playerReady = animated && timeline.filter((a) => /^d2Transition/.test(a.animationName || '')).length === source.groups.length;
     motionCount = svg.querySelectorAll('.d2-moving-icons, [style*="dashdraw"]').length;
     applyPreset();
     applyBorder();
     applyLines();
+    $('renderer').dataset.renderer = renderer;
+    $('renderer-label').textContent = RENDERER_LABEL[renderer];
+    $('m-renderer').textContent = RENDERER_LABEL[renderer];
 
     stage.dataset.shape = dims.height > dims.width * 1.2 ? 'tall' : '';
     $('r-size').textContent = size(dims.width, dims.height);
@@ -706,12 +726,13 @@
     for (const btn of tabs.querySelectorAll('.tab')) {
       btn.setAttribute('aria-current', btn.dataset.index === String(current) ? 'true' : 'false');
     }
+    const sfx = renderer === 'sketch' ? '-sketch' : '';
     for (const el of document.querySelectorAll('[data-fn]')) {
       const act = el.dataset.fn;
-      el.textContent = act === 'svg' ? `${board.slug}.svg`
-        : act === 'anim' ? `${data.fileName}-animated.svg`
-        : act === 'gif' ? `${data.fileName}.gif`
-        : `${board.slug}@${act.slice(3)}x.png`;
+      el.textContent = act === 'svg' ? `${board.slug}${sfx}.svg`
+        : act === 'anim' ? `${data.fileName}${sfx}-animated.svg`
+        : act === 'gif' ? `${data.fileName}${sfx}.gif`
+        : `${board.slug}${sfx}@${act.slice(3)}x.png`;
     }
     for (const el of document.querySelectorAll('[data-px]')) {
       const k = Number(el.dataset.px);
@@ -832,6 +853,12 @@
     lineIndex = (lineIndex + 1) % LINES.length;
     applyLines();
   });
+  $('renderer').addEventListener('click', () => {
+    renderer = renderer === 'sketch' ? 'svg' : 'sketch';
+    mount(mode);
+    show(current);
+    if (playerReady && !reducedMotion && !params.has('selftest')) setPlaying(true);
+  });
   tabs.addEventListener('click', (event) => {
     const btn = event.target.closest('.tab');
     if (btn) show(Number(btn.dataset.index));
@@ -846,6 +873,7 @@
     else if (event.key === 'b' || event.key === 'B') $('bg').click();
     else if (event.key === 'e' || event.key === 'E') $('border').click();
     else if (event.key === 'l' || event.key === 'L') $('line').click();
+    else if (event.key === 'r' || event.key === 'R') $('renderer').click();
     else if (event.key === '0') cycleZoom();
   });
 
@@ -861,7 +889,12 @@
   // ---------- 下载 ----------
   const encoder = new TextEncoder();
   const isDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
-  const svgOf = (board) => lineText(borderText(paintText(isDark() ? board.dark : board.light)));
+  const svgOf = (board) => {
+    const source = renderer === 'sketch'
+      ? (isDark() ? board.sketchDark : board.sketchLight)
+      : (isDark() ? board.dark : board.light);
+    return lineText(borderText(paintText(source)));
+  };
   const hint = $('hint');
 
   function save(blob, filename) {
@@ -1227,34 +1260,35 @@
     buttons.forEach((b) => { b.disabled = true; });
     hint.classList.remove('ok');
     hint.textContent = '正在导出…';
+    const sfx = renderer === 'sketch' ? '-sketch' : '';
     try {
       if (action === 'svg') {
-        save(new Blob([svgOf(board)], { type: 'image/svg+xml;charset=utf-8' }), `${board.slug}.svg`);
-        hint.textContent = `已保存 ${board.slug}.svg`;
+        save(new Blob([svgOf(board)], { type: 'image/svg+xml;charset=utf-8' }), `${board.slug}${sfx}.svg`);
+        hint.textContent = `已保存 ${board.slug}${sfx}.svg`;
       } else if (action.startsWith('png')) {
         const scale = Number(action.slice(3));
         const blob = await toPng(svgOf(board), scale);
-        save(blob, `${board.slug}@${scale}x.png`);
-        hint.textContent = `已保存 ${board.slug}@${scale}x.png（${board.width * scale}×${board.height * scale}）`;
+        save(blob, `${board.slug}${sfx}@${scale}x.png`);
+        hint.textContent = `已保存 ${board.slug}${sfx}@${scale}x.png（${board.width * scale}×${board.height * scale}）`;
       } else if (action === 'zip-svg') {
-        const blob = zip(boards.map((b) => ({ name: `${b.slug}.svg`, data: encoder.encode(svgOf(b)) })));
-        save(blob, `${data.fileName}-svg.zip`);
+        const blob = zip(boards.map((b) => ({ name: `${b.slug}${sfx}.svg`, data: encoder.encode(svgOf(b)) })));
+        save(blob, `${data.fileName}${sfx}-svg.zip`);
         hint.textContent = `已保存 ${boards.length} 个 SVG`;
       } else if (action === 'zip-png') {
         const files = await Promise.all(boards.map(async (b) => ({
-          name: `${b.slug}@2x.png`,
+          name: `${b.slug}${sfx}@2x.png`,
           data: new Uint8Array(await (await toPng(svgOf(b), 2)).arrayBuffer()),
         })));
-        save(zip(files), `${data.fileName}-png.zip`);
+        save(zip(files), `${data.fileName}${sfx}-png.zip`);
         hint.textContent = `已保存 ${boards.length} 个 PNG`;
       } else if (action === 'anim') {
-        save(new Blob([borderText(paintText(data.animatedFile))], { type: 'image/svg+xml;charset=utf-8' }), `${data.fileName}-animated.svg`);
+        save(new Blob([lineText(borderText(paintText(variant().animatedFile)))], { type: 'image/svg+xml;charset=utf-8' }), `${data.fileName}${sfx}-animated.svg`);
         hint.textContent = '已保存动画 SVG，可直接嵌入网页或 README';
       } else if (action === 'gif') {
         hint.textContent = '正在生成 GIF…';
         const blob = await makeGif({ onProgress: (done, sum) => { hint.textContent = `正在生成 GIF… ${done}/${sum}`; } });
-        save(blob, `${data.fileName}.gif`);
-        hint.textContent = `已保存 ${data.fileName}.gif（${Math.round(blob.size / 1024)} KB）`;
+        save(blob, `${data.fileName}${sfx}.gif`);
+        hint.textContent = `已保存 ${data.fileName}${sfx}.gif（${Math.round(blob.size / 1024)} KB）`;
       }
       hint.classList.add('ok');
     } catch (error) {
@@ -1397,6 +1431,24 @@
         gifRecord = `gif:fail(${error.message})`;
       }
       lines.push(gifRecord);
+
+      // 渲染模式：SVG / Sketch 动态切换。Sketch 带手绘覆盖层，页面与导出都生效；切回 SVG 后不残留。
+      const hasSketch = (text) => /sketch-overlay/.test(text);
+      const rendererProblems = [];
+      if (hasSketch(data.staticSvg) || hasSketch(svg.outerHTML)) rendererProblems.push('svg:sketch');
+      renderer = 'sketch';
+      mount('animated');
+      const sketchReady = playerReady && timeline.filter((a) => /^d2Transition/.test(a.animationName || '')).length === data.sketch.groups.length;
+      if (!sketchReady) rendererProblems.push('sketch:animation');
+      mount('static');
+      show(0);
+      if (!hasSketch(svg.outerHTML)) rendererProblems.push('sketch:page');
+      if (!hasSketch(svgOf(boards[0]))) rendererProblems.push('sketch:export');
+      renderer = 'svg';
+      mount('static');
+      show(0);
+      if (hasSketch(svg.outerHTML) || hasSketch(svgOf(boards[0]))) rendererProblems.push('svg:residual');
+      lines.push(`renderer:${rendererProblems.length ? 'fail' : 'ok'}(${rendererProblems.length ? rendererProblems.join(',') : 'svg,sketch,export'})`);
 
       for (const b of boards) {
         const blob = await toPng(svgOf(b), 2);

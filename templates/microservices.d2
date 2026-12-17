@@ -8,7 +8,7 @@
 #   - 主请求链用 class: main（流动），数据写入用 class: data（图标传输），异步事件用 class: event
 #   - 服务之间的同步依赖只画关键的 2–4 条，不要画全连接
 #   - 没有消息队列或外部系统时，删除对应节点及连线
-#   - 外部系统的连线从实际调用它的服务出发，不要汇总到一个"适配层"节点；回程流量（SSE、回调）用 <-> 画在原连线上
+#   - 外部系统的连线从实际调用它的服务出发，不要汇总到一个"适配层"节点；往返流量（请求/响应、SSE、回调）拆成两条独立连线、各标方向，回程换用 data / async class
 #   - 有队列把受理与执行隔开时，按阶段拆成两个容器（受理 → 队列 → 执行），不要让连线出了容器又回到同一容器
 #   - 主链（调用方到外部服务）超过 5 段时先合并同步步骤；仍 ≥ 6 段改 direction: down（见 references/templates.md「可读性调整」）
 
@@ -52,6 +52,7 @@ classes: {
   data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
   event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
   async: {style: {stroke: "#8A94A6"; stroke-dash: 3}}
+  back: {style: {stroke: "#0E7C86"; stroke-width: 2}}
   warn: {style.stroke: "#D14343"}
 }
 

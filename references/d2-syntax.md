@@ -35,6 +35,7 @@ high -> ec2 <- low: 托管   # 多端
 - 连接必须引用 key，不能引用 label。
 - 重复连接是新增多条，不是覆盖。
 - 允许环。
+- **往返关系优先写两条独立连线**（`a -> b: 请求` 与 `b -> a: 响应`），各标各的方向；`<->` 只在确需合并、或反向线会明显绕行时使用。同一对节点的两条反向线默认会让 D2 把标签叠在一起，`build.mjs` 会把回程线中段侧移把标签分开。
 - 箭头类型：默认 `triangle`，可设 `source-arrowhead` / `target-arrowhead` 的 `shape`：`triangle` `arrow` `diamond` `circle` `box` `cf-one` `cf-many` `cross` 等。
 - 引用已有连接：`(a -> b)[0].style.stroke: red`（按创建顺序编号）。
 - 连接连到连接（文档 `connecting-to-connections` 的 `(a -> b)[0] -> (c -> d)[0]`、分支挂在连线上）需要更新的 D2 构建；本 skill 内置 WASM v0.11.0 校验会报 `connection missing destination`，不支持。
@@ -158,7 +159,7 @@ grid: {
 ```
 
 - `grid-rows` / `grid-columns` 控制填充方向（先写的为主方向）。
-- `grid-gap` / `horizontal-gap` / `vertical-gap`。
+- `grid-gap` / `horizontal-gap` / `vertical-gap`。容器内相邻节点之间的连线带标签时，`vertical-gap` 取 64–80、`horizontal-gap` 取 72–96；无标签的纯链条才用 20–28。
 - 网格内可放容器、sequence diagram 等。
 - 网格会按书写顺序摆放子节点；需要固定竖排顺序时用 `grid-rows: N`（N = 子节点数）。
 - 不要给网格格子连边，连线只连到网格容器本身。
@@ -188,8 +189,9 @@ users: {
 
 - `near`：标题/图例/说明放到画布边（`top-center`、`bottom-center`、`left-center` 等）或放到另一个节点旁（TALA）。
 - TALA 支持 `top` / `left` 锁定位置；本 skill 默认用 ELK 更稳定。
-- 布局引擎：`elk`（默认，稳）| `dagre`（有环的图更好：流程回退、状态机、泳道）| `tala`（类似手绘白板，但有随机性）。在 `vars.d2-config.layout-engine` 声明即可，`build.mjs` 未传 `--layout` 时会读取它。
-- `sketch`（手绘）由渲染选项控制，构建脚本未暴露；保持默认。
+- 布局引擎：`elk` 用于架构、部署、高密度拓扑、字段级端口、容器与 grid；`dagre` 用于线性步骤、条件分支、回退、状态机与泳道；`tala` 只作为架构类图过宽时的备选，有随机性且可能改变主链方向。在 `vars.d2-config.layout-engine` 声明即可，`build.mjs` 未传 `--layout` 时会读取它。
+- 不要为了统一而改模板默认引擎：数据管道 / CI/CD 仅在主链明显线性且 ELK 不清晰时试 Dagre；架构类仅在简化结构后仍过宽时试 TALA。切换后必须重跑 `check.mjs` 并查看完整 PNG。
+- `sketch`（手绘）由构建脚本以渲染选项同时预渲染 SVG / Sketch 两套图，页面内按 `R` 切换，无需在 `.d2` 中配置。
 - `tooltip` / `link` 用于交互，但导出 PNG 时 tooltip 会变为附录编号；页面导出场景里非必要不要用。
 
 ## 构图关键字
@@ -207,6 +209,8 @@ users: {
 
 ## 常见写法陷阱
 
+- **文件不要带 BOM**：PowerShell `Set-Content` 等工具会写入 BOM，D2 会把首行 `vars:` 解析成游离节点，表现为形状数暴增、标题回退成文件名。`build.mjs` 读取时会自动去掉 BOM，但用其它工具校验时仍会踩坑。
+- **注释只有 `#`**：`//` 不是注释，`// 说明文字` 会被当成一个节点，导致形状数暴增、画布异常变宽（实测 4 列图被撑到 8000px+ 宽）。`build.mjs` 检到以 `//` 开头的形状会直接报错。
 - hex 颜色必须加引号：`style.fill: "#ffe8cc"`（否则 `#` 后面被当作注释）。
 - 连接标签里的 `#` 也要处理（用引号或避开）。
 - 节点 key 支持空格（`a shape`），但为避免引用歧义，建议用英文 ID + 中文 label。
