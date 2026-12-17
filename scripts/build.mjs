@@ -406,9 +406,10 @@ function compactTallDiagram(diagram) {
   }
 }
 
-// 保留布局引擎的锚点与路由，用三次贝塞尔平滑连接；时序消息与已有曲线保持原样。
+// 保留布局引擎的锚点与路由，用三次贝塞尔平滑连接；时序消息、已有曲线与 ER 图保持原样。
+// ER 图（sql-table）保留 ELK 原生正交路由，D2 渲染器会输出带圆角的直角折线（L + S）。
 function smoothConnections(diagram) {
-  if ((diagram.shapes || []).some((shape) => shape.type === 'sequence-diagram') || diagram.root?.type === 'sequence-diagram') return;
+  if ((diagram.shapes || []).some((shape) => shape.type === 'sequence-diagram' || shape.type === 'sql-table') || diagram.root?.type === 'sequence-diagram') return;
   for (const connection of diagram.connections || []) {
     const points = connection.route || [];
     if (connection.sequenceRole || connection.isCurve || points.length < 2) continue;
@@ -481,6 +482,55 @@ function tagCanvas(svg) {
   });
 }
 
+// ER 图（sql-table）按参考样例重新上色：D2 原生 sql-table 会把 fill 当作表头/边框、stroke 当作表体，
+// 直接套用浅底 + 彩色描边的样式会得到高饱和表体。这里在渲染后统一改写：
+// 白底圆角表体 + 浅色表头 + 2px 彩色描边 + 浅灰分隔线 + 深色文字。
+const ER_TABLE_STYLES = {
+  tableBlue: { border: '#60A5FA', header: '#E5F3FD' },
+  tableGreen: { border: '#34D399', header: '#E9F6EA' },
+  tablePurple: { border: '#A78BFA', header: '#EEE8F7' },
+};
+
+function styleErTables(svg) {
+  if (!/table(?:Blue|Green|Purple)/.test(svg)) return svg;
+  const out = svg.replace(/<g class="([^"]*)"[^>]*>\s*(<g class="shape">)([\s\S]*?)(<\/g>\s*<\/g>)/g, (match, cls, shapeOpen, inner, close) => {
+    const palette = cls.split(/\s+/).map((name) => ER_TABLE_STYLES[name]).find(Boolean);
+    if (!palette) return match;
+    let body = inner;
+    // 表体外框：白底、彩色 2px 描边、8px 圆角
+    body = body.replace(
+      /<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)" stroke="[^"]*" fill="[^"]*" class="shape" style="stroke-width:2;"\/>/g,
+      (_, x, y, width, height) => `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="8" fill="#FFFFFF" stroke="${palette.border}" class="shape" style="stroke-width:2;"/>`,
+    );
+    // 表头：浅色填充，只圆上两个角（向内缩 1px 以免盖住描边）
+    body = body.replace(
+      /<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)" fill="[^"]*" class="class_header"\/>/g,
+      (_, x, y, width, height) => {
+        const X = Number(x) + 1;
+        const Y = Number(y) + 1;
+        const W = Number(width) - 2;
+        const H = Number(height) - 1;
+        const R = 7;
+        return `<path d="M ${X + R} ${Y} H ${X + W - R} Q ${X + W} ${Y} ${X + W} ${Y + R} V ${Y + H} H ${X} V ${Y + R} Q ${X} ${Y} ${X + R} ${Y} Z" fill="${palette.header}" class="class_header"/>`;
+      },
+    );
+    // 行分隔线：浅灰 1px，左右各缩 1px
+    body = body.replace(
+      /<line x1="([^"]+)" x2="([^"]+)" y1="([^"]+)" y2="([^"]+)" stroke="[^"]*" style="stroke-width:2"\/>/g,
+      (_, x1, x2, y1, y2) => `<line x1="${Number(x1) + 1}" x2="${Number(x2) - 1}" y1="${y1}" y2="${y2}" stroke="#E2E8F0" style="stroke-width:1"/>`,
+    );
+    // 表内文字统一深色：表头标题、字段名、字段类型、主外键标记
+    body = body.replace(
+      /<text ([^>]*?)fill="[^"]*" class="text" style="([^"]*)">/g,
+      '<text $1fill="#000000" class="text" style="$2">',
+    );
+    body = body.replace(/<text ([^>]*?)class="text fill-(?:B2|N2|AA2)"/g, '<text $1class="text" fill="#000000"');
+    return `<g class="${cls}">${shapeOpen}${body}${close}`;
+  });
+  // 连线标签：深灰蓝文字（参考样例的标签文字色），遮罩仍由 D2 生成
+  return out.replace(/class="text fill-N2"/g, 'class="text" fill="#475569"');
+}
+
 const D2 = loadD2();
 const d2 = new D2();
 let exitCode = 0;
@@ -542,14 +592,14 @@ try {
       noXMLTag: true,
       salt: `s${index}`,
     };
-    board.light = tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: null }));
-    board.dark = tagCanvas(await d2.render(still, { ...base, themeID: darkTheme, darkThemeID: null }));
+    board.light = styleErTables(tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: null })));
+    board.dark = styleErTables(tagCanvas(await d2.render(still, { ...base, themeID: darkTheme, darkThemeID: null })));
     // 静态图直接嵌入页面：浅色与深色主题都在里面，跟随系统配色。
-    board.page = tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: darkTheme }));
+    board.page = styleErTables(tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: darkTheme })));
     // Sketch 渲染只影响笔画与填充画法，布局和画布尺寸不变；页面内切到 Sketch 时使用这些副本。
-    board.sketchLight = tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: null, sketch: true }));
-    board.sketchDark = tagCanvas(await d2.render(still, { ...base, themeID: darkTheme, darkThemeID: null, sketch: true }));
-    board.sketchPage = tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: darkTheme, sketch: true }));
+    board.sketchLight = styleErTables(tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: null, sketch: true })));
+    board.sketchDark = styleErTables(tagCanvas(await d2.render(still, { ...base, themeID: darkTheme, darkThemeID: null, sketch: true })));
+    board.sketchPage = styleErTables(tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: darkTheme, sketch: true })));
     const size = board.light.match(/<svg[^>]*\swidth="(\d+)"\sheight="(\d+)"/);
     board.width = size ? Number(size[1]) : 0;
     board.height = size ? Number(size[2]) : 0;
@@ -576,11 +626,11 @@ try {
     // 单画板没有画板切换，D2 的时间轴进度线只是视觉噪声，关闭。
     animateProgress: boards.length > 1,
   };
-  const animatedSvg = tagCanvas(await d2.render(diagram, { ...animatedBase, noXMLTag: true }));
-  const animatedFile = tagCanvas(await d2.render(diagram, { ...animatedBase, noXMLTag: false }));
+  const animatedSvg = styleErTables(tagCanvas(await d2.render(diagram, { ...animatedBase, noXMLTag: true })));
+  const animatedFile = styleErTables(tagCanvas(await d2.render(diagram, { ...animatedBase, noXMLTag: false })));
   const sketchAnimatedBase = { ...animatedBase, sketch: true };
-  const sketchAnimatedSvg = tagCanvas(await d2.render(diagram, { ...sketchAnimatedBase, noXMLTag: true }));
-  const sketchAnimatedFile = tagCanvas(await d2.render(diagram, { ...sketchAnimatedBase, noXMLTag: false }));
+  const sketchAnimatedSvg = styleErTables(tagCanvas(await d2.render(diagram, { ...sketchAnimatedBase, noXMLTag: true })));
+  const sketchAnimatedFile = styleErTables(tagCanvas(await d2.render(diagram, { ...sketchAnimatedBase, noXMLTag: false })));
   const staticSvg = boards[0].page;
   const sketchStaticSvg = boards[0].sketchPage;
 

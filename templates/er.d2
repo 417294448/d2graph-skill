@@ -3,11 +3,15 @@
 # 适用: 数据库设计评审、ORM 模型梳理、从 schema/migration 反推数据模型、接口数据结构说明
 # 预算: 3–8 张表，每张表 3–8 个字段（只列主键、外键和最能说明含义的字段）
 # 改写:
-#   - 保留 classes 块，只改 vars 与正文
+#   - 完全参照 arka ER 样例风格：不使用其他模板的统一风格块（无顶层 style / theme-overrides / 共用 classes）
 #   - 表用 shape: sql-table（新写法，旧的 sql_table 已废弃）；字段写成"字段名: 类型"
 #   - 约束用 {constraint: primary-key | foreign-key | unique}（新写法，下划线写法已废弃）
+#   - 每张表加 tableBlue / tableGreen / tablePurple 之一；构建会按参考样例重绘为：浅色表头 + 白色圆角表体 + 2px 彩色描边 + 浅灰分隔线 + 黑色文字
+#     按表的顺序（或业务链路顺序）依次循环蓝 → 绿 → 紫，相邻表不同色；只用参考样例里的这三色，不要新增橙/青等其他颜色
 #   - 关联连线从外键字段指向被引用的主键字段：orders.user_id -> users.id
-#   - 连线标签写基数（1:N、N:1、1:1），不加动画；表名 key 用实际表名
+#   - 连线保持 D2 默认：ELK 原生正交路由（圆角直角折线）、默认蓝色 1.5px 与三角箭头；不写 style / class / 虚线 / 动画
+#   - 连线标签写基数（1:N、N:1、1:1）或简短关系短语（如"归属""明细"）；不加动画；表名 key 用实际表名
+#   - 布局固定 layout-engine: elk、direction: right；不要改成 dagre（连线会变成平滑曲线）
 #   - 字段名若与保留字冲突（label、style、shape、width 等）用引号包住："label": varchar
 
 vars: {
@@ -15,8 +19,6 @@ vars: {
     layout-engine: elk
     theme: 0
     dark-theme: 200
-    theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
-    dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
     title: 电商核心数据模型
     description: 用户、订单、订单明细与商品四张核心表的字段与关联
     data: {
@@ -25,39 +27,16 @@ vars: {
   }
 }
 
-style: {
-  fill: "#F6F9FC"
-  stroke: "#CBD6E0"
-  stroke-width: 2
-  border-radius: 12
-}
-
-# ---- 统一样式（所有模板共用，保持不变）----
 classes: {
-  actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
-  entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
-  core: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"; bold: true}}
-  store: {shape: cylinder; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
-  queue: {shape: queue; style: {fill: "#FFE7CB"; stroke-width: 0; border-radius: 20; font-color: "#9E2146"}}
-  ext: {shape: cloud; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
-  muted: {style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
-  start: {shape: oval; style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 20; shadow: true; font-color: "#6772E5"}}
-  decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
-  io: {shape: parallelogram; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
-  doc: {shape: page; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
-  table: {style: {fill: "#E6EBF1"; stroke: "#FFFFFF"; stroke-width: 1; border-radius: 12; font-color: "#6772E5"; bold: true}}
-  main: {style: {stroke: "#6772E5"; stroke-width: 2; animated: true}}
-  data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
-  event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
-  async: {style: {stroke: "#8A94A6"; stroke-dash: 3}}
-  back: {style: {stroke: "#0E7C86"; stroke-width: 2}}
-  warn: {style.stroke: "#D14343"}
+  tableBlue: {style: {fill: "#eff6ff"; stroke: "#2563eb"; stroke-width: 2; font-color: "#1e3a8a"}}
+  tableGreen: {style: {fill: "#f0fdf4"; stroke: "#16a34a"; stroke-width: 2; font-color: "#14532d"}}
+  tablePurple: {style: {fill: "#faf5ff"; stroke: "#9333ea"; stroke-width: 2; font-color: "#581c87"}}
 }
 
 direction: right
 
 users: {
-  class: table
+  class: tableBlue
   shape: sql-table
   id: bigint {constraint: primary-key}
   phone: varchar(20) {constraint: unique}
@@ -66,7 +45,7 @@ users: {
 }
 
 orders: {
-  class: table
+  class: tableGreen
   shape: sql-table
   id: bigint {constraint: primary-key}
   user_id: bigint {constraint: foreign-key}
@@ -76,7 +55,7 @@ orders: {
 }
 
 order_items: {
-  class: table
+  class: tablePurple
   shape: sql-table
   id: bigint {constraint: primary-key}
   order_id: bigint {constraint: foreign-key}
@@ -86,7 +65,7 @@ order_items: {
 }
 
 products: {
-  class: table
+  class: tableBlue
   shape: sql-table
   id: bigint {constraint: primary-key}
   sku: varchar(32) {constraint: unique}
