@@ -233,7 +233,17 @@
     .pop:not([hidden]) { animation: pop-in .18s var(--ease); }
     @keyframes pop-in { from { opacity: 0; transform: translate(-50%, 6px) scale(.98); } to { opacity: 1; transform: translateX(-50%); } }
   }
-  .pop-view { width: min(320px, calc(100% - 24px)); display: grid; gap: 8px; padding: 10px; }
+  .pop-view { width: max-content; max-width: calc(100% - 24px); padding: 8px; }
+  .view-row { display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; overflow-x: auto; }
+  .view-row .seg { flex: none; }
+  .view-sep { flex: none; width: 1px; height: 20px; background: var(--hair-strong); }
+  .view-full {
+    flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px;
+    font-size: 13px; font-weight: 500; color: var(--ink-2); white-space: nowrap;
+    background: transparent; border: 0; border-radius: 999px; cursor: pointer;
+  }
+  .view-full:hover { color: var(--ink); background: var(--accent-wash); }
+  .view-full svg { flex: none; }
   .pop-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
   .pop-title { font-size: 15px; font-weight: 600; }
   .pop-row + .pop-row { margin-top: 14px; }
@@ -255,13 +265,14 @@
   .opt[aria-checked="true"] { box-shadow: 0 0 0 2px var(--accent); }
   /* 背景色块 */
   .opt .chip { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
-  .opt .chip.transparent {
+  .opt .chip.transparent, .tool-prev.chip.transparent {
     background-color: #fff;
     background-image: linear-gradient(45deg, #d9dde3 25%, transparent 25%, transparent 75%, #d9dde3 75%), linear-gradient(45deg, #d9dde3 25%, transparent 25%, transparent 75%, #d9dde3 75%);
     background-size: 8px 8px; background-position: 0 0, 4px 4px;
   }
   /* 边框迷你卡片：按各风格实际观感绘制 */
   .mini { width: 26px; height: 18px; border-radius: 4px; background: #fff; border: 1.5px solid #6772E5; }
+  .tool-prev.mini { width: 18px; height: 12px; border-radius: 3px; }
   .mini[data-b="card"], .mini[data-b="white"] { border-color: transparent; box-shadow: 0 1px 3px rgba(15, 23, 42, .28); }
   .mini[data-b="flat"] { border-color: transparent; background: #E6EBF1; border-radius: 5px; }
   .mini[data-b="mono"] { border: 1px solid #111827; }
@@ -270,13 +281,29 @@
   /* 连线样本 */
   .opt svg { overflow: visible; }
 
-  /* 视图浮层里的全屏项 */
-  .menu-item {
-    display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px;
-    font-size: 13px; font-weight: 500; background: transparent; border: 0; border-radius: 10px; cursor: pointer; text-align: left;
+  /* 一级菜单直出外观四项：按钮直接显示当前状态预览；窄屏收为单个「外观」入口。 */
+  .look-tools { display: inline-flex; align-items: center; gap: 4px; }
+  .look-fallback { display: none; }
+  .look-sub { padding: 0 11px; gap: 6px; }
+  .tool-prev { flex: none; display: inline-flex; align-items: center; justify-content: center; }
+  .tool-prev.chip { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); background: #F6F9FC; }
+  .tool-prev svg { display: block; overflow: visible; }
+  .look-val { font-size: 12px; font-weight: 500; color: var(--ink-2); }
+  /* 二级菜单只显示当前子项一行，宽度随选项数量收紧；极窄时保持单行可横向滑动。 */
+  .pop-look[data-mode="single"] {
+    width: max-content; max-width: calc(100% - 24px);
+    padding: 12px 14px 14px; overflow-x: auto; overflow-y: hidden;
   }
-  .menu-item:hover { background: var(--accent-wash); }
-  .menu-item span { flex: 1; }
+  .pop-look[data-mode="single"] .pop-row { display: none; margin-top: 0; }
+  .pop-look[data-mode="single"] .pop-label { display: none; }
+  .pop-look[data-mode="single"] .pop-row-inline { grid-template-columns: 1fr; }
+  .pop-look[data-mode="single"] .opts { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 34px; gap: 4px; }
+  .pop-look[data-mode="single"] .opt { width: 34px; height: 34px; }
+  .pop-look[data-mode="single"] .seg-wide { width: 188px; }
+  .pop-look[data-mode="single"][data-group="bg"] .pop-row[data-group="bg"],
+  .pop-look[data-mode="single"][data-group="border"] .pop-row[data-group="border"],
+  .pop-look[data-mode="single"][data-group="line"] .pop-row[data-group="line"],
+  .pop-look[data-mode="single"][data-group="renderer"] .pop-row[data-group="renderer"] { display: block; }
 
   /* 快捷键速查卡 */
   .sheet-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, .28); }
@@ -347,6 +374,15 @@
 
   footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--hair); color: var(--ink-3); font-size: 12px; }
 
+  /* 工具栏空间有限：1120px 以下外观四项只留当前状态预览，1024px 以下回退为单个「外观」入口。 */
+  @media (max-width: 1120px) {
+    .look-sub .lbl { display: none; }
+    .look-sub { width: 36px; padding: 0; justify-content: center; }
+  }
+  @media (max-width: 1024px) {
+    .look-tools { display: none; }
+    .look-fallback { display: inline-flex; }
+  }
   @media (max-width: 860px) {
     .keys-btn { display: none; } /* 触屏没有键盘，快捷键入口不显示 */
     .zoom .chev, .sep-tools { display: none; }
@@ -442,7 +478,25 @@
           <button type="button" role="radio" data-value="animated" aria-checked="false">动态</button>
         </div>
         <span class="sep sep-tools" aria-hidden="true"></span>
-        <button class="tool" id="look" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="外观：背景 B · 边框 E · 连线 L · 渲染 R">
+        <div class="look-tools" aria-label="外观">
+          <button class="tool look-sub" id="look-bg" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="背景（B）">
+            <span class="tool-prev chip" id="look-bg-prev" aria-hidden="true"></span>
+            <span class="lbl">背景</span>
+          </button>
+          <button class="tool look-sub" id="look-border" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="边框（E）">
+            <span class="tool-prev mini" id="look-border-prev" data-b="card" aria-hidden="true"></span>
+            <span class="lbl">边框</span>
+          </button>
+          <button class="tool look-sub" id="look-line" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="连线（L）">
+            <span class="tool-prev line-prev" id="look-line-prev" aria-hidden="true"></span>
+            <span class="lbl">连线</span>
+          </button>
+          <button class="tool look-sub look-render" id="look-renderer" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="渲染（R）">
+            <span class="lbl">渲染</span>
+            <span class="look-val" id="look-renderer-prev">SVG</span>
+          </button>
+        </div>
+        <button class="tool look-fallback" id="look" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="外观：背景 B · 边框 E · 连线 L · 渲染 R">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.5"/><path d="M8 2.4a5.6 5.6 0 0 1 0 11.2Z" fill="currentColor"/></svg>
           <span class="lbl">外观</span>
         </button>
@@ -460,25 +514,25 @@
         </button>
       </div>
 
-      <!-- 外观浮层：背景 / 边框 / 连线 / 渲染，点选即生效。放在画布内，全屏时同样可用。 -->
-      <div class="pop" id="look-panel" role="dialog" aria-label="外观" hidden>
+      <!-- 外观浮层：桌面由工具栏四个子项分别打开单行二级菜单；窄屏回退为单个「外观」入口并显示全部四行。放在画布内，全屏时同样可用。 -->
+      <div class="pop pop-look" id="look-panel" role="dialog" aria-label="外观" data-mode="all" data-group="" hidden>
         <div class="pop-head">
-          <span class="pop-title">外观</span>
+          <span class="pop-title" id="look-title">外观</span>
           <button class="link" id="look-reset" type="button">恢复默认</button>
         </div>
-        <div class="pop-row">
+        <div class="pop-row" data-group="bg">
           <div class="pop-label"><span id="lbl-bg">背景</span><span class="pop-cur" id="cur-bg"></span></div>
           <div class="opts opts-bg" id="opt-bg" role="radiogroup" aria-labelledby="lbl-bg"></div>
         </div>
-        <div class="pop-row">
+        <div class="pop-row" data-group="border">
           <div class="pop-label"><span id="lbl-border">边框</span><span class="pop-cur" id="cur-border"></span></div>
           <div class="opts opts-border" id="opt-border" role="radiogroup" aria-labelledby="lbl-border"></div>
         </div>
-        <div class="pop-row">
+        <div class="pop-row" data-group="line">
           <div class="pop-label"><span id="lbl-line">连线</span><span class="pop-cur" id="cur-line"></span></div>
           <div class="opts opts-line" id="opt-line" role="radiogroup" aria-labelledby="lbl-line"></div>
         </div>
-        <div class="pop-row pop-row-inline">
+        <div class="pop-row pop-row-inline" data-group="renderer">
           <div class="pop-label"><span id="lbl-renderer">渲染</span></div>
           <div class="seg seg-wide" id="opt-renderer" role="radiogroup" aria-labelledby="lbl-renderer">
             <button type="button" role="radio" data-value="svg" aria-checked="true">SVG</button>
@@ -487,17 +541,20 @@
         </div>
       </div>
 
-      <!-- 视图浮层：缩放三档 + 全屏 -->
+      <!-- 视图浮层：缩放三档 + 全屏，单行排列 -->
       <div class="pop pop-view" id="view-panel" role="dialog" aria-label="视图" hidden>
-        <div class="seg seg-wide seg-zoom" id="opt-zoom" role="radiogroup" aria-label="缩放">
-          <button type="button" role="radio" data-value="fill" aria-checked="true">铺满宽度</button>
-          <button type="button" role="radio" data-value="fit" aria-checked="false">适应窗口</button>
-          <button type="button" role="radio" data-value="actual" aria-checked="false">实际尺寸</button>
+        <div class="view-row">
+          <div class="seg seg-zoom" id="opt-zoom" role="radiogroup" aria-label="缩放">
+            <button type="button" role="radio" data-value="fill" aria-checked="true">铺满宽度</button>
+            <button type="button" role="radio" data-value="fit" aria-checked="false">适应窗口</button>
+            <button type="button" role="radio" data-value="actual" aria-checked="false">实际尺寸</button>
+          </div>
+          <span class="view-sep" aria-hidden="true"></span>
+          <button class="view-full" id="full" type="button" title="全屏（F）">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 6V3.5a1 1 0 0 1 1-1H6M10 2.5h2.5a1 1 0 0 1 1 1V6M13.5 10v2.5a1 1 0 0 1-1 1H10M6 13.5H3.5a1 1 0 0 1-1-1V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <span id="full-label">全屏</span><kbd>F</kbd>
+          </button>
         </div>
-        <button class="menu-item" id="full" type="button">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 6V3.5a1 1 0 0 1 1-1H6M10 2.5h2.5a1 1 0 0 1 1 1V6M13.5 10v2.5a1 1 0 0 1-1 1H10M6 13.5H3.5a1 1 0 0 1-1-1V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-          <span id="full-label">全屏</span><kbd>F</kbd>
-        </button>
       </div>
     </section>
     <ol class="tabs" id="tabs"></ol>
@@ -1146,16 +1203,41 @@
   }
   buildLook();
 
-  // 浮层里的选中态、当前项名称与参数表统一从这里刷新。
+  // 浮层里的选中态、当前项名称、工具栏四项预览与参数表统一从这里刷新。
   function syncLook() {
     markRadios($('opt-bg'), (v) => Number(v) === presetIndex);
     markRadios($('opt-border'), (v) => Number(v) === borderIndex);
     markRadios($('opt-line'), (v) => Number(v) === lineIndex);
     syncSeg('opt-renderer', renderer);
-    $('cur-bg').textContent = PRESETS[presetIndex].name;
-    $('cur-border').textContent = BORDERS[borderIndex].name;
-    $('cur-line').textContent = LINES[lineIndex].name;
+    const bg = PRESETS[presetIndex];
+    const border = BORDERS[borderIndex];
+    const line = LINES[lineIndex];
+    const rendererText = renderer === 'sketch' ? '手绘' : 'SVG';
+    $('cur-bg').textContent = bg.name;
+    $('cur-border').textContent = border.name;
+    $('cur-line').textContent = line.name;
     $('m-renderer').textContent = RENDERER_LABEL[renderer];
+    // 一级菜单四项按钮直接预览当前状态（按 B / E / L / R 循环切换时也会同步）。
+    const bgPrev = $('look-bg-prev');
+    bgPrev.classList.toggle('transparent', Boolean(bg.transparent));
+    bgPrev.style.cssText = chipStyle(bg);
+    $('look-border-prev').dataset.b = border.id;
+    const linePrev = $('look-line-prev');
+    linePrev.innerHTML = lineSample(line);
+    const sample = linePrev.firstElementChild;
+    if (sample) {
+      sample.setAttribute('width', '24');
+      sample.setAttribute('height', '11');
+    }
+    $('look-renderer-prev').textContent = rendererText;
+    $('look-bg').title = `背景：${bg.name}（B）`;
+    $('look-bg').setAttribute('aria-label', `背景：${bg.name}`);
+    $('look-border').title = `边框：${border.name}（E）`;
+    $('look-border').setAttribute('aria-label', `边框：${border.name}`);
+    $('look-line').title = `连线：${line.name}（L）`;
+    $('look-line').setAttribute('aria-label', `连线：${line.name}`);
+    $('look-renderer').title = `渲染：${rendererText}（R）`;
+    $('look-renderer').setAttribute('aria-label', `渲染：${rendererText}`);
   }
 
   const autoPlay = () => { if (playerReady && !reducedMotion && !params.has('selftest')) setPlaying(true); };
@@ -1425,13 +1507,17 @@
   });
 
   // 浮层开合：同一时间只开一个；点外面或按 Esc 关闭，Esc 时焦点回到触发按钮。
-  const POPS = { look: 'look-panel', view: 'view-panel' };
+  // 一级菜单直出外观四项：桌面每个子项各开单行二级菜单；≤1024px 回退为单个「外观」入口显示全部四行。
+  const LOOK_GROUPS = { bg: '背景', border: '边框', line: '连线', renderer: '渲染' };
+  const compactLook = matchMedia('(max-width: 1024px)');
+  const POP_TRIGGERS = { look: 'look', bg: 'look-bg', border: 'look-border', line: 'look-line', renderer: 'look-renderer', view: 'view' };
+  const POPS = { look: 'look-panel', bg: 'look-panel', border: 'look-panel', line: 'look-panel', renderer: 'look-panel', view: 'view-panel' };
   let openPop = null;
   function closePop(returnFocus) {
     if (!openPop) return;
     $(POPS[openPop]).hidden = true;
-    $(openPop).setAttribute('aria-expanded', 'false');
-    if (returnFocus) $(openPop).focus();
+    $(POP_TRIGGERS[openPop]).setAttribute('aria-expanded', 'false');
+    if (returnFocus) $(POP_TRIGGERS[openPop]).focus();
     openPop = null;
   }
   function togglePop(name) {
@@ -1439,25 +1525,40 @@
     closePop(false);
     if (wasOpen) return;
     const panel = $(POPS[name]);
+    const trigger = $(POP_TRIGGERS[name]);
+    let single = false;
+    if (POPS[name] === 'look-panel') {
+      single = name in LOOK_GROUPS && !compactLook.matches;
+      panel.dataset.mode = single ? 'single' : 'all';
+      panel.dataset.group = single ? name : '';
+      $('look-title').textContent = single ? LOOK_GROUPS[name] : '外观';
+    }
     panel.hidden = false;
-    $(name).setAttribute('aria-expanded', 'true');
+    trigger.setAttribute('aria-expanded', 'true');
     openPop = name;
     // 桌面：浮层水平对齐触发按钮并夹在画布内；手机：样式里改为底部面板，不需要定位。
     if (matchMedia('(min-width: 861px)').matches) {
       const box = stage.getBoundingClientRect();
-      const trigger = $(name).getBoundingClientRect();
+      const rect = trigger.getBoundingClientRect();
       const half = panel.offsetWidth / 2;
-      const center = Math.min(Math.max(trigger.left + trigger.width / 2 - box.left, half + 12), box.width - half - 12);
+      const center = Math.min(Math.max(rect.left + rect.width / 2 - box.left, half + 12), box.width - half - 12);
       panel.style.left = `${center}px`;
     } else {
       panel.style.left = '';
     }
-    (panel.querySelector('[aria-checked="true"]') || panel.querySelector('button')).focus({ preventScroll: true });
+    const scope = single ? panel.querySelector(`.pop-row[data-group="${name}"]`) : panel;
+    (scope.querySelector('[aria-checked="true"]') || panel.querySelector('button')).focus({ preventScroll: true });
+  }
+  for (const name of Object.keys(LOOK_GROUPS)) {
+    $(POP_TRIGGERS[name]).addEventListener('click', () => togglePop(name));
   }
   $('look').addEventListener('click', () => togglePop('look'));
   $('view').addEventListener('click', () => togglePop('view'));
+  compactLook.addEventListener('change', () => {
+    if (openPop && POPS[openPop] === 'look-panel') closePop(false);
+  });
   document.addEventListener('pointerdown', (event) => {
-    if (openPop && !event.target.closest('.pop, #look, #view')) closePop(false);
+    if (openPop && !event.target.closest('.pop, .look-tools, #look, #view')) closePop(false);
   });
 
   // 快捷键速查卡
@@ -2284,18 +2385,23 @@
       const uiProblems = [];
       const press = (key, code = '') => (document.activeElement || document.body)
         .dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true }));
-      $('look').click();
-      if ($('look-panel').hidden || $('look').getAttribute('aria-expanded') !== 'true') uiProblems.push('look:open');
+      $('look-border').click();
+      if ($('look-panel').hidden || $('look-border').getAttribute('aria-expanded') !== 'true'
+        || $('look-panel').dataset.mode !== 'single' || $('look-panel').dataset.group !== 'border'
+        || $('look-title').textContent !== '边框') uiProblems.push('look:open');
       const pickBorder = $('opt-border').querySelectorAll('[role="radio"]')[2];
       pickBorder.click();
       if (borderIndex !== 2 || pickBorder.getAttribute('aria-checked') !== 'true') uiProblems.push('look:pick');
       if ($('cur-border').textContent !== BORDERS[2].name) uiProblems.push('look:label');
+      if ($('look-border-prev').dataset.b !== BORDERS[2].id) uiProblems.push('look:preview');
       pickBorder.focus();
       press('ArrowRight');
       if (borderIndex !== 3) uiProblems.push(`look:arrow=${borderIndex}`);
+      $('look-bg').click();
+      if ($('look-panel').dataset.group !== 'bg' || $('look-border').getAttribute('aria-expanded') !== 'false') uiProblems.push('look:switch');
       press('Escape');
-      if (!$('look-panel').hidden || document.activeElement !== $('look')) uiProblems.push('look:esc');
-      $('look').click();
+      if (!$('look-panel').hidden || document.activeElement !== $('look-bg')) uiProblems.push('look:esc');
+      $('look-border').click();
       $('look-reset').click();
       if (borderIndex !== 0 || lineIndex !== 0 || renderer !== 'svg') uiProblems.push('look:reset');
       press('Escape');
