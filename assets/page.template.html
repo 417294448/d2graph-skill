@@ -202,6 +202,11 @@
   /* 边框风格按钮的小图示直接预览当前风格：卡片有阴影无边框，线框实线，工程直角细线，草稿虚线。 */
   .edge-glyph { flex: none; width: 15px; height: 12px; border: 1.5px solid currentColor; border-radius: 3px; background: var(--surface); }
   #border[data-border="card"] .edge-glyph { border-color: transparent; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+  #border[data-border="white"] .edge-glyph { border-color: transparent; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
+  #border[data-border="glass"] .edge-glyph { border-color: #fff; border-radius: 4px; background: rgba(255, 255, 255, .62); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
+  #border[data-border="gradient"] .edge-glyph { border: 0; background: linear-gradient(135deg, #6772E5, #9AA5FF); }
+  #border[data-border="neon"] .edge-glyph { border-color: #22D3EE; border-radius: 4px; background: #0F172A; box-shadow: 0 0 4px rgba(34, 211, 238, .7); }
+  #border[data-border="flat"] .edge-glyph { border: 0; border-radius: 4px; background: currentColor; opacity: .45; }
   #border[data-border="blueprint"] .edge-glyph { border-width: 1px; border-radius: 0; }
   #border[data-border="draft"] .edge-glyph { border-style: dashed; }
   .counter { padding: 0 8px; color: var(--ink-2); font-size: 12px; }
@@ -434,6 +439,11 @@
     { id: 'white', name: '纯白', fill: '#FFFFFF', stroke: '#E3E8EE' },
     { id: 'sand', name: '暖米', fill: '#FBF7F0', stroke: '#E6DCCB' },
     { id: 'mint', name: '淡青', fill: '#F1F8F6', stroke: '#CFE3DD' },
+    { id: 'night', name: '夜间', fill: '#0B1220', stroke: '#1E293B', night: true },
+    { id: 'dots', name: '点阵', fill: '#FFFFFF', stroke: '#DCE3EB', pattern: 'dots' },
+    { id: 'blueprint', name: '蓝图', fill: '#EEF4FF', stroke: '#C7D7F5', pattern: 'grid' },
+    { id: 'gradient', name: '渐变', fill: '#F6F9FC', stroke: '#CBD6E0', gradient: ['#F6F9FC', '#E3ECF9'] },
+    { id: 'transparent', name: '透明', fill: 'none', stroke: 'none', transparent: true },
   ];
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const stage = $('stage');
@@ -477,34 +487,179 @@
   const clock = () => timeline.find((a) => /^d2Transition/.test(a.animationName || ''));
   const hold = (data.duration + data.interval) / 2;
 
+  // 夜间：把图内颜色统一换到暗色（文字与连线提亮，卡片填充压暗），画布与标签遮罩由预设负责。
+  const parseColor = (value) => {
+    const v = (value || '').trim().toLowerCase();
+    let m = /^#([0-9a-f]{3})$/.exec(v);
+    if (m) return m[1].split('').map((c) => parseInt(c + c, 16));
+    m = /^#([0-9a-f]{6})$/.exec(v);
+    if (m) {
+      const n = parseInt(m[1], 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    m = /^rgba?\(([^)]+)\)$/.exec(v);
+    if (m) {
+      const parts = m[1].split(',').map((x) => parseFloat(x));
+      if (parts.length >= 3 && parts.every((x) => Number.isFinite(x))) return parts.slice(0, 3);
+    }
+    return null;
+  };
+  const toHsl = ([r, g, b]) => {
+    const rn = r / 255;
+    const gn = g / 255;
+    const bn = b / 255;
+    const max = Math.max(rn, gn, bn);
+    const min = Math.min(rn, gn, bn);
+    const l = (max + min) / 2;
+    if (max === min) return [0, 0, l];
+    const d = max - min;
+    const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    let h = max === rn ? (gn - bn) / d + (gn < bn ? 6 : 0) : max === gn ? (bn - rn) / d + 2 : (rn - gn) / d + 4;
+    h *= 60;
+    return [h, s, l];
+  };
+  const fromHsl = (h, s, l) => {
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    const m = l - c / 2;
+    let rgb = [0, 0, 0];
+    if (h < 60) rgb = [c, x, 0];
+    else if (h < 120) rgb = [x, c, 0];
+    else if (h < 180) rgb = [0, c, x];
+    else if (h < 240) rgb = [0, x, c];
+    else if (h < 300) rgb = [x, 0, c];
+    else rgb = [c, 0, x];
+    return `rgb(${rgb.map((v) => Math.round((v + m) * 255)).join(',')})`;
+  };
+  const nightColor = (value, role) => {
+    const rgb = parseColor(value);
+    if (!rgb) return value;
+    const [h, s, l] = toHsl(rgb);
+    if (role === 'ink') return fromHsl(h, Math.min(s, 0.45), 0.84);
+    if (role === 'line') return fromHsl(h, Math.min(s, 0.55), 0.7);
+    return fromHsl(h, Math.min(s, 0.5), 0.15 + l * 0.13);
+  };
+
+  function paintNight(root, record) {
+    for (const el of root.querySelectorAll('[fill], [stroke]')) {
+      if (el.hasAttribute('data-canvas') || el.classList.contains('fill-N7')) continue;
+      const inShape = Boolean(el.closest && el.closest('g.shape'));
+      for (const attr of ['fill', 'stroke']) {
+        if (!el.hasAttribute(attr)) continue;
+        const value = el.getAttribute(attr);
+        if (value === 'none' || value.startsWith('url(')) continue;
+        const role = el.localName === 'text' ? 'ink' : attr === 'stroke' ? 'line' : inShape ? 'fill' : 'line';
+        if (record) el.setAttribute(`data-n-${attr}`, value);
+        el.setAttribute(attr, nightColor(value, role));
+      }
+    }
+  }
+
+  function restoreNight(root) {
+    for (const el of root.querySelectorAll('[data-n-fill], [data-n-stroke]')) {
+      for (const attr of ['fill', 'stroke']) {
+        const original = el.getAttribute(`data-n-${attr}`);
+        if (original !== null) {
+          el.setAttribute(attr, original);
+          el.removeAttribute(`data-n-${attr}`);
+        }
+      }
+    }
+  }
+
+  // 点阵 / 蓝图网格 / 渐变画布：注入 pattern 或 gradient，画布矩形引用它（导出副本同样注入）。
+  function backgroundDefs(root, preset) {
+    if (!preset.pattern && !preset.gradient) return null;
+    const doc = root.ownerDocument || root;
+    const defs = ensureDefs(root);
+    if (preset.pattern) {
+      const id = `d2-bg-${preset.pattern}`;
+      if (root.querySelector(`pattern[id="${id}"]`)) return id;
+      const size = preset.pattern === 'dots' ? 24 : 32;
+      const pattern = doc.createElementNS(SVG_NS, 'pattern');
+      pattern.setAttribute('id', id);
+      pattern.setAttribute('width', String(size));
+      pattern.setAttribute('height', String(size));
+      pattern.setAttribute('patternUnits', 'userSpaceOnUse');
+      if (preset.pattern === 'dots') {
+        const dot = doc.createElementNS(SVG_NS, 'circle');
+        dot.setAttribute('cx', String(size / 2));
+        dot.setAttribute('cy', String(size / 2));
+        dot.setAttribute('r', '1.3');
+        dot.setAttribute('fill', preset.stroke);
+        pattern.appendChild(dot);
+      } else {
+        const line = doc.createElementNS(SVG_NS, 'path');
+        line.setAttribute('d', `M ${size} 0 L 0 0 0 ${size}`);
+        line.setAttribute('fill', 'none');
+        line.setAttribute('stroke', preset.stroke);
+        line.setAttribute('stroke-width', '1');
+        pattern.appendChild(line);
+      }
+      defs.appendChild(pattern);
+      return id;
+    }
+    const id = 'd2-bg-gradient';
+    if (root.querySelector(`linearGradient[id="${id}"]`)) return id;
+    const gradient = doc.createElementNS(SVG_NS, 'linearGradient');
+    gradient.setAttribute('id', id);
+    gradient.setAttribute('x1', '0%');
+    gradient.setAttribute('y1', '0%');
+    gradient.setAttribute('x2', '100%');
+    gradient.setAttribute('y2', '100%');
+    preset.gradient.forEach((color, index) => {
+      const stop = doc.createElementNS(SVG_NS, 'stop');
+      stop.setAttribute('offset', `${Math.round((index / (preset.gradient.length - 1)) * 100)}%`);
+      stop.setAttribute('stop-color', color);
+      gradient.appendChild(stop);
+    });
+    defs.appendChild(gradient);
+    return id;
+  }
+
+  function applyBackground(root, preset, record) {
+    const rect = root.querySelector('[data-canvas]');
+    if (rect) {
+      const id = backgroundDefs(root, preset);
+      rect.setAttribute('fill', id ? `url(#${id})` : preset.fill);
+      rect.setAttribute('stroke', preset.stroke);
+    }
+    let style = root.querySelector('style[data-canvas-style]');
+    if (!style) {
+      style = (root.ownerDocument || root).createElementNS(SVG_NS, 'style');
+      style.setAttribute('data-canvas-style', '1');
+      root.append(style);
+    }
+    style.textContent = `.fill-N7{fill:${preset.transparent ? 'none' : preset.fill} !important}`;
+    if (preset.night) paintNight(root, record);
+    else if (record) restoreNight(root);
+  }
+
   // 画布背景预设：改画布底色矩形、连线标签遮罩（.fill-N7）与画布容器的底色。
   function applyPreset() {
     const preset = PRESETS[presetIndex];
-    stage.style.backgroundColor = preset.fill;
-    const rect = svg.querySelector('[data-canvas]');
-    if (rect) {
-      rect.setAttribute('fill', preset.fill);
-      rect.setAttribute('stroke', preset.stroke);
-    }
-    let style = svg.querySelector('style[data-canvas-style]');
-    if (!style) {
-      style = document.createElementNS(SVG_NS, 'style');
-      style.setAttribute('data-canvas-style', '1');
-      svg.append(style);
-    }
-    style.textContent = `.fill-N7{fill:${preset.fill} !important}`;
+    stage.style.backgroundColor = preset.transparent ? 'transparent' : preset.fill;
+    stage.style.backgroundImage = preset.pattern === 'dots'
+      ? `radial-gradient(${preset.stroke} 1.3px, transparent 1.4px)`
+      : preset.pattern === 'grid'
+        ? `linear-gradient(${preset.stroke} 1px, transparent 1px), linear-gradient(90deg, ${preset.stroke} 1px, transparent 1px)`
+        : preset.gradient ? `linear-gradient(135deg, ${preset.gradient[0]}, ${preset.gradient[1]})` : 'none';
+    stage.style.backgroundSize = preset.pattern === 'dots' ? '24px 24px' : preset.pattern === 'grid' ? '32px 32px' : 'auto';
+    applyBackground(svg, preset, true);
+    if (BORDERS[borderIndex].node) applyBorder();
     $('bg-label').textContent = preset.name;
-    $('bg-swatch').style.backgroundColor = preset.fill;
+    $('bg-swatch').style.backgroundColor = preset.transparent ? 'transparent' : preset.fill;
   }
 
-  // 导出的 SVG / PNG 同样跟随当前背景预设。
+  // 导出的 SVG / PNG 同样跟随当前背景预设（解析副本后重画，支持 pattern / 渐变 / 夜间换色）。
   function paintText(text) {
     const preset = PRESETS[presetIndex];
-    return text
-      .replace(/<rect\b[^>]*data-canvas="1"[^>]*>/, (tag) => tag
-        .replace(/\bfill="[^"]*"/, `fill="${preset.fill}"`)
-        .replace(/\bstroke="[^"]*"/, `stroke="${preset.stroke}"`))
-      .replace(/\.fill-N7\{fill:[^}]*\}/g, `.fill-N7{fill:${preset.fill}}`);
+    const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    if (doc.querySelector('parsererror')) return text;
+    applyBackground(doc.documentElement, preset, false);
+    const out = new XMLSerializer().serializeToString(doc.documentElement);
+    const declaration = (text.match(/^\s*<\?xml[^>]*\?>/) || [''])[0];
+    return declaration ? `${declaration}\n${out}` : out;
   }
 
   // 边框风格预设。页面与导出共用 paintBorders：直接改属性和行内样式、不靠 CSS，
@@ -512,6 +667,22 @@
   // 容器（data.containers）用更细更淡的边框，层次不被压平。卡片 = 模板原样，不做任何改动。
   const BORDERS = [
     { id: 'card', name: '卡片' },
+    // 白卡：把每个节点统一成白底、无描边、圆角 6、带阴影、靛蓝文字的卡片（等同模板 core/entry 的观感）。
+    { id: 'white', name: '白卡', node: { width: 0, radius: 6, fill: '#FFFFFF', fontColor: '#6772E5', shadow: true }, container: { width: 0 } },
+    // 玻璃：半透明白底 + 白色细边 + 柔光，适合浅色画布与演示截图。
+    { id: 'glass', name: '玻璃', node: { width: 1, radius: 12, fill: 'rgba(255,255,255,0.62)', strokeColor: '#FFFFFF', shadow: true }, container: { width: 1, opacity: 0.35 } },
+    // 渐变：品牌靛蓝渐变 + 白字；容器保持原样。
+    { id: 'gradient', name: '渐变', node: { width: 0, radius: 10, gradient: true, fontColor: '#FFFFFF' }, container: { width: 0 } },
+    // 霓虹：深色卡 + 青色描边 + 发光；导出时发光自动降级为更粗的描边。
+    { id: 'neon', name: '霓虹', node: { width: 1.2, radius: 10, fill: '#0F172A', fontColor: '#67E8F9', glow: true, exportWidth: 1.6 }, container: { width: 0 } },
+    // 极简：保留语义色，去描边、去阴影、统一圆角，适合打印与文档。
+    { id: 'flat', name: '极简', node: { width: 0, radius: 8 }, container: { width: 0 } },
+    // 线稿：白底、黑字、1px 黑边，去色，适合打印 / 论文 / 文档嵌入。
+    { id: 'mono', name: '线稿', node: { width: 1, radius: 6, fill: '#FFFFFF', strokeColor: '#111827', fontColor: '#111827' }, container: { width: 1, strokeColor: '#111827', opacity: 0.55 } },
+    // 便签：淡黄便签纸 + 柔阴影，适合梳理与头脑风暴。
+    { id: 'sticky', name: '便签', node: { width: 0, radius: 4, fill: '#FFF7C2', fontColor: '#5B4636', shadow: true }, container: { width: 0 } },
+    // 叠层：在卡片背后垫一层错位副本，表达"多份 / 集合 / 备份"。
+    { id: 'stacked', name: '叠层', node: { width: 1.2, radius: 8, stacked: true }, container: { width: 1, opacity: 0.5 } },
     { id: 'line', name: '线框', node: { width: 1.5 }, container: { width: 1, opacity: 0.55 } },
     { id: 'blueprint', name: '工程', node: { width: 1, radius: 0 }, container: { width: 1, radius: 0, opacity: 0.6 } },
     { id: 'draft', name: '草稿', node: { width: 1.5, dash: '5 4', radius: 6 }, container: { width: 1, dash: '3 4', opacity: 0.5 } },
@@ -521,17 +692,125 @@
   let borderIndex = 0;
 
   // record=true 用于页面：改之前把原值存进 data-b-*，切回卡片时原样恢复；导出每次都从原始文本重画，不需要记录。
+  function ensureDefs(root) {
+    let defs = root.querySelector('defs');
+    if (!defs) {
+      const doc = root.ownerDocument || root;
+      defs = doc.createElementNS(SVG_NS, 'defs');
+      root.insertBefore(defs, root.firstChild);
+    }
+    return defs;
+  }
+
+  // 白卡的阴影需要 filter：优先复用文档里已有的 shadow filter，没有就补一个（导出时同样补进副本）。
+  function ensureShadowFilter(root) {
+    const existing = [...root.querySelectorAll('filter[id]')].find((el) => el.id.includes('shadow'))
+      || root.querySelector('filter[id]');
+    if (existing) return existing.id;
+    const doc = root.ownerDocument || root;
+    const filter = doc.createElementNS(SVG_NS, 'filter');
+    filter.setAttribute('id', 'd2-card-shadow');
+    filter.setAttribute('x', '-20%');
+    filter.setAttribute('y', '-20%');
+    filter.setAttribute('width', '140%');
+    filter.setAttribute('height', '140%');
+    const drop = doc.createElementNS(SVG_NS, 'feDropShadow');
+    drop.setAttribute('dx', '0');
+    drop.setAttribute('dy', '2');
+    drop.setAttribute('stdDeviation', '3');
+    drop.setAttribute('flood-color', '#000000');
+    drop.setAttribute('flood-opacity', '0.18');
+    filter.appendChild(drop);
+    ensureDefs(root).appendChild(filter);
+    return 'd2-card-shadow';
+  }
+
+  // 霓虹的发光：模糊一层叠回原图。导出时会被降级为描边，避免 Figma / Illustrator 忽略或栅格化。
+  function ensureGlowFilter(root) {
+    if (root.querySelector('filter[id="d2-card-glow"]')) return 'd2-card-glow';
+    const doc = root.ownerDocument || root;
+    const filter = doc.createElementNS(SVG_NS, 'filter');
+    filter.setAttribute('id', 'd2-card-glow');
+    filter.setAttribute('x', '-30%');
+    filter.setAttribute('y', '-30%');
+    filter.setAttribute('width', '160%');
+    filter.setAttribute('height', '160%');
+    const blur = doc.createElementNS(SVG_NS, 'feGaussianBlur');
+    blur.setAttribute('stdDeviation', '2.6');
+    blur.setAttribute('result', 'glow');
+    const merge = doc.createElementNS(SVG_NS, 'feMerge');
+    for (const input of ['glow', 'SourceGraphic']) {
+      const node = doc.createElementNS(SVG_NS, 'feMergeNode');
+      node.setAttribute('in', input);
+      merge.appendChild(node);
+    }
+    filter.appendChild(blur);
+    filter.appendChild(merge);
+    ensureDefs(root).appendChild(filter);
+    return 'd2-card-glow';
+  }
+
+  // 渐变卡：注入一条品牌色线性渐变，节点填充引用它。
+  function ensureBrandGradient(root) {
+    if (root.querySelector('linearGradient[id="d2-card-gradient"]')) return 'd2-card-gradient';
+    const doc = root.ownerDocument || root;
+    const gradient = doc.createElementNS(SVG_NS, 'linearGradient');
+    gradient.setAttribute('id', 'd2-card-gradient');
+    gradient.setAttribute('x1', '0%');
+    gradient.setAttribute('y1', '0%');
+    gradient.setAttribute('x2', '100%');
+    gradient.setAttribute('y2', '100%');
+    for (const [offset, color] of [['0%', '#6772E5'], ['100%', '#9AA5FF']]) {
+      const stop = doc.createElementNS(SVG_NS, 'stop');
+      stop.setAttribute('offset', offset);
+      stop.setAttribute('stop-color', color);
+      gradient.appendChild(stop);
+    }
+    ensureDefs(root).appendChild(gradient);
+    return 'd2-card-gradient';
+  }
+
   function paintBorders(root, preset, record) {
+    const exporting = !record;
     for (const shape of root.querySelectorAll('g.shape')) {
       const group = shape.parentNode;
       const isContainer = [...(group.classList || [])].some((name) => containerSet.has(name));
       const spec = isContainer ? preset.container : preset.node;
-      if (shape.hasAttribute('filter')) {
+      const filterId = spec.glow && !exporting ? ensureGlowFilter(root)
+        : spec.shadow ? ensureShadowFilter(root) : null;
+      if (filterId) {
+        if (!shape.hasAttribute('filter')) {
+          if (record) shape.setAttribute('data-b-filter', '');
+          shape.setAttribute('filter', `url(#${filterId})`);
+        }
+      } else if (shape.hasAttribute('filter')) {
         if (record) shape.setAttribute('data-b-filter', shape.getAttribute('filter'));
         shape.removeAttribute('filter');
       }
       const label = group.querySelector('text');
-      const ink = (label && label.getAttribute('fill')) || BORDER_INK;
+      if (spec.fontColor && label) {
+        if (record) label.setAttribute('data-b-fill', label.getAttribute('fill') || '');
+        label.setAttribute('fill', spec.fontColor);
+      }
+      const ink = spec.strokeColor || spec.fontColor || (label && label.getAttribute('fill')) || BORDER_INK;
+      const gradientId = spec.gradient ? ensureBrandGradient(root) : null;
+      const width = exporting && spec.exportWidth ? spec.exportWidth : spec.width;
+      if (spec.stacked) {
+        const base = [...shape.children].find((el) => ['rect', 'path', 'ellipse', 'polygon', 'circle'].includes(el.localName)
+          && !el.classList.contains('class_header'));
+        if (base && !shape.querySelector('[data-b-extra]')) {
+          const ghost = base.cloneNode(true);
+          ghost.setAttribute('data-b-extra', '1');
+          ghost.removeAttribute('filter');
+          ghost.style.setProperty('fill', '#E6EBF1');
+          ghost.style.setProperty('stroke', ink);
+          ghost.style.setProperty('stroke-width', '1');
+          ghost.style.setProperty('stroke-opacity', '1');
+          ghost.style.removeProperty('stroke-dasharray');
+          ghost.setAttribute('transform', 'translate(7 7)');
+          shape.insertBefore(ghost, base);
+        }
+      }
       for (const el of shape.children) {
         if (!['rect', 'path', 'ellipse', 'polygon', 'circle'].includes(el.localName)) continue;
         if (el.classList.contains('class_header')) continue; // ER 表头是填充块，不画边
@@ -540,8 +819,10 @@
           el.setAttribute('data-b-rx', el.getAttribute('rx') ?? '');
           el.setAttribute('data-b-ry', el.getAttribute('ry') ?? '');
         }
+        if (gradientId) el.style.setProperty('fill', `url(#${gradientId})`);
+        else if (spec.fill) el.style.setProperty('fill', spec.fill);
         el.style.setProperty('stroke', ink);
-        el.style.setProperty('stroke-width', String(spec.width));
+        el.style.setProperty('stroke-width', String(width));
         el.style.setProperty('stroke-opacity', String(spec.opacity ?? 1));
         if (spec.dash) el.style.setProperty('stroke-dasharray', spec.dash);
         else el.style.removeProperty('stroke-dasharray');
@@ -554,6 +835,7 @@
   }
 
   function restoreBorders(root) {
+    for (const el of root.querySelectorAll('[data-b-extra]')) el.remove();
     for (const el of root.querySelectorAll('[data-b-style]')) {
       const original = el.getAttribute('data-b-style');
       if (original) el.setAttribute('style', original);
@@ -567,8 +849,16 @@
       el.removeAttribute('data-b-style');
     }
     for (const el of root.querySelectorAll('[data-b-filter]')) {
-      el.setAttribute('filter', el.getAttribute('data-b-filter'));
+      const original = el.getAttribute('data-b-filter');
+      if (original) el.setAttribute('filter', original);
+      else el.removeAttribute('filter');
       el.removeAttribute('data-b-filter');
+    }
+    for (const el of root.querySelectorAll('[data-b-fill]')) {
+      const original = el.getAttribute('data-b-fill');
+      if (original) el.setAttribute('fill', original);
+      else el.removeAttribute('fill');
+      el.removeAttribute('data-b-fill');
     }
   }
 
@@ -588,6 +878,8 @@
     { id: 'solid', name: '实线' },
     { id: 'dashed', name: '虚线', dash: '10 8', glyph: '4 3' },
     { id: 'dotted', name: '点线', dash: '1.5 4', glyph: '1 3' },
+    { id: 'emphasis', name: '主链强调', emphasis: true, glyph: '6 2 1.5 2' },
+    { id: 'round', name: '圆头', round: true, glyph: '6 2 1.5 2' },
   ];
   let lineIndex = 0;
 
@@ -596,6 +888,23 @@
       if (record) path.setAttribute('data-l-style', path.getAttribute('style') || '');
       if (preset.dash) path.style.setProperty('stroke-dasharray', preset.dash);
       else path.style.removeProperty('stroke-dasharray');
+      if (preset.round) {
+        path.style.setProperty('stroke-linecap', 'round');
+        path.style.setProperty('stroke-linejoin', 'round');
+      } else {
+        path.style.removeProperty('stroke-linecap');
+        path.style.removeProperty('stroke-linejoin');
+      }
+      if (preset.emphasis) {
+        const width = parseFloat(path.getAttribute('stroke-width') || '1');
+        const stroke = (path.getAttribute('stroke') || '').toLowerCase();
+        const main = width >= 2 || stroke === '#6772e5';
+        path.style.setProperty('stroke-width', String(main ? Math.min(width * 1.6, 4) : Math.max(width * 0.6, 0.9)));
+        path.style.setProperty('stroke-opacity', main ? '1' : '0.5');
+      } else {
+        path.style.removeProperty('stroke-width');
+        path.style.removeProperty('stroke-opacity');
+      }
     }
   }
 
@@ -921,8 +1230,10 @@
       canvas.width = Math.round(img.naturalWidth * scale);
       canvas.height = Math.round(img.naturalHeight * scale);
       const ctx = canvas.getContext('2d');
-      ctx.fillStyle = getComputedStyle(stage).backgroundColor;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (!PRESETS[presetIndex].transparent) {
+        ctx.fillStyle = getComputedStyle(stage).backgroundColor;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       return await new Promise((resolve, reject) => {
         canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('画布导出失败'))), 'image/png');
@@ -1140,8 +1451,10 @@
           el.onerror = () => reject(new Error('GIF 帧无法加载为图片'));
           el.src = url;
         });
-        ctx.fillStyle = getComputedStyle(stage).backgroundColor || '#FFFFFF';
-        ctx.fillRect(0, 0, w, h);
+        if (!PRESETS[presetIndex].transparent) {
+          ctx.fillStyle = getComputedStyle(stage).backgroundColor || '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+        }
         ctx.drawImage(img, 0, 0, w, h);
         return ctx.getImageData(0, 0, w, h).data;
       } finally {
@@ -1376,7 +1689,21 @@
         borderSeen.push(`${BORDERS[i].id}=${width}${dashed ? 'dash' : ''}`);
         if (Math.abs(width - want.width) > 0.01) borderProblems.push(`${BORDERS[i].id}:width=${width}`);
         if (dashed !== Boolean(want.dash)) borderProblems.push(`${BORDERS[i].id}:dash=${dashed}`);
-        if (shadowCount()) borderProblems.push(`${BORDERS[i].id}:shadow`);
+        if (Boolean(want.shadow || want.glow) !== (shadowCount() > 0)) borderProblems.push(`${BORDERS[i].id}:shadow=${shadowCount()}`);
+        if (want.fill) {
+          const fill = computed ? computed.fill.replace(/\s/g, '').toLowerCase() : '';
+          const hex = /^#([0-9a-f]{6})$/i.exec(want.fill || '');
+          if (hex) {
+            const n = parseInt(hex[1], 16);
+            const expected = `rgb(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255})`;
+            if (fill !== expected) borderProblems.push(`${BORDERS[i].id}:fill=${fill}`);
+          }
+        }
+        if (want.fontColor) {
+          const labelEl = probeShape.parentNode.querySelector('text');
+          if (labelEl && labelEl.getAttribute('fill') !== want.fontColor) borderProblems.push(`${BORDERS[i].id}:ink`);
+        }
+        if (want.gradient && !(computed && /^url\(/.test(computed.fill))) borderProblems.push(`${BORDERS[i].id}:grad`);
       }
       borderIndex = BORDERS.findIndex((b) => b.id === 'draft');
       applyBorder();
@@ -1387,7 +1714,7 @@
       applyBorder();
       if (probeEl && probeEl.getAttribute('style') !== originalStyle) borderProblems.push('restore:style');
       if (shadowCount() !== originalShadows) borderProblems.push('restore:shadow');
-      if (svg.querySelector('[data-b-style], [data-b-filter]')) borderProblems.push('restore:leftover');
+      if (svg.querySelector('[data-b-style], [data-b-filter], [data-b-fill], [data-b-extra]')) borderProblems.push('restore:leftover');
       lines.push(`border:${borderProblems.length ? 'fail' : 'ok'}(${(borderProblems.length ? borderProblems : borderSeen).join(',')})`);
 
       // 划线风格：逐个切换，取一条连线看虚线样式；导出跟随当前风格；切回原样后恢复。

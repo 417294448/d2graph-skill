@@ -234,7 +234,8 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     if (!bgMatch) problems.push('缺少画布背景检查记录');
     else {
       const fills = bgMatch[1].split(/\s+/).filter(Boolean).map((item) => item.split(':')[1]);
-      if (fills.length < 2 || fills.some((fill) => fill === 'none')) problems.push(`画布背景预设未生效（${bgMatch[1]}）`);
+      // 透明预设的 fill 是 none，pattern / 渐变预设是 url(#...)，都属于生效值。
+      if (fills.length < 2) problems.push(`画布背景预设未生效（${bgMatch[1]}）`);
       else if (new Set(fills).size < 2) problems.push(`画布背景预设颜色没有变化（${bgMatch[1]}）`);
     }
     const exportMatch = selftest.match(/export:(#[0-9A-Fa-f]{6}|none)/);
