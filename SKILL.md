@@ -61,8 +61,9 @@ d2-arch-page/
 
 把模板复制到临时目录，在副本上把示例内容**全部**换成实际内容（改写规则见模板文件头与 `references/templates.md`）。语法与保留字避坑见 `references/d2-syntax.md`，动画与构建管线见 `references/composition-animation.md`。要点：
 
-- 保留模板的顶层 `style`（浅灰蓝画布）、`classes` 统一样式块和 `vars.d2-config` 里的 `theme-overrides` / `dark-theme-overrides`（白卡片、彩色胶囊的扁平配色），节点和连线通过 `class:` 引用；不要残留示例里的业务名词。
-- `vars.d2-config` 里设置 `title`、`description`；`layout-engine` 保持模板原值（流程图、泳道、状态机为 `dagre`，其余为 `elk`），`theme: 0`、`dark-theme: 200` 与两段 theme-overrides 不变。
+- 保留模板的顶层 `style`（浅灰蓝画布）、`classes` 统一样式块和 `vars.d2-config` 里的 `theme-overrides` / `dark-theme-overrides`（白卡片、彩色胶囊的扁平配色），节点和连线通过 `class:` 引用；不要残留示例里的业务名词。**例外：`mindmap.d2`** 不套用统一风格块，改用其自带的样例风格：深色中心主题 `rootTopic` + 每个分支一族彩色卡片（`branchBlue` / `branchGreen` / `branchPurple` / `branchAmber` / `branchTeal`，分支与要点共用同一分支 class），连线只用 `->` 默认箭头，不加任何连线 class/颜色/虚线/动画，也不写顶层 `style` / `theme-overrides`。
+- `vars.d2-config` 里设置 `title`、`description`；`layout-engine` 保持模板原值（流程图、泳道、状态机、思维导图为 `dagre`，其余为 `elk`；思维导图必须保持 `dagre` 才能得到样例的平滑弧线与默认箭头，改回 `elk` 会变成直角折线），`theme: 0`、`dark-theme: 200` 与两段 theme-overrides 不变（思维导图不写这两项）。
+- **思维导图结构规则**：中心主题 1 个 ≤14 字、一级分支 3–6 个、每个分支 2–5 个要点、层级 ≤3、总节点 ≤30；分支与要点标签 ≤12 字（两行用 `\n`）。每个分支一种颜色、分支节点与其要点保持同一 class；同级卡片左对齐、画布过高时纵向压缩、连线按 D2 原生 dagre 风格重算全部由 `build.mjs` 自动完成，不要手写坐标或连线样式。完整规则见 `references/templates.md`「思维导图（mindmap）」。
 - 节点用中文/简洁标签，ID 用英文；单个画板不超过 ~100 个形状。
 - **抽象优先**：节点只写核心名词（服务名 / 步骤名 / 存储名），第二行最多一句限定语（≤10 字）说明它在这张图里的角色；类名、方法名、并发数、超时、字段名、返回格式（base64、JSON 结构）这类实现细节不进图面，需要交代就写进交付说明或图注。连线标签只写流动的东西（2–6 字）。判断标准：读者扫一眼能说出"有哪些角色、谁调谁"，细节留给正文。
 - 模板 `classes` 里的动画（`main` / `data` / `event`）不用删：页面默认打开静态图（关掉这些动画），页面内可切到动态图。只有用户明确要求动态效果时，才在第 4 步构建时加 `--animated`，让页面默认打开动态图。
@@ -84,6 +85,8 @@ node <skill>/scripts/build.mjs <临时目录/input.d2> <工作区/.d2-page/slug/
 ```
 
 可选参数：`--animated`（页面默认打开动态图；不加默认打开静态图，两种模式页面内都能切换）、`--interval ms`（默认 2600，进度循环周期）、`--duration ms`（默认 400，单画板没有过渡帧，仅为兼容保留）、`--pad px`（默认 40）、`--theme` / `--dark-theme`、`--layout elk|dagre|tala`（不传时读取 `.d2` 里的 `layout-engine`，都没有则用 elk）。
+
+仅对横向铺开的画布（各列从左到右、连线都指向右侧，如思维导图）生效：当节点包围盒高度超过宽度两倍时，构建会自动压缩纵向空白，把卡片之间的空隙压到 8px（卡片尺寸、字号与横向坐标不变），连线路径同步分段平移；纵向延伸的流程图、组织图等不压缩，含容器、表格或时序图的复杂结构也不压缩。左到右的树形结构（如思维导图）会自动把同一层级的卡片左边缘对齐，并按 D2 原生 dagre 风格重算连线曲线（与样例一致：上/下边或右边出发的平滑三次曲线、默认蓝色描边与箭头）。
 
 构建会打印回执：默认打开的模式、静态与动态两份画布的尺寸、形状/连接数、可读性估算、页面大小、warning。必须处理：
 
@@ -164,6 +167,7 @@ node <skill>/scripts/check.mjs <output.html> --out <images-dir> --screenshot <sh
 - **用户嫌图太小、缩在画布中间**：默认就是铺满宽度（最多放大到 2 倍），不用改 `.d2`。很窄的图会停在 2 倍封顶；要严格铺满，把 `assets/page.template.html` 里 `.stage[data-zoom="fill"] .frame` 的倍数从 2 调大。
 - **用户想要别的方框风格**（线框、直角、虚线草稿等）：不用改 `.d2`，页面里按 `E` 切换，导出的图跟随当前风格。卡片（默认）就是模板原样。要新增预设，在 `assets/page.template.html` 的 `BORDERS` 里加一项（`node` / `container` 各写线宽、可选 `dash`、`radius`、`opacity`），自检会自动覆盖新预设。
 - **用户想要 D2 文档图示那种彩色圆角描边 / 虚线连线**：不用改 `.d2`。圆角彩色边框用 `E` 切到「线框」（或「草稿」虚线边框）；连线虚实按 `L` 循环 原样 / 实线 / 虚线 / 点线，导出的 SVG / PNG 跟随当前风格。也可在 `.d2` 里用 D2 原生 `style.stroke` / `stroke-width` / `border-radius` / `stroke-dash` 写死在模板或 class 上（渲染器原生支持）；但文档 `connecting-to-connections` 里"连线连到连线"的新语法需要更新的 D2 构建，内置 WASM v0.11.0 不支持。
+- **用户要思维导图 / 脑图 / 文档结构梳理**：固定用 `mindmap.d2`，完全沿用其样例风格与结构预算——深色中心块 + 彩色分支卡片（蓝/绿/紫，第 4–6 个分支用琥珀/青），分支与要点同色同 class，`direction: right` + `layout-engine: dagre`，连线仅用 `->` 默认箭头（`#0D32B2` / `1.5px`），不引入统一样式块或连线 class；同级卡片左对齐、过高画布纵向压缩、原生曲线重算由构建自动处理。细则见 `references/templates.md`「思维导图（mindmap）」。
 - **用户只说"画张图"没说图种**：按输入类型默认——代码仓库用 `microservices`，文档用 `mindmap`，描述步骤的用 `flowchart`；在回复里说明并提示可换其它模板。
 - **想新增模板**：照现有模板的格式写（文件头注释 + 统一 classes 块 + 示例内容），能用 `build.mjs` 与 `check.mjs` 跑通后，在 `references/templates.md` 的选择表里加一行。
 - **中文内容**：中文标签没问题，字体回退到系统字体；跨机器像素会略有差异（内嵌字体不含 CJK）。标签尽量短（D2 不做自动换行，可用 `\n` 手动换行）。

@@ -34,7 +34,7 @@ node scripts/build.mjs <input.d2> <output.html>
 node scripts/check.mjs <output.html> --out <images-dir> --screenshot <shot.png> --anim
 ```
 
-构建回执会给出页面默认"铺满宽度"时的缩放估算（最多放大到 2 倍），低于 45% 说明图太宽、文字难以阅读，调整办法见 [references/templates.md](references/templates.md) 的「可读性调整」。
+构建回执会给出页面默认"铺满宽度"时的缩放估算（最多放大到 2 倍），低于 45% 说明图太宽、文字难以阅读，调整办法见 [references/templates.md](references/templates.md) 的「可读性调整」。仅横向铺开的画布（各列从左到右、连线都指向右侧，如思维导图）会触发纵向压缩：节点包围盒高度超过宽度两倍时，构建自动把卡片之间的纵向空白压到 8px，卡片大小、字号与横向坐标不变，连线同步平移；纵向延伸的流程图、组织图等不压缩，含容器、表格或时序图时也不压缩。左到右的树形结构（如思维导图）会自动把同一层级的卡片左边缘对齐，并按 D2 原生 dagre 风格重算连线曲线，保持与样例一致的弧度、默认蓝色描边与箭头。
 
 试一下：
 

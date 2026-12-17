@@ -255,6 +255,157 @@ function separateOppositePairs(diagram) {
   }
 }
 
+// 识别左到右的简单树形结构（如思维导图）：单一根节点、每条边从左列指向右列、无环无跨层。
+// 其他图返回 null，保持原布局与原生连线。
+function leftToRightTree(diagram) {
+  const shapes = diagram.shapes || [];
+  const conns = diagram.connections || [];
+  if (shapes.length < 3 || conns.length !== shapes.length - 1) return null;
+  if (shapes.some((s) => s.type === 'sequence-diagram' || s.fields || s.methods || s.columns || s.children || s.level > 1)) return null;
+  if (conns.some((c) => c.sequenceRole) || diagram.root?.type === 'sequence-diagram') return null;
+  for (const c of conns) {
+    const src = shapes.find((s) => s.id === c.src);
+    const dst = shapes.find((s) => s.id === c.dst);
+    if (!src || !dst || c.src === c.dst) return null;
+    if (src.pos.x + src.width > dst.pos.x + 0.01) return null;
+  }
+  const byId = new Map(shapes.map((s) => [s.id, s]));
+  if (byId.size !== shapes.length) return null;
+  const children = new Map(shapes.map((s) => [s.id, []]));
+  const incoming = new Map(shapes.map((s) => [s.id, 0]));
+  for (const c of conns) {
+    children.get(c.src).push(c.dst);
+    incoming.set(c.dst, incoming.get(c.dst) + 1);
+  }
+  const roots = shapes.filter((s) => incoming.get(s.id) === 0);
+  if (roots.length !== 1) return null;
+  const depth = new Map([[roots[0].id, 0]]);
+  const queue = [roots[0].id];
+  while (queue.length) {
+    const id = queue.shift();
+    for (const child of children.get(id)) {
+      if (depth.has(child)) return null;
+      depth.set(child, depth.get(id) + 1);
+      queue.push(child);
+    }
+  }
+  if (depth.size !== shapes.length) return null;
+  return { shapes, conns, byId, depth };
+}
+
+// 左到右树形图：把同一层级的卡片左边缘对齐到该层最左位置；连线随后按 D2 原生 dagre 风格重算。
+function alignLeftToRightLevels(diagram) {
+  const tree = leftToRightTree(diagram);
+  if (!tree) return;
+  const levelLeft = new Map();
+  for (const s of tree.shapes) {
+    const d = tree.depth.get(s.id);
+    if (!levelLeft.has(d) || s.pos.x < levelLeft.get(d)) levelLeft.set(d, s.pos.x);
+  }
+  for (const s of tree.shapes) s.pos.x = levelLeft.get(tree.depth.get(s.id));
+}
+
+// 按 D2 dagre 原生风格重算左到右树形图的连线：从中线/上下边出发的平滑三次曲线，
+// 卡片移动与纵向压缩后仍保持与样例一致的弧度与箭头落点。
+function rebuildLeftToRightRoutes(diagram) {
+  const tree = leftToRightTree(diagram);
+  if (!tree) return;
+  for (const c of tree.conns) {
+    const s = tree.byId.get(c.src);
+    const t = tree.byId.get(c.dst);
+    const sx = s.pos.x + s.width / 2;
+    const sy = s.pos.y + s.height / 2;
+    const tx = t.pos.x + t.width / 2;
+    const ty = t.pos.y + t.height / 2;
+    const sRight = s.pos.x + s.width;
+    const tLeft = t.pos.x;
+    if (Math.abs(ty - sy) < 0.5) {
+      const gap = tLeft - sRight;
+      c.route = [
+        { x: sRight, y: sy },
+        { x: sRight + gap * 0.47, y: sy },
+        { x: tLeft - gap * 0.45, y: ty },
+        { x: tLeft, y: ty },
+      ];
+    } else {
+      const dir = ty > sy ? 1 : -1;
+      const startY = sy + dir * s.height / 2;
+      const startX = sx + 0.65 * (tLeft - sx) * (s.height / 2) / Math.abs(ty - sy);
+      c.route = [
+        { x: startX, y: startY },
+        { x: startX + 0.47 * (tLeft - startX), y: startY + 0.8 * (ty - startY) },
+        { x: tLeft - 0.45 * (tLeft - sRight), y: ty },
+        { x: tLeft, y: ty },
+      ];
+    }
+    c.isCurve = true;
+  }
+}
+
+// 横向铺开的画布过高（节点包围盒高度 > 2×宽度）时压缩纵向空白：把节点之间空出来的纵向带压到 MIN_TALL_GAP，
+// 卡片本身、字号与横向坐标保持不变；连线路径按同一分段映射同步平移，箭头仍贴合节点边缘。
+// 仅适用于各列从左到右排布、连线都指向右侧的画布（如思维导图）；纵向延伸的流程图/组织图等不压缩。
+// 含容器/表格/时序图等复杂结构时不做，避免破坏嵌套或生命线布局。
+const MIN_TALL_GAP = 8;
+function compactTallDiagram(diagram) {
+  const shapes = diagram.shapes || [];
+  if (shapes.length < 2) return;
+  if (shapes.some((s) => s.type === 'sequence-diagram' || s.fields || s.methods || s.columns || s.children || s.level > 1)) return;
+  const conns = diagram.connections || [];
+  if (conns.some((c) => c.sequenceRole) || diagram.root?.type === 'sequence-diagram') return;
+  if (!conns.length) return;
+  const byId = new Map(shapes.map((s) => [s.id, s]));
+  for (const c of conns) {
+    const src = byId.get(c.src);
+    const dst = byId.get(c.dst);
+    if (!src || !dst || src.pos.x + src.width > dst.pos.x + 0.01) return;
+  }
+  const ys = shapes.map((s) => {
+    const y = Number(s.pos?.y) || 0;
+    return [y, y + (Number(s.height) || 0)];
+  });
+  const xs = shapes.map((s) => {
+    const x = Number(s.pos?.x) || 0;
+    return [x, x + (Number(s.width) || 0)];
+  });
+  const top = Math.min(...ys.map((b) => b[0]));
+  const bottom = Math.max(...ys.map((b) => b[1]));
+  const left = Math.min(...xs.map((b) => b[0]));
+  const right = Math.max(...xs.map((b) => b[1]));
+  const width = right - left;
+  const height = bottom - top;
+  if (!width || !height || height <= width * 2) return;
+  const bands = ys.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const merged = [];
+  for (const [a, b] of bands) {
+    const last = merged[merged.length - 1];
+    if (last && a <= last[1] + 0.01) last[1] = Math.max(last[1], b);
+    else merged.push([a, b]);
+  }
+  const gaps = [];
+  for (let i = 1; i < merged.length; i += 1) {
+    const from = merged[i - 1][1];
+    const to = merged[i][0];
+    if (to - from > MIN_TALL_GAP) gaps.push({ from, to, cut: to - from - MIN_TALL_GAP });
+  }
+  if (!gaps.length) return;
+  const mapY = (y) => {
+    let cut = 0;
+    for (const g of gaps) {
+      if (y <= g.from) break;
+      if (y >= g.to) cut += g.cut;
+      else cut += ((y - g.from) / (g.to - g.from)) * g.cut;
+    }
+    return y - cut;
+  };
+  for (const shape of shapes) {
+    if (shape.pos) shape.pos.y = mapY(shape.pos.y);
+  }
+  for (const connection of diagram.connections || []) {
+    for (const point of connection.route || []) point.y = mapY(point.y);
+  }
+}
+
 // 保留布局引擎的锚点与路由，用三次贝塞尔平滑连接；时序消息与已有曲线保持原样。
 function smoothConnections(diagram) {
   if ((diagram.shapes || []).some((shape) => shape.type === 'sequence-diagram') || diagram.root?.type === 'sequence-diagram') return;
@@ -348,6 +499,9 @@ try {
     throw new Error(`检测到 ${stray.length} 个以 // 开头的形状：D2 注释只用 #，// 会被解析成游离节点（示例: ${stray[0]}）。请把这些行改成 # 注释或删除后重跑`);
   }
   const crowded = crowdedLabels(diagram);
+  alignLeftToRightLevels(diagram);
+  compactTallDiagram(diagram);
+  rebuildLeftToRightRoutes(diagram);
   separateOppositePairs(diagram);
   smoothConnections(diagram);
   const boards = collectBoards(diagram, [], 'root', []);
@@ -372,6 +526,9 @@ try {
     board.slug = slug(board.path, index);
 
     const compiled = await d2.compile(source, { layout, target: board.path });
+    alignLeftToRightLevels(compiled.diagram);
+    compactTallDiagram(compiled.diagram);
+    rebuildLeftToRightRoutes(compiled.diagram);
     separateOppositePairs(compiled.diagram);
     smoothConnections(compiled.diagram);
     // 导出的 SVG / PNG 始终是静态图；动画只存在于页面切到动态模式时与动画 SVG 里。
