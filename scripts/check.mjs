@@ -243,6 +243,9 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const borderMatch = selftest.match(/border:(ok|fail)\(([^)]*)\)/);
     if (!borderMatch) problems.push('缺少边框风格检查记录');
     else if (borderMatch[1] !== 'ok') problems.push(`边框风格切换或导出未生效（${borderMatch[2]}）`);
+    const uiMatch = selftest.match(/ui:(ok|fail)\(([^)]*)\)/);
+    if (!uiMatch) problems.push('缺少外观 / 视图浮层与快捷键速查卡的交互检查记录');
+    else if (uiMatch[1] !== 'ok') problems.push(`浮层交互未生效（${uiMatch[2]}）`);
     const lineMatch = selftest.match(/line:(ok|fail)\(([^)]*)\)/);
     if (!lineMatch) problems.push('缺少划线风格检查记录');
     else if (lineMatch[1] !== 'ok') problems.push(`划线风格切换或导出未生效（${lineMatch[2]}）`);
@@ -252,6 +255,12 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const rendererMatch = selftest.match(/renderer:(ok|fail)\(([^)]*)\)/);
     if (!rendererMatch) problems.push('缺少渲染模式检查记录');
     else if (rendererMatch[1] !== 'ok') problems.push(`SVG / Sketch 渲染模式切换未生效（${rendererMatch[2]}）`);
+    const sourceMatch = selftest.match(/source:(ok|fail|none)/);
+    if (!sourceMatch) problems.push('缺少 D2 源码面板检查记录');
+    else if (sourceMatch[1] === 'fail') problems.push('D2 源码面板内容与 payload 不一致');
+    const editMatch = selftest.match(/edit:(ok|fail)\(([^)]*)\)/);
+    if (!editMatch) problems.push('缺少改字检查记录');
+    else if (editMatch[1] !== 'ok') problems.push(`改字未同步到页面 / 导出 / 源码（${editMatch[2]}）`);
     if (logs.length) problems.push(`页面报错: ${logs.join(' | ')}`);
 
     if (outDir) {

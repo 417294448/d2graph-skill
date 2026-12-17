@@ -15,6 +15,8 @@ a; b; c                    # 分号：一行多个节点
 - 常用 `shape`：`rectangle` `square` `page` `parallelogram` `document` `cylinder` `queue` `package` `step` `callout` `stored_data` `person` `diamond` `oval` `circle` `hexagon` `cloud` `text` `image` `sequence-diagram` `sql-table` `class`。
 - v0.11 起 `sequence_diagram` / `sql_table` 等下划线写法已废弃（构建会打 warning，D2 1.0 移除），统一用连字符写法。
 - `circle`/`square` 保持 1:1 比例。
+- `person` 的头部是椭圆、宽度随标签伸缩：标签超过 3 个汉字人形就会被压扁，缩小 `font-size` 或指定 `width`/`height` 都救不回来。标签长就改用 `shape: rectangle`（保留 actor 配色与圆角），或把标签压短。
+- `cylinder` 的文字定位偏下：顶、底各占固定 `ry = 24` 的椭圆（与宽度无关），直筒「肚子」只有 `height - 48`，D2 还会把文字块相对节点中线整体下移约 13px。显式写小 `height` 会让文案压到底部椭圆：单行需 `≥ 92`（推荐 96）、两行需 `≥ 112`（推荐 120）、三行需 `≥ 149`（之后每多一行 +37，推荐再加 8）；不写 `height` 时 D2 会按文案自动给足高度（单行约 113–118、两行约 129–134），文字自然落在肚子里。`build.mjs` 会对 `class: store` / `shape: cylinder` 且高度不足的节点打 warning。
 - key 不区分大小写；`x` 和 `X` 是同一个节点。
 
 ## 连接

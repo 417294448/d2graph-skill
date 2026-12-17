@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 构建单张架构图页面（每次一张图，产物不含 D2 源码）
+// 构建单张架构图页面（每次一张图，产物附只读 D2 源码面板）
 // 输入 .d2 只允许 root 一个画板，可放在系统临时目录，不落地到工作区。
 // 用法: node scripts/build.mjs <input.d2> <output.html> [--animated]
 //         [--interval 2600] [--duration 400] [--pad 40]
@@ -485,6 +485,8 @@ try {
     staticSvg,
     animated: animatedSvg,
     animatedFile,
+    // 页面底部的「D2 源码」折叠面板用：只读展示 + 一键复制，不参与渲染。
+    source,
     sketch: {
       canvases: {
         static: { width: sketchStaticCanvas[0], height: sketchStaticCanvas[1] },
@@ -527,6 +529,58 @@ try {
     console.log(`[warning] 连线标签「${issue.label}」所在连线只有 ${Math.round(issue.length)}px，标签需要约 ${Math.round(issue.need)}px：把 ${issue.src} → ${issue.dst} 之间的容器 vertical-gap / horizontal-gap 调大（无标签连线可保持较小间距），或缩短标签`); 
   }
   if (crowded.length > 8) console.log(`[warning] 另有 ${crowded.length - 8} 条带标签的连线过短，同样需要加大容器间距`);
+
+  // 人形（person）节点的头部是椭圆，宽度随标签伸缩：标签太宽会把人形压扁（缩小字号、指定宽高都无效）。
+  const widePersonNodes = [];
+  for (const line of source.split(/\r?\n/)) {
+    if (!/class:\s*actor\b|shape:\s*person\b/.test(line)) continue;
+    if (/shape:\s*rectangle\b/.test(line)) continue; // 节点级已覆盖成胶囊卡片
+    const match = line.match(/^\s*[\w.-]+\s*:\s*(.+?)\s*\{/);
+    if (!match || /[{}]/.test(match[1])) continue; // 跳过 classes 里的类定义行
+    const label = match[1].trim().replace(/^["']|["']$/g, '');
+    const width = Math.max(...label.split(/\\n/).map((part) => [...part].reduce(
+      (sum, ch) => sum + (/[\u2E80-\u9FFF\uFF00-\uFFEF]/.test(ch) ? 16 : 8), 0)));
+    if (width > 56) widePersonNodes.push({ label: label.replace(/\\n/g, ' '), width });
+  }
+  for (const node of widePersonNodes.slice(0, 6)) {
+    console.log(`[warning] 人形节点「${node.label}」标签约 ${node.width}px 宽，会把 person 形状压扁：把标签压到 3 个汉字以内，或在该节点上写 shape: rectangle 保留 actor 配色改成胶囊卡片`);
+  }
+
+  // 圆柱（cylinder）顶、底各占固定 ry=24 的椭圆，直筒「肚子」只有 height-48；D2 又会把文字块整体下移约 13px，
+  // 写死小高度时文字会压到底部椭圆。实测单行需 ≥92、两行需 ≥112、之后每多一行 +37；不写 height 时 D2 自动定高（约 118 / 129）足够安全。
+  const cylinderClasses = new Set();
+  for (const line of source.split(/\r?\n/)) {
+    const match = line.match(/^\s*([\w-]+)\s*:\s*\{[^}]*\bshape:\s*cylinder\b/);
+    if (match) cylinderClasses.add(match[1]);
+  }
+  const shortCylinderNodes = [];
+  for (const line of source.split(/\r?\n/)) {
+    if (/\bshape:\s*(?!cylinder\b)/.test(line)) continue; // 节点级改成了别的形状
+    const usesCylinder = /shape:\s*cylinder\b/.test(line)
+      || [...cylinderClasses].some((name) => new RegExp(`\\bclass:\\s*${name}\\b`).test(line));
+    if (!usesCylinder) continue;
+    const match = line.match(/^\s*[\w.-]+\s*:\s*(.+?)\s*\{([^}]*)\}/);
+    if (!match || /[{}]/.test(match[1])) continue; // 跳过 classes 里的类定义行
+    const heightMatch = match[2].match(/\bheight:\s*(\d+(?:\.\d+)?)/);
+    if (!heightMatch) continue; // 没写 height：D2 自动定高，文字落在肚子里
+    const label = match[1].trim().replace(/^["']|["']$/g, '');
+    const lineCount = label.split(/\\n/).length;
+    const minHeight = lineCount === 1 ? 92 : 37 * lineCount + 38;
+    const height = Number(heightMatch[1]);
+    if (height < minHeight) {
+      shortCylinderNodes.push({
+        label: label.replace(/\\n/g, ' '),
+        lineCount,
+        height,
+        minHeight,
+        recommended: lineCount === 1 ? 96 : minHeight + 8,
+      });
+    }
+  }
+  for (const node of shortCylinderNodes.slice(0, 6)) {
+    console.log(`[warning] 圆柱节点「${node.label}」${node.lineCount} 行文案但 height 只有 ${node.height}，文字会压到圆柱底部椭圆：把 height 提到至少 ${node.minHeight}（推荐 ${node.recommended}），或删掉 height 让 D2 自动定高`);
+  }
+  if (shortCylinderNodes.length > 6) console.log(`[warning] 另有 ${shortCylinderNodes.length - 6} 个圆柱节点高度不足，同样需要加大 height`);
   if (zoom < minReadableZoom) {
     console.log(`[warning] 画布 ${canvas[0]}×${canvas[1]} 铺满宽度后文字难以阅读：缩短主链（合并同步步骤、去掉中转节点、把连线标签的说明移进节点），主链仍 ≥ 6 段时改用 direction: down；调整办法见 references/templates.md「可读性调整」`);
   }

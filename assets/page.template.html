@@ -10,9 +10,10 @@
     color-scheme: light dark;
     --paper: #f5f5f7;
     --surface: #ffffff;
+    /* 三级文字色在纸面、白色面板、默认画布上都 ≥ 4.5:1（WCAG AA），小字也清晰。 */
     --ink: #1d1d1f;
-    --ink-2: #6e6e73;
-    --ink-3: #a1a1a6;
+    --ink-2: #515154;
+    --ink-3: #6e6e73;
     --hair: rgba(0, 0, 0, .08);
     --hair-strong: rgba(0, 0, 0, .14);
     --accent: #2f6fde;
@@ -34,8 +35,8 @@
       --paper: #000000;
       --surface: #121217;
       --ink: #f5f5f7;
-      --ink-2: #a1a1a6;
-      --ink-3: #6e6e73;
+      --ink-2: #b4b4b9;
+      --ink-3: #8e8e93;
       --hair: rgba(255, 255, 255, .1);
       --hair-strong: rgba(255, 255, 255, .18);
       --accent: #6e9bff;
@@ -77,8 +78,12 @@
   .file { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--ink-2); font-size: 13px; }
   .file svg { flex: none; color: var(--ink); }
   .file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .keys { display: flex; align-items: center; gap: 18px; margin: 0; padding: 0; list-style: none; color: var(--ink-2); font-size: 12px; }
-  .keys li { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  /* 顶栏只留一个快捷键入口，完整列表在速查卡里（英文等长标签也不会把顶栏挤爆）。 */
+  .keys-btn {
+    display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px 0 6px;
+    color: var(--ink-2); font-size: 12px; background: transparent; border: 0; border-radius: 8px; cursor: pointer;
+  }
+  .keys-btn:hover { color: var(--ink); background: var(--accent-wash); }
   kbd {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 22px; height: 20px; padding: 0 6px;
@@ -192,23 +197,103 @@
   .play:hover { background: var(--accent); filter: brightness(1.08); }
   .play .i-pause, .play[aria-pressed="true"] .i-play { display: none; }
   .play[aria-pressed="true"] .i-pause { display: block; }
+  /* 控制条上每个按钮都显示"当前状态"，点击切到下一档；缩放图标同样表示当前档位。 */
   .zoom svg { display: none; }
-  .stage[data-zoom="fill"] .zoom .i-fit,
-  .stage[data-zoom="fit"] .zoom .i-actual,
-  .stage[data-zoom="actual"] .zoom .i-fill { display: block; }
-  #mode .i-anim, #mode[data-mode="animated"] .i-static { display: none; }
-  #mode[data-mode="animated"] .i-anim { display: block; }
-  .swatch { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--hair-strong); }
-  /* 边框风格按钮的小图示直接预览当前风格：卡片有阴影无边框，线框实线，工程直角细线，草稿虚线。 */
-  .edge-glyph { flex: none; width: 15px; height: 12px; border: 1.5px solid currentColor; border-radius: 3px; background: var(--surface); }
-  #border[data-border="card"] .edge-glyph { border-color: transparent; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
-  #border[data-border="white"] .edge-glyph { border-color: transparent; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
-  #border[data-border="glass"] .edge-glyph { border-color: #fff; border-radius: 4px; background: rgba(255, 255, 255, .62); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
-  #border[data-border="gradient"] .edge-glyph { border: 0; background: linear-gradient(135deg, #6772E5, #9AA5FF); }
-  #border[data-border="neon"] .edge-glyph { border-color: #22D3EE; border-radius: 4px; background: #0F172A; box-shadow: 0 0 4px rgba(34, 211, 238, .7); }
-  #border[data-border="flat"] .edge-glyph { border: 0; border-radius: 4px; background: currentColor; opacity: .45; }
-  #border[data-border="blueprint"] .edge-glyph { border-width: 1px; border-radius: 0; }
-  #border[data-border="draft"] .edge-glyph { border-style: dashed; }
+  .stage[data-zoom="fill"] .zoom .i-fill,
+  .stage[data-zoom="fit"] .zoom .i-fit,
+  .stage[data-zoom="actual"] .zoom .i-actual { display: block; }
+  .zoom .chev { display: block; opacity: .55; margin-left: -2px; } /* .zoom svg 默认隐藏（只显示当前缩放图标），箭头要单独放出来 */
+  .tool[aria-expanded="true"] { background: var(--accent-wash); }
+  .tool[aria-expanded="true"] .chev { transform: rotate(180deg); }
+
+  /* 分段控件：一眼看清当前选项（静态/动态、SVG/手绘、缩放三档）。 */
+  .seg { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 2px; border-radius: 999px; background: var(--hair); }
+  .seg button {
+    height: 28px; padding: 0 12px; font-size: 13px; font-weight: 500; white-space: nowrap;
+    color: var(--ink-2); background: transparent; border: 0; border-radius: 999px; cursor: pointer;
+    transition: background-color .2s var(--ease), color .2s var(--ease);
+  }
+  .seg button:hover { color: var(--ink); }
+  .seg button[aria-checked="true"] { color: var(--ink); background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .12), 0 0 0 .5px var(--hair-strong); }
+  .seg-wide { display: flex; width: 100%; }
+  .seg-wide button { flex: 1; }
+
+  /* 浮层：从控制条上方弹出，与控制条同一种毛玻璃材质；手机上改为底部面板。 */
+  .pop {
+    position: absolute; bottom: 74px; left: 50%; z-index: 4; transform: translateX(-50%);
+    width: min(372px, calc(100% - 24px)); max-height: calc(100% - 96px); overflow: auto;
+    padding: 14px 16px 16px;
+    background: var(--glass);
+    -webkit-backdrop-filter: saturate(180%) blur(24px);
+    backdrop-filter: saturate(180%) blur(24px);
+    border: 1px solid var(--glass-edge); border-radius: 18px; box-shadow: var(--dock-shadow);
+  }
+  .pop[hidden] { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .pop:not([hidden]) { animation: pop-in .18s var(--ease); }
+    @keyframes pop-in { from { opacity: 0; transform: translate(-50%, 6px) scale(.98); } to { opacity: 1; transform: translateX(-50%); } }
+  }
+  .pop-view { width: min(320px, calc(100% - 24px)); display: grid; gap: 8px; padding: 10px; }
+  .pop-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+  .pop-title { font-size: 15px; font-weight: 600; }
+  .pop-row + .pop-row { margin-top: 14px; }
+  .pop-row-inline { display: grid; grid-template-columns: 3.5em 1fr; align-items: center; }
+  .pop-label { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; font-size: 12px; color: var(--ink-2); }
+  .pop-row-inline .pop-label { margin-bottom: 0; }
+  .pop-cur { color: var(--ink); font-weight: 500; }
+
+  .opts { display: grid; gap: 6px; }
+  .opts-bg { grid-template-columns: repeat(9, 1fr); }
+  .opts-border { grid-template-columns: repeat(7, 1fr); }
+  .opts-line { grid-template-columns: repeat(6, 1fr); }
+  .opt {
+    display: grid; place-items: center; height: 34px; padding: 0;
+    color: var(--ink); background: transparent; border: 0; border-radius: 9px; cursor: pointer;
+    transition: background-color .15s var(--ease);
+  }
+  .opt:hover { background: var(--accent-wash); }
+  .opt[aria-checked="true"] { box-shadow: 0 0 0 2px var(--accent); }
+  /* 背景色块 */
+  .opt .chip { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
+  .opt .chip.transparent {
+    background-color: #fff;
+    background-image: linear-gradient(45deg, #d9dde3 25%, transparent 25%, transparent 75%, #d9dde3 75%), linear-gradient(45deg, #d9dde3 25%, transparent 25%, transparent 75%, #d9dde3 75%);
+    background-size: 8px 8px; background-position: 0 0, 4px 4px;
+  }
+  /* 边框迷你卡片：按各风格实际观感绘制 */
+  .mini { width: 26px; height: 18px; border-radius: 4px; background: #fff; border: 1.5px solid #6772E5; }
+  .mini[data-b="card"], .mini[data-b="white"] { border-color: transparent; box-shadow: 0 1px 3px rgba(15, 23, 42, .28); }
+  .mini[data-b="flat"] { border-color: transparent; background: #E6EBF1; border-radius: 5px; }
+  .mini[data-b="mono"] { border: 1px solid #111827; }
+  .mini[data-b="blueprint"] { border-width: 1px; border-radius: 0; }
+  .mini[data-b="draft"] { border-style: dashed; }
+  /* 连线样本 */
+  .opt svg { overflow: visible; }
+
+  /* 视图浮层里的全屏项 */
+  .menu-item {
+    display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px;
+    font-size: 13px; font-weight: 500; background: transparent; border: 0; border-radius: 10px; cursor: pointer; text-align: left;
+  }
+  .menu-item:hover { background: var(--accent-wash); }
+  .menu-item span { flex: 1; }
+
+  /* 快捷键速查卡 */
+  .sheet-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, .28); }
+  .sheet-backdrop[hidden] { display: none; }
+  .sheet {
+    width: min(360px, 100%); padding: 20px 22px 16px;
+    background: var(--surface); border-radius: 18px; box-shadow: 0 24px 80px rgba(0, 0, 0, .28), 0 0 0 1px var(--hair);
+  }
+  .sheet h2 { margin: 0 0 12px; font-size: 17px; }
+  .keys-list { display: grid; gap: 2px; margin: 0; }
+  .keys-list div { display: grid; grid-template-columns: 4.5em 1fr; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--hair); }
+  .keys-list dt { display: flex; gap: 4px; }
+  .keys-list dd { margin: 0; font-size: 13px; color: var(--ink-2); }
+  .sheet-done {
+    display: block; width: 100%; height: 36px; margin-top: 14px;
+    font-size: 14px; font-weight: 600; color: var(--on-accent); background: var(--accent); border: 0; border-radius: 10px; cursor: pointer;
+  }
   .counter { padding: 0 8px; color: var(--ink-2); font-size: 12px; }
   .progress { width: 72px; height: 3px; margin: 0 6px; border-radius: 2px; background: var(--hair-strong); overflow: hidden; }
   .progress i { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
@@ -235,6 +320,8 @@
   .spec dt, .spec dd { padding: 11px 0; border-bottom: 1px solid var(--hair); font-size: 13px; }
   .spec dt { padding-right: 32px; color: var(--ink-2); }
   .spec dd { margin: 0; }
+  .spec:not(.open) .more { display: none; }
+  .spec-toggle { margin-top: 10px; font-size: 13px; }
 
   .exports { margin: 0; padding: 0; list-style: none; background: var(--surface); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--hair); overflow: hidden; }
   .exports li + li { border-top: 1px solid var(--hair); }
@@ -261,7 +348,19 @@
   footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--hair); color: var(--ink-3); font-size: 12px; }
 
   @media (max-width: 860px) {
-    .keys { display: none; }
+    .keys-btn { display: none; } /* 触屏没有键盘，快捷键入口不显示 */
+    .zoom .chev, .sep-tools { display: none; }
+    .pop {
+      position: fixed; left: 0; right: 0; bottom: 0; top: auto; transform: none;
+      width: auto; max-height: 72vh; border-radius: 18px 18px 0 0;
+      padding-bottom: calc(16px + env(safe-area-inset-bottom));
+    }
+    .pop-view { width: auto; }
+    @media (prefers-reduced-motion: no-preference) {
+      .pop:not([hidden]) { animation: sheet-in .22s var(--ease); }
+      @keyframes sheet-in { from { transform: translateY(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+    }
+    .opt { height: 42px; }
     h2 { font-size: 19px; }
     .lower { grid-template-columns: 1fr; }
     .viewport { padding: 56px 20px 96px; min-height: 280px; }
@@ -283,17 +382,30 @@
     </svg>
     <span class="mono" id="file"></span>
   </div>
-  <ul class="keys" aria-label="快捷键">
-    <li id="key-play"><kbd>Space</kbd>播放 / 暂停</li>
-    <li><kbd>M</kbd>静态 / 动态</li>
-    <li><kbd>B</kbd>画布背景</li>
-    <li><kbd>E</kbd>边框风格</li>
-    <li><kbd>L</kbd>划线风格</li>
-    <li><kbd>R</kbd>渲染模式</li>
-    <li><kbd>0</kbd>切换缩放</li>
-    <li><kbd>F</kbd>全屏</li>
-  </ul>
+  <button class="keys-btn" id="keys-btn" type="button" aria-haspopup="dialog" aria-controls="keys-sheet" title="快捷键（?）">
+    <kbd>?</kbd><span>快捷键</span>
+  </button>
 </header>
+
+<div class="sheet-backdrop" id="keys-sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="keys-title">
+    <h2 id="keys-title">快捷键</h2>
+    <dl class="keys-list">
+      <div id="key-play"><dt><kbd>Space</kbd></dt><dd>播放 / 暂停</dd></div>
+      <div><dt><kbd>M</kbd></dt><dd>静态 / 动态</dd></div>
+      <div><dt><kbd>B</kbd></dt><dd>切换画布背景</dd></div>
+      <div><dt><kbd>E</kbd></dt><dd>切换边框风格</dd></div>
+      <div><dt><kbd>L</kbd></dt><dd>切换连线风格</dd></div>
+      <div><dt><kbd>R</kbd></dt><dd>SVG / 手绘</dd></div>
+      <div><dt><kbd>T</kbd></dt><dd>改字</dd></div>
+      <div><dt><kbd>0</kbd></dt><dd>切换缩放</dd></div>
+      <div><dt><kbd>F</kbd></dt><dd>全屏</dd></div>
+      <div class="multi"><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>上一张 / 下一张</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>关闭浮层</dd></div>
+    </dl>
+    <button class="sheet-done" id="keys-close" type="button">完成</button>
+  </div>
+</div>
 
 <div class="page">
   <section class="hero">
@@ -325,36 +437,66 @@
         <div class="progress" aria-hidden="true"><i id="bar"></i></div>
         <span class="counter mono" id="counter"></span>
         <span class="sep" aria-hidden="true"></span>
-        <button class="tool" id="mode" type="button" data-mode="static" aria-pressed="false" title="切换 静态 / 动态（M）">
-          <svg class="i-static" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.2" y="3.2" width="9.6" height="9.6" rx="2" stroke="currentColor" stroke-width="1.5"/></svg>
-          <svg class="i-anim" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 4.5h5M2.5 8h6M2.5 11.5h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M10.6 3.6v8.8a.5.5 0 0 0 .8.4l3-4.4a.5.5 0 0 0 0-.6l-3-4.4a.5.5 0 0 0-.8.4Z" fill="currentColor"/></svg>
-          <span class="lbl" id="mode-label">静态</span>
+        <div class="seg" id="mode-seg" role="radiogroup" aria-label="显示模式" title="静态 / 动态（M）">
+          <button type="button" role="radio" data-value="static" aria-checked="true">静态</button>
+          <button type="button" role="radio" data-value="animated" aria-checked="false">动态</button>
+        </div>
+        <span class="sep sep-tools" aria-hidden="true"></span>
+        <button class="tool" id="look" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="外观：背景 B · 边框 E · 连线 L · 渲染 R">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.5"/><path d="M8 2.4a5.6 5.6 0 0 1 0 11.2Z" fill="currentColor"/></svg>
+          <span class="lbl">外观</span>
         </button>
-        <button class="tool" id="bg" type="button" title="切换画布背景（B）">
-          <span class="swatch" id="bg-swatch" aria-hidden="true"></span>
-          <span class="lbl" id="bg-label">浅灰蓝</span>
+        <button class="tool" id="edit" type="button" aria-pressed="false" title="改字（T）：单击标签直接改文字，刷新后失效">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 3.5h7M6 3.5v9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.5 5.5v6M11.3 5.5h2.4M11.3 11.5h2.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <span class="lbl" id="edit-label">改字</span>
         </button>
-        <button class="tool" id="border" type="button" data-border="card" title="切换边框风格（E）">
-          <span class="edge-glyph" aria-hidden="true"></span>
-          <span class="lbl" id="border-label">卡片</span>
-        </button>
-        <button class="tool" id="line" type="button" data-line="native" title="切换划线风格（L）">
-          <svg class="line-glyph" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path id="line-glyph" d="M1.5 8h13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          <span class="lbl" id="line-label">原样</span>
-        </button>
-        <button class="tool" id="renderer" type="button" data-renderer="svg" title="切换渲染模式（R）：SVG / Sketch">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.8 13.2 4 9.9l6.6-6.6a1.1 1.1 0 0 1 1.6 0l.5.5a1.1 1.1 0 0 1 0 1.6L6.1 12 2.8 13.2Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="m9.8 4.2 2 2" stroke="currentColor" stroke-width="1.4"/></svg>
-          <span class="lbl" id="renderer-label">SVG</span>
-        </button>
-        <button class="tool zoom" id="zoom" type="button" title="切换缩放（0）">
+        <span class="sep sep-tools" aria-hidden="true"></span>
+        <button class="tool zoom" id="view" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="view-panel" title="视图：缩放 0 · 全屏 F">
           <svg class="i-actual" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <svg class="i-fit" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5l4-4M6.5 9.5l-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <svg class="i-fill" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8h11M2.5 8 5 5.5M2.5 8 5 10.5M13.5 8 11 5.5M13.5 8 11 10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span class="lbl" id="zoom-label">适应窗口</span>
+          <span class="lbl" id="zoom-label">铺满宽度</span>
+          <svg class="chev" width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6.2 5 3.8l2.5 2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
-        <button class="tool" id="full" type="button" title="全屏（F）">
+      </div>
+
+      <!-- 外观浮层：背景 / 边框 / 连线 / 渲染，点选即生效。放在画布内，全屏时同样可用。 -->
+      <div class="pop" id="look-panel" role="dialog" aria-label="外观" hidden>
+        <div class="pop-head">
+          <span class="pop-title">外观</span>
+          <button class="link" id="look-reset" type="button">恢复默认</button>
+        </div>
+        <div class="pop-row">
+          <div class="pop-label"><span id="lbl-bg">背景</span><span class="pop-cur" id="cur-bg"></span></div>
+          <div class="opts opts-bg" id="opt-bg" role="radiogroup" aria-labelledby="lbl-bg"></div>
+        </div>
+        <div class="pop-row">
+          <div class="pop-label"><span id="lbl-border">边框</span><span class="pop-cur" id="cur-border"></span></div>
+          <div class="opts opts-border" id="opt-border" role="radiogroup" aria-labelledby="lbl-border"></div>
+        </div>
+        <div class="pop-row">
+          <div class="pop-label"><span id="lbl-line">连线</span><span class="pop-cur" id="cur-line"></span></div>
+          <div class="opts opts-line" id="opt-line" role="radiogroup" aria-labelledby="lbl-line"></div>
+        </div>
+        <div class="pop-row pop-row-inline">
+          <div class="pop-label"><span id="lbl-renderer">渲染</span></div>
+          <div class="seg seg-wide" id="opt-renderer" role="radiogroup" aria-labelledby="lbl-renderer">
+            <button type="button" role="radio" data-value="svg" aria-checked="true">SVG</button>
+            <button type="button" role="radio" data-value="sketch" aria-checked="false">手绘</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 视图浮层：缩放三档 + 全屏 -->
+      <div class="pop pop-view" id="view-panel" role="dialog" aria-label="视图" hidden>
+        <div class="seg seg-wide seg-zoom" id="opt-zoom" role="radiogroup" aria-label="缩放">
+          <button type="button" role="radio" data-value="fill" aria-checked="true">铺满宽度</button>
+          <button type="button" role="radio" data-value="fit" aria-checked="false">适应窗口</button>
+          <button type="button" role="radio" data-value="actual" aria-checked="false">实际尺寸</button>
+        </div>
+        <button class="menu-item" id="full" type="button">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 6V3.5a1 1 0 0 1 1-1H6M10 2.5h2.5a1 1 0 0 1 1 1V6M13.5 10v2.5a1 1 0 0 1-1 1H10M6 13.5H3.5a1 1 0 0 1-1-1V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-          <span class="lbl" id="full-label">全屏</span>
+          <span id="full-label">全屏</span><kbd>F</kbd>
         </button>
       </div>
     </section>
@@ -366,15 +508,17 @@
           <h2 id="cap-title"></h2>
           <p id="cap-text"></p>
         </div>
-        <dl class="spec">
-          <dt>画布尺寸</dt><dd class="mono" id="m-size"></dd>
-          <dt id="m-anims-label">连线动画</dt><dd id="m-anims"></dd>
-          <dt>渲染引擎</dt><dd class="mono" id="m-engine"></dd>
-          <dt>渲染模式</dt><dd class="mono" id="m-renderer">SVG</dd>
-          <dt>布局算法</dt><dd class="mono" id="m-layout"></dd>
-          <dt class="multi">画板</dt><dd class="multi" id="m-boards"></dd>
+        <!-- 对读图的人只有"生成时间"有意义；其余技术参数默认收起，需要时展开。 -->
+        <dl class="spec" id="spec">
           <dt>生成于</dt><dd class="mono" id="m-time"></dd>
+          <dt class="more">画布尺寸</dt><dd class="more mono" id="m-size"></dd>
+          <dt class="more" id="m-anims-label">连线动画</dt><dd class="more" id="m-anims"></dd>
+          <dt class="more">渲染引擎</dt><dd class="more mono" id="m-engine"></dd>
+          <dt class="more">渲染模式</dt><dd class="more mono" id="m-renderer">SVG</dd>
+          <dt class="more">布局算法</dt><dd class="more mono" id="m-layout"></dd>
+          <dt class="more multi">画板</dt><dd class="more multi" id="m-boards"></dd>
         </dl>
+        <button class="link spec-toggle" id="spec-toggle" type="button" aria-expanded="false" aria-controls="spec">显示技术参数</button>
       </section>
 
       <section class="downloads" aria-labelledby="dl-title">
@@ -395,10 +539,32 @@
         <p class="hint" id="hint" role="status"></p>
       </section>
     </div>
+
+    <section class="source" id="source-panel" hidden>
+      <details id="source-details">
+        <summary>D2 源码（只读）</summary>
+        <p class="source-bar">
+          <button class="link" type="button" id="copy-source">复制源码</button>
+          <button class="link" type="button" id="download-source">下载 .d2（含改动）</button>
+          <span class="hint" id="source-hint" role="status"></span>
+        </p>
+        <pre class="mono" id="source-text"></pre>
+      </details>
+    </section>
   </main>
 
   <footer id="foot"></footer>
 </div>
+
+<style>
+  .source { margin-top: 16px; width: 100%; }
+  .source summary { cursor: pointer; font-weight: 600; }
+  .source-bar { display: flex; align-items: center; gap: 12px; margin: 8px 0; flex-wrap: wrap; }
+  /* 源码框与画布同宽：与 .stage 共享同一个容器宽度，宽度取 100%。 */
+  #source-text { width: 100%; box-sizing: border-box; max-height: 320px; overflow: auto; padding: 12px; border-radius: 8px; background: rgba(127, 127, 127, .12); white-space: pre; font-size: 12px; line-height: 1.5; }
+  .stage.editing svg text { cursor: text; }
+  .stage.editing svg text:hover { text-decoration: underline dotted; }
+</style>
 
 <script id="payload" type="application/json">__PAYLOAD__</script>
 <script>
@@ -422,13 +588,14 @@
   $('m-engine').textContent = `D2 ${data.d2Version}`;
   $('m-layout').textContent = data.layout;
   $('m-time').textContent = data.generatedAt;
-  $('foot').textContent = `由 D2 ${data.d2Version} 渲染，布局引擎 ${data.layout}。离线单文件，不含源码。`;
+  $('foot').textContent = `由 D2 ${data.d2Version} 渲染，布局引擎 ${data.layout}。离线单文件，附只读源码。`;
 
   // 本 skill 每次只出一张图：单画板时隐藏画板切换控件，只保留播放/暂停（控制连线流动等动画）。
   const single = boards.length === 1;
   if (single) {
     for (const id of ['prev', 'next', 'counter', 'tabs']) $(id).style.display = 'none';
-    for (const el of document.querySelectorAll('.progress, .multi')) el.style.display = 'none';
+    // 单画板时"打包下载"只会打出一个文件，与上面的单项导出重复，一并隐藏。
+    for (const el of document.querySelectorAll('.progress, .multi, .bundle')) el.style.display = 'none';
   }
 
   // 页面同时内嵌静态与动态两份图：初始模式由构建时的 --animated 决定，默认静态；
@@ -452,7 +619,12 @@
 
   let mode = initialMode;
   let renderer = 'svg';
-  let presetIndex = 0;
+  // 系统深色时默认用"夜间"画布（图内文字与连线提亮、卡片压暗），避免黑色页面里嵌一块浅色大白板；
+  // 跟随系统深浅色实时切换，用户手动选过背景后就不再自动跟随。
+  const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+  const NIGHT_INDEX = PRESETS.findIndex((preset) => preset.night);
+  let presetIndex = darkQuery.matches && NIGHT_INDEX >= 0 ? NIGHT_INDEX : 0;
+  let presetChosen = false;
   const RENDERER_LABEL = { svg: 'SVG', sketch: 'Sketch' };
   // SVG 与 Sketch 各自内嵌静态/动态两份图；切换渲染模式时整张换图并沿用当前 静态/动态 与背景/边框状态。
   const variant = () => (renderer === 'sketch' ? data.sketch : {
@@ -531,13 +703,27 @@
     else rgb = [c, 0, x];
     return `rgb(${rgb.map((v) => Math.round((v + m) * 255)).join(',')})`;
   };
+  // 夜间配色：无彩色（白、灰）向画布的藏青色相靠拢，避免灰块与深蓝画布打架；
+  // 卡片填充比容器亮一档，保留"画布 < 容器 < 嵌套容器 < 卡片"的层次。
+  const NIGHT_HUE = 220;
+  const nightTint = (h, s, cap) => (s < 0.12 ? [NIGHT_HUE, 0.28] : [h, Math.min(s, cap)]);
   const nightColor = (value, role) => {
     const rgb = parseColor(value);
     if (!rgb) return value;
     const [h, s, l] = toHsl(rgb);
     if (role === 'ink') return fromHsl(h, Math.min(s, 0.45), 0.84);
     if (role === 'line') return fromHsl(h, Math.min(s, 0.55), 0.7);
-    return fromHsl(h, Math.min(s, 0.5), 0.15 + l * 0.13);
+    const [th, ts] = nightTint(h, s, 0.5);
+    return fromHsl(th, ts, 0.17 + l * 0.15);
+  };
+  // 主题表面色（容器底色）按嵌套层级逐级提亮：B4 外层容器、B5 嵌套、B6 更深一层。
+  const SURFACE_DEPTH = { B4: 0, B5: 1, B6: 2 };
+  const nightSurface = (value, depth) => {
+    const rgb = parseColor(value);
+    if (!rgb) return value;
+    const [h, s] = toHsl(rgb);
+    const [th, ts] = nightTint(h, s, 0.45);
+    return fromHsl(th, ts, 0.15 + depth * 0.05);
   };
 
   function paintNight(root, record) {
@@ -553,6 +739,27 @@
         el.setAttribute(attr, nightColor(value, role));
       }
     }
+  }
+
+  // 夜间还要覆盖 D2 主题色 class（容器与节点的白底 fill-B4/B5、默认文字 fill-N1/N2、线条 stroke-B1…）：
+  // 这些颜色写在 D2 的 <style> 里而不是属性上，paintNight 改不到，容器会在夜间画布上留成大白块。
+  // 浅色填充压暗、深色填充（文字）提亮、描边按线条色处理；规则注入画布样式，切走夜间即自动失效，导出同样生效。
+  function nightClassRules(root) {
+    const seen = new Set();
+    let css = '';
+    for (const style of root.querySelectorAll('style:not([data-canvas-style])')) {
+      for (const m of style.textContent.matchAll(/\.(fill|stroke)-([A-Z]+\d*)\{(?:fill|stroke):(#[0-9A-Fa-f]{3,8})/g)) {
+        const name = `${m[1]}-${m[2]}`;
+        if (seen.has(name) || name === 'fill-N7') continue; // N7 是画布 / 标签底色，已按预设处理
+        seen.add(name);
+        const rgb = parseColor(m[3]);
+        if (!rgb) continue;
+        const role = m[1] === 'stroke' ? 'line' : toHsl(rgb)[2] > 0.65 ? 'fill' : 'ink';
+        const color = role === 'fill' ? nightSurface(m[3], SURFACE_DEPTH[m[2]] ?? 1) : nightColor(m[3], role);
+        css += `.${name}{${m[1]}:${color} !important}`;
+      }
+    }
+    return css;
   }
 
   function restoreNight(root) {
@@ -622,7 +829,8 @@
     if (rect) {
       const id = backgroundDefs(root, preset);
       rect.setAttribute('fill', id ? `url(#${id})` : preset.fill);
-      rect.setAttribute('stroke', preset.stroke);
+      // 页面里画布已有舞台圆角与裁切角标两层框，底色矩形不再描边（否则三层框）；导出副本保留描边作为图片外框。
+      rect.setAttribute('stroke', record ? 'none' : preset.stroke);
     }
     let style = root.querySelector('style[data-canvas-style]');
     if (!style) {
@@ -630,7 +838,7 @@
       style.setAttribute('data-canvas-style', '1');
       root.append(style);
     }
-    style.textContent = `.fill-N7{fill:${preset.transparent ? 'none' : preset.fill} !important}`;
+    style.textContent = `.fill-N7{fill:${preset.transparent ? 'none' : preset.fill} !important}${preset.night ? nightClassRules(root) : ''}`;
     if (preset.night) paintNight(root, record);
     else if (record) restoreNight(root);
   }
@@ -647,8 +855,7 @@
     stage.style.backgroundSize = preset.pattern === 'dots' ? '24px 24px' : preset.pattern === 'grid' ? '32px 32px' : 'auto';
     applyBackground(svg, preset, true);
     if (BORDERS[borderIndex].node) applyBorder();
-    $('bg-label').textContent = preset.name;
-    $('bg-swatch').style.backgroundColor = preset.transparent ? 'transparent' : preset.fill;
+    syncLook();
   }
 
   // 导出的 SVG / PNG 同样跟随当前背景预设（解析副本后重画，支持 pattern / 渐变 / 夜间换色）。
@@ -669,20 +876,10 @@
     { id: 'card', name: '卡片' },
     // 白卡：把每个节点统一成白底、无描边、圆角 6、带阴影、靛蓝文字的卡片（等同模板 core/entry 的观感）。
     { id: 'white', name: '白卡', node: { width: 0, radius: 6, fill: '#FFFFFF', fontColor: '#6772E5', shadow: true }, container: { width: 0 } },
-    // 玻璃：半透明白底 + 白色细边 + 柔光，适合浅色画布与演示截图。
-    { id: 'glass', name: '玻璃', node: { width: 1, radius: 12, fill: 'rgba(255,255,255,0.62)', strokeColor: '#FFFFFF', shadow: true }, container: { width: 1, opacity: 0.35 } },
-    // 渐变：品牌靛蓝渐变 + 白字；容器保持原样。
-    { id: 'gradient', name: '渐变', node: { width: 0, radius: 10, gradient: true, fontColor: '#FFFFFF' }, container: { width: 0 } },
-    // 霓虹：深色卡 + 青色描边 + 发光；导出时发光自动降级为更粗的描边。
-    { id: 'neon', name: '霓虹', node: { width: 1.2, radius: 10, fill: '#0F172A', fontColor: '#67E8F9', glow: true, exportWidth: 1.6 }, container: { width: 0 } },
     // 极简：保留语义色，去描边、去阴影、统一圆角，适合打印与文档。
     { id: 'flat', name: '极简', node: { width: 0, radius: 8 }, container: { width: 0 } },
     // 线稿：白底、黑字、1px 黑边，去色，适合打印 / 论文 / 文档嵌入。
     { id: 'mono', name: '线稿', node: { width: 1, radius: 6, fill: '#FFFFFF', strokeColor: '#111827', fontColor: '#111827' }, container: { width: 1, strokeColor: '#111827', opacity: 0.55 } },
-    // 便签：淡黄便签纸 + 柔阴影，适合梳理与头脑风暴。
-    { id: 'sticky', name: '便签', node: { width: 0, radius: 4, fill: '#FFF7C2', fontColor: '#5B4636', shadow: true }, container: { width: 0 } },
-    // 叠层：在卡片背后垫一层错位副本，表达"多份 / 集合 / 备份"。
-    { id: 'stacked', name: '叠层', node: { width: 1.2, radius: 8, stacked: true }, container: { width: 1, opacity: 0.5 } },
     { id: 'line', name: '线框', node: { width: 1.5 }, container: { width: 1, opacity: 0.55 } },
     { id: 'blueprint', name: '工程', node: { width: 1, radius: 0 }, container: { width: 1, radius: 0, opacity: 0.6 } },
     { id: 'draft', name: '草稿', node: { width: 1.5, dash: '5 4', radius: 6 }, container: { width: 1, dash: '3 4', opacity: 0.5 } },
@@ -725,59 +922,12 @@
     return 'd2-card-shadow';
   }
 
-  // 霓虹的发光：模糊一层叠回原图。导出时会被降级为描边，避免 Figma / Illustrator 忽略或栅格化。
-  function ensureGlowFilter(root) {
-    if (root.querySelector('filter[id="d2-card-glow"]')) return 'd2-card-glow';
-    const doc = root.ownerDocument || root;
-    const filter = doc.createElementNS(SVG_NS, 'filter');
-    filter.setAttribute('id', 'd2-card-glow');
-    filter.setAttribute('x', '-30%');
-    filter.setAttribute('y', '-30%');
-    filter.setAttribute('width', '160%');
-    filter.setAttribute('height', '160%');
-    const blur = doc.createElementNS(SVG_NS, 'feGaussianBlur');
-    blur.setAttribute('stdDeviation', '2.6');
-    blur.setAttribute('result', 'glow');
-    const merge = doc.createElementNS(SVG_NS, 'feMerge');
-    for (const input of ['glow', 'SourceGraphic']) {
-      const node = doc.createElementNS(SVG_NS, 'feMergeNode');
-      node.setAttribute('in', input);
-      merge.appendChild(node);
-    }
-    filter.appendChild(blur);
-    filter.appendChild(merge);
-    ensureDefs(root).appendChild(filter);
-    return 'd2-card-glow';
-  }
-
-  // 渐变卡：注入一条品牌色线性渐变，节点填充引用它。
-  function ensureBrandGradient(root) {
-    if (root.querySelector('linearGradient[id="d2-card-gradient"]')) return 'd2-card-gradient';
-    const doc = root.ownerDocument || root;
-    const gradient = doc.createElementNS(SVG_NS, 'linearGradient');
-    gradient.setAttribute('id', 'd2-card-gradient');
-    gradient.setAttribute('x1', '0%');
-    gradient.setAttribute('y1', '0%');
-    gradient.setAttribute('x2', '100%');
-    gradient.setAttribute('y2', '100%');
-    for (const [offset, color] of [['0%', '#6772E5'], ['100%', '#9AA5FF']]) {
-      const stop = doc.createElementNS(SVG_NS, 'stop');
-      stop.setAttribute('offset', offset);
-      stop.setAttribute('stop-color', color);
-      gradient.appendChild(stop);
-    }
-    ensureDefs(root).appendChild(gradient);
-    return 'd2-card-gradient';
-  }
-
   function paintBorders(root, preset, record) {
-    const exporting = !record;
     for (const shape of root.querySelectorAll('g.shape')) {
       const group = shape.parentNode;
       const isContainer = [...(group.classList || [])].some((name) => containerSet.has(name));
       const spec = isContainer ? preset.container : preset.node;
-      const filterId = spec.glow && !exporting ? ensureGlowFilter(root)
-        : spec.shadow ? ensureShadowFilter(root) : null;
+      const filterId = spec.shadow ? ensureShadowFilter(root) : null;
       if (filterId) {
         if (!shape.hasAttribute('filter')) {
           if (record) shape.setAttribute('data-b-filter', '');
@@ -793,24 +943,6 @@
         label.setAttribute('fill', spec.fontColor);
       }
       const ink = spec.strokeColor || spec.fontColor || (label && label.getAttribute('fill')) || BORDER_INK;
-      const gradientId = spec.gradient ? ensureBrandGradient(root) : null;
-      const width = exporting && spec.exportWidth ? spec.exportWidth : spec.width;
-      if (spec.stacked) {
-        const base = [...shape.children].find((el) => ['rect', 'path', 'ellipse', 'polygon', 'circle'].includes(el.localName)
-          && !el.classList.contains('class_header'));
-        if (base && !shape.querySelector('[data-b-extra]')) {
-          const ghost = base.cloneNode(true);
-          ghost.setAttribute('data-b-extra', '1');
-          ghost.removeAttribute('filter');
-          ghost.style.setProperty('fill', '#E6EBF1');
-          ghost.style.setProperty('stroke', ink);
-          ghost.style.setProperty('stroke-width', '1');
-          ghost.style.setProperty('stroke-opacity', '1');
-          ghost.style.removeProperty('stroke-dasharray');
-          ghost.setAttribute('transform', 'translate(7 7)');
-          shape.insertBefore(ghost, base);
-        }
-      }
       for (const el of shape.children) {
         if (!['rect', 'path', 'ellipse', 'polygon', 'circle'].includes(el.localName)) continue;
         if (el.classList.contains('class_header')) continue; // ER 表头是填充块，不画边
@@ -819,10 +951,9 @@
           el.setAttribute('data-b-rx', el.getAttribute('rx') ?? '');
           el.setAttribute('data-b-ry', el.getAttribute('ry') ?? '');
         }
-        if (gradientId) el.style.setProperty('fill', `url(#${gradientId})`);
-        else if (spec.fill) el.style.setProperty('fill', spec.fill);
+        if (spec.fill) el.style.setProperty('fill', spec.fill);
         el.style.setProperty('stroke', ink);
-        el.style.setProperty('stroke-width', String(width));
+        el.style.setProperty('stroke-width', String(spec.width));
         el.style.setProperty('stroke-opacity', String(spec.opacity ?? 1));
         if (spec.dash) el.style.setProperty('stroke-dasharray', spec.dash);
         else el.style.removeProperty('stroke-dasharray');
@@ -835,7 +966,6 @@
   }
 
   function restoreBorders(root) {
-    for (const el of root.querySelectorAll('[data-b-extra]')) el.remove();
     for (const el of root.querySelectorAll('[data-b-style]')) {
       const original = el.getAttribute('data-b-style');
       if (original) el.setAttribute('style', original);
@@ -866,8 +996,7 @@
     const preset = BORDERS[borderIndex];
     restoreBorders(svg);
     if (preset.node) paintBorders(svg, preset, true);
-    $('border').dataset.border = preset.id;
-    $('border-label').textContent = preset.name;
+    syncLook();
   }
 
   // 连线划线风格预设：原样保留模板语义（主线实线、异步/事件虚线），其余档位统一改写连线虚线。
@@ -921,10 +1050,7 @@
     const preset = LINES[lineIndex];
     restoreLines(svg);
     if (preset.id !== 'native') paintLines(svg, preset, true);
-    $('line').dataset.line = preset.id;
-    $('line-label').textContent = preset.name;
-    if (preset.glyph) $('line-glyph').setAttribute('stroke-dasharray', preset.glyph);
-    else $('line-glyph').removeAttribute('stroke-dasharray');
+    syncLook();
   }
 
   // 导出的 SVG / PNG / 动画 SVG 跟随当前划线风格：解析一份副本重画后再序列化。
@@ -951,6 +1077,130 @@
     return declaration ? `${declaration}\n${out}` : out;
   }
 
+  // ---------- 外观浮层与分段控件 ----------
+  // 所有单选组统一用 role="radio" + aria-checked，选中项 tabindex=0，其余 -1（方向键在组内移动）。
+  function markRadios(group, isChecked) {
+    for (const btn of group.querySelectorAll('[role="radio"]')) {
+      const checked = isChecked(btn.dataset.value);
+      btn.setAttribute('aria-checked', String(checked));
+      btn.tabIndex = checked ? 0 : -1;
+    }
+  }
+  const syncSeg = (id, value) => markRadios($(id), (v) => v === value);
+
+  function addOption(groupId, index, label, inner) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'opt';
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+    btn.dataset.value = String(index);
+    btn.append(inner);
+    $(groupId).append(btn);
+  }
+
+  // 背景色块按预设真实观感绘制：纯色、点阵、网格、渐变、透明（棋盘格）。
+  function chipStyle(preset) {
+    if (preset.transparent) return '';
+    if (preset.pattern === 'dots') return `background:${preset.fill} radial-gradient(${preset.stroke} 1.1px, transparent 1.2px) 0 0 / 6px 6px`;
+    if (preset.pattern === 'grid') {
+      return `background-color:${preset.fill};background-image:linear-gradient(${preset.stroke} 1px, transparent 1px),linear-gradient(90deg, ${preset.stroke} 1px, transparent 1px);background-size:6px 6px`;
+    }
+    if (preset.gradient) return `background:linear-gradient(135deg, ${preset.gradient[0]}, ${preset.gradient[1]})`;
+    return `background:${preset.fill}`;
+  }
+
+  // 连线样本：原样 = 实线 + 虚线混排（模板语义），主链强调 = 粗线 + 淡细线，圆头 = 粗圆端。
+  function lineSample(preset) {
+    const seg = (y, extra) => `<path d="M2 ${y}h26" stroke="currentColor" fill="none" ${extra}/>`;
+    const body = {
+      native: seg(4, 'stroke-width="1.6"') + seg(10, 'stroke-width="1.4" stroke-dasharray="3 2.5" opacity=".6"'),
+      solid: seg(7, 'stroke-width="1.6"'),
+      dashed: seg(7, 'stroke-width="1.6" stroke-dasharray="5 3"'),
+      dotted: seg(7, 'stroke-width="2" stroke-dasharray="0 3.6" stroke-linecap="round"'),
+      emphasis: seg(4, 'stroke-width="2.8"') + seg(10, 'stroke-width="1" opacity=".45"'),
+      round: '<path d="M5 7h20" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
+    }[preset.id] || seg(7, 'stroke-width="1.6"');
+    return `<svg width="30" height="14" viewBox="0 0 30 14" aria-hidden="true">${body}</svg>`;
+  }
+
+  function buildLook() {
+    PRESETS.forEach((preset, i) => {
+      const chip = document.createElement('span');
+      chip.className = `chip${preset.transparent ? ' transparent' : ''}`;
+      chip.style.cssText = chipStyle(preset);
+      addOption('opt-bg', i, preset.name, chip);
+    });
+    BORDERS.forEach((preset, i) => {
+      const mini = document.createElement('span');
+      mini.className = 'mini';
+      mini.dataset.b = preset.id;
+      addOption('opt-border', i, preset.name, mini);
+    });
+    LINES.forEach((preset, i) => {
+      const holder = document.createElement('span');
+      holder.innerHTML = lineSample(preset);
+      addOption('opt-line', i, preset.name, holder.firstElementChild);
+    });
+  }
+  buildLook();
+
+  // 浮层里的选中态、当前项名称与参数表统一从这里刷新。
+  function syncLook() {
+    markRadios($('opt-bg'), (v) => Number(v) === presetIndex);
+    markRadios($('opt-border'), (v) => Number(v) === borderIndex);
+    markRadios($('opt-line'), (v) => Number(v) === lineIndex);
+    syncSeg('opt-renderer', renderer);
+    $('cur-bg').textContent = PRESETS[presetIndex].name;
+    $('cur-border').textContent = BORDERS[borderIndex].name;
+    $('cur-line').textContent = LINES[lineIndex].name;
+    $('m-renderer').textContent = RENDERER_LABEL[renderer];
+  }
+
+  const autoPlay = () => { if (playerReady && !reducedMotion && !params.has('selftest')) setPlaying(true); };
+  function setBg(index) {
+    presetChosen = true;
+    presetIndex = (index + PRESETS.length) % PRESETS.length;
+    applyPreset();
+  }
+  function setBorder(index) {
+    borderIndex = (index + BORDERS.length) % BORDERS.length;
+    applyBorder();
+  }
+  function setLine(index) {
+    lineIndex = (index + LINES.length) % LINES.length;
+    applyLines();
+  }
+  function setRenderer(next) {
+    if (next === renderer) return;
+    renderer = next;
+    mount(mode);
+    show(current);
+    autoPlay();
+  }
+  function setMode(next) {
+    if (next === mode) return;
+    mount(next);
+    render();
+    autoPlay();
+  }
+
+  // 单选组键盘：方向键 / Home / End 在组内移动并立即选中（WAI-ARIA radio group 模式）。
+  function radioKeys(event) {
+    const radio = event.target.closest && event.target.closest('[role="radio"]');
+    const group = radio && radio.closest('[role="radiogroup"]');
+    if (!group || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return false;
+    const radios = [...group.querySelectorAll('[role="radio"]')];
+    const step = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : -1;
+    const at = radios.indexOf(radio);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? radios.length - 1 : (at + step + radios.length) % radios.length;
+    event.preventDefault();
+    radios[next].click();
+    radios[next].focus();
+    return true;
+  }
+
   // 换图并重绑所有状态：动画、缩放、播放控件都按新模式重置。
   function mount(next) {
     mode = next;
@@ -958,6 +1208,7 @@
     for (const el of [...frame.querySelectorAll('svg')]) el.remove();
     frame.insertAdjacentHTML('afterbegin', mode === 'animated' ? source.animated : source.staticSvg);
     svg = frame.querySelector('svg');
+    applyTextEdits(svg);
     // 给外层 SVG 写入固有尺寸，CSS 才能在"适应窗口"时等比缩小、在"实际尺寸"时按 1:1 显示。
     const dims = box();
     svg.setAttribute('width', String(dims.width));
@@ -978,17 +1229,12 @@
     applyPreset();
     applyBorder();
     applyLines();
-    $('renderer').dataset.renderer = renderer;
-    $('renderer-label').textContent = RENDERER_LABEL[renderer];
-    $('m-renderer').textContent = RENDERER_LABEL[renderer];
 
     stage.dataset.shape = dims.height > dims.width * 1.2 ? 'tall' : '';
     $('r-size').textContent = size(dims.width, dims.height);
     $('m-size').textContent = `${size(dims.width, dims.height)} px`;
     $('m-anims').textContent = animated ? (motionCount ? `${motionCount} 条，循环播放` : '无') : '无（静态）';
-    $('mode').dataset.mode = mode;
-    $('mode-label').textContent = animated ? '动态' : '静态';
-    $('mode').setAttribute('aria-pressed', String(animated));
+    syncSeg('mode-seg', mode);
     for (const id of ['play', 'key-play']) $(id).style.display = animated ? '' : 'none';
     // 分隔线隔开"播放/画板切换"与"视图工具"；静态单画板时前一组全部隐藏，分隔线也不留。
     document.querySelector('.dock .sep').style.display = animated || !single ? '' : 'none';
@@ -1102,14 +1348,15 @@
     const shown = svg ? svg.getBoundingClientRect().width : 0;
     $('r-zoom').textContent = shown ? `${Math.round((shown / canvas.width) * 100)}%` : '';
   }
-  // 缩放三档：铺满宽度（默认）→ 适应窗口 → 实际尺寸，按钮显示的是"切到下一档"的动作。
+  // 缩放三档：铺满宽度（默认）→ 适应窗口 → 实际尺寸。按钮与其它控件一致，显示当前档位，点击切到下一档。
   const ZOOM_MODES = ['fill', 'fit', 'actual'];
   const ZOOM_LABEL = { fill: '铺满宽度', fit: '适应窗口', actual: '实际尺寸' };
   function setZoom(mode) {
     stage.dataset.zoom = mode;
     const next = ZOOM_MODES[(ZOOM_MODES.indexOf(mode) + 1) % ZOOM_MODES.length];
-    $('zoom-label').textContent = ZOOM_LABEL[next];
-    $('zoom').setAttribute('aria-label', `切换到${ZOOM_LABEL[next]}`);
+    $('zoom-label').textContent = ZOOM_LABEL[mode];
+    $('view').setAttribute('aria-label', `视图：${ZOOM_LABEL[mode]}，按 0 切换到${ZOOM_LABEL[next]}`);
+    syncSeg('opt-zoom', mode);
     updateZoom();
   }
   const cycleZoom = () => setZoom(ZOOM_MODES[(ZOOM_MODES.indexOf(stage.dataset.zoom) + 1) % ZOOM_MODES.length]);
@@ -1143,50 +1390,306 @@
   $('play').addEventListener('click', () => setPlaying(!playing));
   $('prev').addEventListener('click', () => show(current - 1));
   $('next').addEventListener('click', () => show(current + 1));
-  $('zoom').addEventListener('click', cycleZoom);
   $('full').addEventListener('click', toggleFull);
-  $('mode').addEventListener('click', () => {
-    mount(mode === 'animated' ? 'static' : 'animated');
-    render();
-    if (playerReady && !reducedMotion && !params.has('selftest')) setPlaying(true);
-  });
-  $('bg').addEventListener('click', () => {
-    presetIndex = (presetIndex + 1) % PRESETS.length;
+  darkQuery.addEventListener('change', (event) => {
+    if (presetChosen || NIGHT_INDEX < 0) return;
+    presetIndex = event.matches ? NIGHT_INDEX : 0;
     applyPreset();
   });
-  $('border').addEventListener('click', () => {
-    borderIndex = (borderIndex + 1) % BORDERS.length;
-    applyBorder();
+
+  // 单选组：点击即生效
+  const onRadio = (id, handler) => $(id).addEventListener('click', (event) => {
+    const btn = event.target.closest('[role="radio"]');
+    if (btn) handler(btn.dataset.value);
   });
-  $('line').addEventListener('click', () => {
-    lineIndex = (lineIndex + 1) % LINES.length;
-    applyLines();
+  onRadio('mode-seg', (value) => setMode(value));
+  onRadio('opt-bg', (value) => setBg(Number(value)));
+  onRadio('opt-border', (value) => setBorder(Number(value)));
+  onRadio('opt-line', (value) => setLine(Number(value)));
+  onRadio('opt-renderer', (value) => setRenderer(value));
+  onRadio('opt-zoom', (value) => setZoom(value));
+  $('look-reset').addEventListener('click', () => {
+    presetChosen = false;
+    presetIndex = darkQuery.matches && NIGHT_INDEX >= 0 ? NIGHT_INDEX : 0;
+    borderIndex = 0;
+    lineIndex = 0;
+    if (renderer !== 'svg') {
+      renderer = 'svg';
+      mount(mode);
+      show(current);
+    } else {
+      applyPreset();
+      applyBorder();
+      applyLines();
+    }
   });
-  $('renderer').addEventListener('click', () => {
-    renderer = renderer === 'sketch' ? 'svg' : 'sketch';
-    mount(mode);
-    show(current);
-    if (playerReady && !reducedMotion && !params.has('selftest')) setPlaying(true);
+
+  // 浮层开合：同一时间只开一个；点外面或按 Esc 关闭，Esc 时焦点回到触发按钮。
+  const POPS = { look: 'look-panel', view: 'view-panel' };
+  let openPop = null;
+  function closePop(returnFocus) {
+    if (!openPop) return;
+    $(POPS[openPop]).hidden = true;
+    $(openPop).setAttribute('aria-expanded', 'false');
+    if (returnFocus) $(openPop).focus();
+    openPop = null;
+  }
+  function togglePop(name) {
+    const wasOpen = openPop === name;
+    closePop(false);
+    if (wasOpen) return;
+    const panel = $(POPS[name]);
+    panel.hidden = false;
+    $(name).setAttribute('aria-expanded', 'true');
+    openPop = name;
+    // 桌面：浮层水平对齐触发按钮并夹在画布内；手机：样式里改为底部面板，不需要定位。
+    if (matchMedia('(min-width: 861px)').matches) {
+      const box = stage.getBoundingClientRect();
+      const trigger = $(name).getBoundingClientRect();
+      const half = panel.offsetWidth / 2;
+      const center = Math.min(Math.max(trigger.left + trigger.width / 2 - box.left, half + 12), box.width - half - 12);
+      panel.style.left = `${center}px`;
+    } else {
+      panel.style.left = '';
+    }
+    (panel.querySelector('[aria-checked="true"]') || panel.querySelector('button')).focus({ preventScroll: true });
+  }
+  $('look').addEventListener('click', () => togglePop('look'));
+  $('view').addEventListener('click', () => togglePop('view'));
+  document.addEventListener('pointerdown', (event) => {
+    if (openPop && !event.target.closest('.pop, #look, #view')) closePop(false);
   });
+
+  // 快捷键速查卡
+  let sheetReturn = null;
+  function openSheet() {
+    closePop(false);
+    sheetReturn = document.activeElement;
+    $('keys-sheet').hidden = false;
+    $('keys-close').focus();
+  }
+  function closeSheet() {
+    $('keys-sheet').hidden = true;
+    if (sheetReturn && sheetReturn.focus) sheetReturn.focus();
+  }
+  $('keys-btn').addEventListener('click', openSheet);
+  $('keys-close').addEventListener('click', closeSheet);
+  $('keys-sheet').addEventListener('click', (event) => { if (event.target === $('keys-sheet')) closeSheet(); });
+
+  // 技术参数默认收起
+  $('spec-toggle').addEventListener('click', () => {
+    const open = $('spec').classList.toggle('open');
+    $('spec-toggle').setAttribute('aria-expanded', String(open));
+    $('spec-toggle').textContent = open ? '收起技术参数' : '显示技术参数';
+  });
+
   tabs.addEventListener('click', (event) => {
     const btn = event.target.closest('.tab');
     if (btn) show(Number(btn.dataset.index));
   });
   document.addEventListener('keydown', (event) => {
-    if (event.target.closest('input, textarea, pre, code') || event.metaKey || event.ctrlKey || event.altKey) return;
-    if (event.key === 'ArrowLeft') show(current - 1);
-    else if (event.key === 'ArrowRight') show(current + 1);
-    else if (event.key === ' ') { event.preventDefault(); setPlaying(!playing); }
-    else if (event.key === 'f' || event.key === 'F') toggleFull();
-    else if (event.key === 'm' || event.key === 'M') $('mode').click();
-    else if (event.key === 'b' || event.key === 'B') $('bg').click();
-    else if (event.key === 'e' || event.key === 'E') $('border').click();
-    else if (event.key === 'l' || event.key === 'L') $('line').click();
-    else if (event.key === 'r' || event.key === 'R') $('renderer').click();
-    else if (event.key === '0') cycleZoom();
+    if (event.key === 'Escape') {
+      if (!$('keys-sheet').hidden) { closeSheet(); return; }
+      if (openPop) { closePop(true); return; }
+    }
+    if (!$('keys-sheet').hidden) {
+      if (event.key === 'Tab') { event.preventDefault(); $('keys-close').focus(); } // 速查卡只有一个按钮，焦点留在卡内
+      return;
+    }
+    if (radioKeys(event)) return;
+    if (event.target.closest('input, textarea, pre, code, .pop') || event.metaKey || event.ctrlKey || event.altKey) return;
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    if (key === '?') { event.preventDefault(); openSheet(); }
+    else if (key === 'ArrowLeft') show(current - 1);
+    else if (key === 'ArrowRight') show(current + 1);
+    else if (key === ' ') { event.preventDefault(); setPlaying(!playing); }
+    else if (key === 'f') toggleFull();
+    else if (key === 'm') setMode(mode === 'animated' ? 'static' : 'animated');
+    else if (key === 'b') setBg(presetIndex + 1);
+    else if (key === 'e') setBorder(borderIndex + 1);
+    else if (key === 'l') setLine(lineIndex + 1);
+    else if (key === 'r') setRenderer(renderer === 'sketch' ? 'svg' : 'sketch');
+    else if (key === 't') $('edit').click();
+    // 按物理键位判断数字 0：法语 AZERTY 等键盘上 0 需要 Shift，event.key 不是 '0'
+    else if (key === '0' || event.code === 'Digit0' || event.code === 'Numpad0') cycleZoom();
   });
 
   const params = new URLSearchParams(location.search || location.hash.replace(/^#/, '?'));
+  // ---------- 改字（临时预览，不落盘）----------
+  // 改动按「原标签文本 → 新文本」记在内存里：切模式 / 渲染器 / 风格后重放，刷新即失效。
+  const textEdits = new Map();
+  let editMode = false;
+  let editor = null;
+
+  function labelText(text) {
+    const tspans = [...text.querySelectorAll('tspan')];
+    return (tspans.length ? tspans.map((t) => t.textContent) : [text.textContent]).join('\n');
+  }
+
+  function setLabelText(text, value) {
+    const lines = String(value).split('\n');
+    const doc = text.ownerDocument;
+    const tspans = [...text.querySelectorAll('tspan')];
+    if (!tspans.length) {
+      text.textContent = lines.join(' ');
+      return;
+    }
+    const x = tspans[0].getAttribute('x');
+    const gap = tspans.length > 1 ? parseFloat(tspans[1].getAttribute('dy') || '18.5') : 18.5;
+    tspans.forEach((tspan, index) => {
+      if (index < lines.length) tspan.textContent = lines[index];
+      else tspan.remove();
+    });
+    for (let index = tspans.length; index < lines.length; index += 1) {
+      const tspan = doc.createElementNS(SVG_NS, 'tspan');
+      tspan.setAttribute('x', x);
+      tspan.setAttribute('dy', index === 0 ? '0' : String(gap));
+      tspan.textContent = lines[index];
+      text.appendChild(tspan);
+    }
+  }
+
+  function applyTextEdits(root) {
+    if (!textEdits.size) return;
+    for (const text of root.querySelectorAll('text')) {
+      const current = labelText(text);
+      if (textEdits.has(current)) setLabelText(text, textEdits.get(current));
+    }
+  }
+
+  // 导出的 SVG / PNG / 动画 SVG / GIF 也要带上改字结果。
+  function editsText(text) {
+    if (!textEdits.size) return text;
+    const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    if (doc.querySelector('parsererror')) return text;
+    applyTextEdits(doc.documentElement);
+    const out = new XMLSerializer().serializeToString(doc.documentElement);
+    const declaration = (text.match(/^\s*<\?xml[^>]*\?>/) || [''])[0];
+    return declaration ? `${declaration}\n${out}` : out;
+  }
+
+  // 把改字写回源码：按源码里的字面形式（换行是 \n）做整串替换。
+  function sourceWithEdits() {
+    let out = data.source || '';
+    for (const [from, to] of textEdits) {
+      const needle = from.replace(/\n/g, '\\n');
+      if (!needle) continue;
+      const replacement = to.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
+      out = out.split(needle).join(replacement);
+    }
+    return out;
+  }
+
+  function updateSourceHint(extra) {
+    const hint = $('source-hint');
+    if (!hint) return;
+    const count = textEdits.size;
+    hint.textContent = extra || (count ? `已改 ${count} 处，刷新后失效；可复制或下载带改动的 .d2` : '');
+  }
+
+  function closeEditor(commit = true) {
+    if (!editor) return;
+    const { area, text, original } = editor;
+    if (commit) {
+      const value = area.value;
+      if (value === original) textEdits.delete(original);
+      else textEdits.set(original, value);
+      setLabelText(text, value);
+      updateSourceHint();
+    }
+    area.remove();
+    editor = null;
+  }
+
+  function openEditor(text) {
+    closeEditor(true);
+    const original = labelText(text);
+    const rect = text.getBoundingClientRect();
+    const area = document.createElement('textarea');
+    area.value = original;
+    area.spellcheck = false;
+    area.style.cssText = `position:fixed;left:${Math.max(8, rect.left - 6)}px;top:${Math.max(8, rect.top - 6)}px;`
+      + `min-width:${Math.max(140, rect.width + 24)}px;min-height:${Math.max(30, rect.height + 12)}px;z-index:60;`
+      + 'padding:4px 6px;font:13px/1.45 inherit;border-radius:6px;border:1.5px solid #6772E5;'
+      + 'background:rgba(255,255,255,.97);color:#1F2937;box-shadow:0 6px 20px rgba(0,0,0,.18);resize:both;';
+    document.body.append(area);
+    area.focus();
+    area.select();
+    editor = { area, text, original };
+    area.addEventListener('input', () => {
+      setLabelText(text, area.value);
+      if (area.value === original) textEdits.delete(original);
+      else textEdits.set(original, area.value);
+      updateSourceHint();
+    });
+    area.addEventListener('keydown', (event) => {
+      event.stopPropagation();
+      if (event.key === 'Escape' || (event.key === 'Enter' && (event.metaKey || event.ctrlKey))) {
+        event.preventDefault();
+        closeEditor(true);
+      }
+    });
+    area.addEventListener('blur', () => closeEditor(true));
+  }
+
+  function setEditMode(on) {
+    editMode = on;
+    $('edit').setAttribute('aria-pressed', String(on));
+    stage.classList.toggle('editing', on);
+    if (!on) closeEditor(true);
+  }
+
+  $('edit').addEventListener('click', () => setEditMode(!editMode));
+  frame.addEventListener('dblclick', (event) => {
+    const text = event.target.closest && event.target.closest('text');
+    if (!text || !svg.contains(text)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    openEditor(text);
+  }, true);
+  frame.addEventListener('click', (event) => {
+    if (!editMode) return;
+    const text = event.target.closest && event.target.closest('text');
+    if (!text || !svg.contains(text)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    openEditor(text);
+  }, true);
+
+  // D2 源码面板：只读展示原文，可复制 / 下载（下载与复制都会带上当前改字）。
+  if (data.source) {
+    $('source-panel').hidden = false;
+    $('source-text').textContent = data.source;
+    $('copy-source').addEventListener('click', async () => {
+      const content = sourceWithEdits();
+      try {
+        await navigator.clipboard.writeText(content);
+        updateSourceHint('已复制（含当前改字）');
+      } catch (error) {
+        const area = document.createElement('textarea');
+        area.value = content;
+        document.body.append(area);
+        area.select();
+        const copied = document.execCommand('copy');
+        area.remove();
+        updateSourceHint(copied ? '已复制（含当前改字）' : `复制失败：${error.message}`);
+      }
+      setTimeout(() => updateSourceHint(), 2000);
+    });
+    $('download-source').addEventListener('click', () => {
+      const blob = new Blob([sourceWithEdits()], { type: 'text/plain;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `${data.fileName || 'diagram'}.d2`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      updateSourceHint('已下载 .d2（含当前改字）');
+      setTimeout(() => updateSourceHint(), 2000);
+    });
+  }
+
   const wanted = Number(params.get('board'));
   mount(initialMode);
   show(Number.isFinite(wanted) && wanted >= 1 && wanted <= boards.length ? wanted - 1 : 0);
@@ -1202,7 +1705,7 @@
     const source = renderer === 'sketch'
       ? (isDark() ? board.sketchDark : board.sketchLight)
       : (isDark() ? board.dark : board.light);
-    return lineText(borderText(paintText(source)));
+    return lineText(borderText(paintText(editsText(source))));
   };
   const hint = $('hint');
 
@@ -1689,7 +2192,7 @@
         borderSeen.push(`${BORDERS[i].id}=${width}${dashed ? 'dash' : ''}`);
         if (Math.abs(width - want.width) > 0.01) borderProblems.push(`${BORDERS[i].id}:width=${width}`);
         if (dashed !== Boolean(want.dash)) borderProblems.push(`${BORDERS[i].id}:dash=${dashed}`);
-        if (Boolean(want.shadow || want.glow) !== (shadowCount() > 0)) borderProblems.push(`${BORDERS[i].id}:shadow=${shadowCount()}`);
+        if (Boolean(want.shadow) !== (shadowCount() > 0)) borderProblems.push(`${BORDERS[i].id}:shadow=${shadowCount()}`);
         if (want.fill) {
           const fill = computed ? computed.fill.replace(/\s/g, '').toLowerCase() : '';
           const hex = /^#([0-9a-f]{6})$/i.exec(want.fill || '');
@@ -1703,7 +2206,6 @@
           const labelEl = probeShape.parentNode.querySelector('text');
           if (labelEl && labelEl.getAttribute('fill') !== want.fontColor) borderProblems.push(`${BORDERS[i].id}:ink`);
         }
-        if (want.gradient && !(computed && /^url\(/.test(computed.fill))) borderProblems.push(`${BORDERS[i].id}:grad`);
       }
       borderIndex = BORDERS.findIndex((b) => b.id === 'draft');
       applyBorder();
@@ -1714,7 +2216,7 @@
       applyBorder();
       if (probeEl && probeEl.getAttribute('style') !== originalStyle) borderProblems.push('restore:style');
       if (shadowCount() !== originalShadows) borderProblems.push('restore:shadow');
-      if (svg.querySelector('[data-b-style], [data-b-filter], [data-b-fill], [data-b-extra]')) borderProblems.push('restore:leftover');
+      if (svg.querySelector('[data-b-style], [data-b-filter], [data-b-fill]')) borderProblems.push('restore:leftover');
       lines.push(`border:${borderProblems.length ? 'fail' : 'ok'}(${(borderProblems.length ? borderProblems : borderSeen).join(',')})`);
 
       // 划线风格：逐个切换，取一条连线看虚线样式；导出跟随当前风格；切回原样后恢复。
@@ -1776,6 +2278,66 @@
       show(0);
       if (hasSketch(svg.outerHTML) || hasSketch(svgOf(boards[0]))) rendererProblems.push('svg:residual');
       lines.push(`renderer:${rendererProblems.length ? 'fail' : 'ok'}(${rendererProblems.length ? rendererProblems.join(',') : 'svg,sketch,export'})`);
+      lines.push(`source:${data.source ? ($('source-text').textContent === data.source ? 'ok' : 'fail') : 'none'}`);
+
+      // 外观 / 视图浮层、分段控件与快捷键速查卡：用真实点击与按键驱动，断言状态、文字与 ARIA 同步。
+      const uiProblems = [];
+      const press = (key, code = '') => (document.activeElement || document.body)
+        .dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true }));
+      $('look').click();
+      if ($('look-panel').hidden || $('look').getAttribute('aria-expanded') !== 'true') uiProblems.push('look:open');
+      const pickBorder = $('opt-border').querySelectorAll('[role="radio"]')[2];
+      pickBorder.click();
+      if (borderIndex !== 2 || pickBorder.getAttribute('aria-checked') !== 'true') uiProblems.push('look:pick');
+      if ($('cur-border').textContent !== BORDERS[2].name) uiProblems.push('look:label');
+      pickBorder.focus();
+      press('ArrowRight');
+      if (borderIndex !== 3) uiProblems.push(`look:arrow=${borderIndex}`);
+      press('Escape');
+      if (!$('look-panel').hidden || document.activeElement !== $('look')) uiProblems.push('look:esc');
+      $('look').click();
+      $('look-reset').click();
+      if (borderIndex !== 0 || lineIndex !== 0 || renderer !== 'svg') uiProblems.push('look:reset');
+      press('Escape');
+      $('view').click();
+      $('opt-zoom').querySelector('[data-value="fit"]').click();
+      if (stage.dataset.zoom !== 'fit' || $('zoom-label').textContent !== '适应窗口') uiProblems.push('view:zoom');
+      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      if (!$('view-panel').hidden) uiProblems.push('view:outside');
+      setZoom('fill');
+      $('mode-seg').querySelector('[data-value="animated"]').click();
+      if (mode !== 'animated') uiProblems.push('mode:animated');
+      $('mode-seg').querySelector('[data-value="static"]').click();
+      if (mode !== 'static' || $('mode-seg').querySelector('[aria-checked="true"]').dataset.value !== 'static') uiProblems.push('mode:static');
+      document.body.focus();
+      press('?');
+      if ($('keys-sheet').hidden) uiProblems.push('keys:open');
+      press('Escape');
+      if (!$('keys-sheet').hidden) uiProblems.push('keys:esc');
+      press('à', 'Digit0'); // AZERTY 键盘上不按 Shift 时 0 键产生的是 à
+      if (stage.dataset.zoom !== 'fit') uiProblems.push(`key:digit0=${stage.dataset.zoom}`);
+      setZoom('fill');
+      $('spec-toggle').click();
+      if (!$('spec').classList.contains('open')) uiProblems.push('spec:open');
+      $('spec-toggle').click();
+      lines.push(`ui:${uiProblems.length ? 'fail' : 'ok'}(${uiProblems.length ? uiProblems.join(',') : 'look,view,mode,keys,spec'})`);
+
+      // 改字：改一个节点标签，确认页面、导出与源码都跟随，然后还原。
+      const editProblems = [];
+      const probeLabel = [...svg.querySelectorAll('g.shape')].map((s) => s.parentNode.querySelector('text')).find(Boolean);
+      if (!probeLabel) editProblems.push('nolabel');
+      else {
+        const originalLabel = labelText(probeLabel);
+        setLabelText(probeLabel, '改字自检');
+        textEdits.set(originalLabel, '改字自检');
+        if (labelText(probeLabel) !== '改字自检') editProblems.push('page');
+        if (!svgOf(boards[0]).includes('改字自检')) editProblems.push('export');
+        if (!sourceWithEdits().includes('改字自检')) editProblems.push('source');
+        textEdits.delete(originalLabel);
+        setLabelText(probeLabel, originalLabel);
+        updateSourceHint();
+      }
+      lines.push(`edit:${editProblems.length ? 'fail' : 'ok'}(${editProblems.length ? editProblems.join(',') : 'page,export,source'})`);
 
       for (const b of boards) {
         const blob = await toPng(svgOf(b), 2);
