@@ -78,7 +78,7 @@
 - **圆柱（store）节点别写小 `height`**：cylinder 顶、底各占固定 `ry = 24` 的椭圆，直筒肚子只有 `height - 48`，且 D2 会把文字块整体下移约 13px；显式高度不足时单行也会压到底部椭圆（单行 ≥92、两行 ≥112、每多一行 +37，推荐 96 / 120 / 157）。不写 `height` 让 D2 自动定高最稳（单行约 113–118、两行约 129–134）；`build.mjs` 会对高度不足的 store / cylinder 节点打 warning。
 - **分层图的层带要等宽**：每层卡片显式给 `width`，并让各层总宽一致（`W = n × width + (n−1) × grid-gap`）。ELK 把层带撑到最宽层的宽度，项少的层若不补宽就会在右侧留一大块空白；总宽对齐后卡片自然铺满、间隙均匀。卡片变宽是正常的，文字居中显示，不必担心留白不均。
 - **grid 格子不能连边**：连线只能连到 grid 容器本身（如 `p1 -> p2`、`user -> platform`）。
-- **时序图**：顶层写 `shape: sequence-diagram`，不要写 `direction` / 容器 / grid。
+- **时序图**：顶层写 `shape: sequence-diagram`，不要写 `direction` / 容器 / grid。参与方表头参考 arka-diagram 风格，统一用 `seq_blue` / `seq_purple` / `seq_orange` / `seq_green` / `seq_teal` / `seq_rose` / `seq_slate` 等 `seq_*` 调色板类：同规格方角卡片，浅色底 + 2px 同色系描边 + 同色系深色文字、`bold: false` 常规字重，无阴影，只靠配色区分参与方；生命线自动沿用描边色；标签保持单行以免高度不齐。消息必须用 `class: seq_req`（默认深蓝实线）与 `class: seq_res`（同色虚线，返回/回调）：新语法默认标签 18px 且无动画，这两个类负责 `font-size: 13` 与 `animated: true`，使字号与参考图一致并在动态模式下沿箭头流动；标签按 `"1. ..."` 编号。`N7` 用 `#FFFFFF` 保证标签白底衬。`build.mjs` 会对未使用 `seq_*` 卡片、多行标签或未挂 `seq_req` / `seq_res` 的时序图消息打 warning。
 - **ER 图**：`shape: sql-table`，约束 `primary-key` / `foreign-key` / `unique`；连线从外键字段指向主键字段。
 
 ### 连线颜色：按方向统一，不按业务名随意换色

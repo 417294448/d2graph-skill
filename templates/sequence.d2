@@ -5,9 +5,12 @@
 # 改写:
 #   - 保留 classes 块，只改 vars 与正文
 #   - 根节点就是时序图：顶层写 shape: sequence-diagram（新写法，旧的 sequence_diagram 已废弃）
-#   - 参与方按从左到右的出场顺序先声明；人用 shape: person，数据库用 class: store
-#   - 消息按发生顺序逐行书写，书写顺序即时间顺序；请求用 ->，返回也用 ->（方向反过来）
-#   - 关键请求用 class: main，返回/回调用 class: async；异常分支消息用 class: warn
+#   - 参与方按从左到右的出场顺序先声明；表头统一用 seq_* 调色板类（seq_blue / seq_purple / seq_orange / seq_green / seq_teal / seq_rose / seq_slate），
+#     同一规格的方角矩形卡片：浅色底 + 2px 同色系描边 + 同色系深色文字，无阴影；只靠配色区分不同参与方，标签保持单行避免高度不齐；
+#     同一参与方的生命线会沿用其描边色（虚线），无需额外设置
+#   - 消息按发生顺序逐行书写，书写顺序即时间顺序；请求用 -> 并加 class: seq_req（深蓝实线），返回/回调用 -> 并加 class: seq_res（同色虚线）；
+#     两个类同时负责连线标签字号（13px，参考图字号）与动态模式流动动画，缺失时新语法会回落成 18px 超大标签且动态无动画
+#   - 消息标签按 "1. ..."、"2. ..." 递增编号，说明动作与关键数据；异常分支可在标签中注明
 #   - 不要写 direction、grid、容器嵌套，时序图里它们无效或会出错
 
 vars: {
@@ -15,8 +18,8 @@ vars: {
     layout-engine: elk
     theme: 0
     dark-theme: 200
-    theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
-    dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    theme-overrides: { N1: "#525F7F"; N2: "#676C7E"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#FFFFFF"; B1: "#0D32B2"; B2: "#0D32B2"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    dark-theme-overrides: { N1: "#525F7F"; N2: "#676C7E"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#FFFFFF"; B1: "#0D32B2"; B2: "#0D32B2"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
     title: 扫码登录时序
     description: 网页生成二维码，手机端扫码确认后网页轮询拿到登录令牌
     data: {
@@ -46,6 +49,19 @@ classes: {
   io: {shape: parallelogram; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
   doc: {shape: page; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
   table: {style: {fill: "#E6EBF1"; stroke: "#FFFFFF"; stroke-width: 1; border-radius: 12; font-color: "#6772E5"; bold: true}}
+  # 时序图表头统一外观（参考 arka-diagram）：浅色底 + 2px 同色系描边 + 同色系深色文字，方角卡片，无阴影；
+  # 新语法默认表头是粗体，这里统一 bold: false 保持参考图的常规字重。只靠配色区分参与方，同一规格不换形状。
+  seq_blue: {shape: rectangle; style: {fill: "#EFF6FF"; stroke: "#2563EB"; stroke-width: 2; font-color: "#1E3A8A"; bold: false}}
+  seq_purple: {shape: rectangle; style: {fill: "#FAF5FF"; stroke: "#9333EA"; stroke-width: 2; font-color: "#581C87"; bold: false}}
+  seq_orange: {shape: rectangle; style: {fill: "#FFF7ED"; stroke: "#EA580C"; stroke-width: 2; font-color: "#7C2D12"; bold: false}}
+  seq_green: {shape: rectangle; style: {fill: "#F0FDF4"; stroke: "#16A34A"; stroke-width: 2; font-color: "#14532D"; bold: false}}
+  seq_teal: {shape: rectangle; style: {fill: "#F0FDFA"; stroke: "#0D9488"; stroke-width: 2; font-color: "#134E4A"; bold: false}}
+  seq_rose: {shape: rectangle; style: {fill: "#FFF1F2"; stroke: "#E11D48"; stroke-width: 2; font-color: "#881337"; bold: false}}
+  seq_slate: {shape: rectangle; style: {fill: "#F8FAFC"; stroke: "#64748B"; stroke-width: 2; font-color: "#334155"; bold: false}}
+  # 静态外观沿用 arka-diagram 的深蓝实线 / 虚线，连线标签字 13px（新语法默认 18px，比表头 16px 还大，必须显式压回参考字号）；
+  # 这两个类同时负责动态模式下的流动动画，不改变颜色与线宽。
+  seq_req: {style: {animated: true; font-size: 13}}
+  seq_res: {style: {animated: true; stroke-dash: 4; font-size: 13}}
   main: {style: {stroke: "#6772E5"; stroke-width: 2; animated: true}}
   data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
   event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
@@ -56,18 +72,18 @@ classes: {
 
 shape: sequence-diagram
 
-web: 网页端 {class: entry}
-server: 登录服务 {class: core}
-cache: Redis {class: store}
-phone: 手机 App {class: actor}
+web: 网页端 {class: seq_blue}
+server: 登录服务 {class: seq_purple}
+cache: Redis {class: seq_green}
+phone: 手机 App {class: seq_orange}
 
-web -> server: 申请二维码 {class: main}
-server -> cache: 保存 qrId，状态=待扫码
-server -> web: 返回二维码 {class: async}
-phone -> server: 扫码并确认登录 {class: main}
-server -> cache: 状态=已确认，写入令牌
-server -> phone: 确认成功 {class: async}
-web -> server: 轮询 qrId 状态 {class: main}
-server -> cache: 读取状态
-server -> web: 返回令牌 {class: async}
-web -> web: 写入 Cookie，跳转首页
+web -> server: "1. 申请二维码" {class: seq_req}
+server -> cache: "2. 保存 qrId，状态=待扫码" {class: seq_req}
+server -> web: "3. 返回二维码" {class: seq_res}
+phone -> server: "4. 扫码并确认登录" {class: seq_req}
+server -> cache: "5. 状态=已确认，写入令牌" {class: seq_req}
+server -> phone: "6. 确认成功" {class: seq_res}
+web -> server: "7. 轮询 qrId 状态" {class: seq_req}
+server -> cache: "8. 读取状态" {class: seq_req}
+server -> web: "9. 返回令牌" {class: seq_res}
+web -> web: "10. 写入 Cookie，跳转首页" {class: seq_req}

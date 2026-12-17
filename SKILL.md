@@ -97,6 +97,8 @@ node <skill>/scripts/build.mjs <临时目录/input.d2> <工作区/.d2-page/slug/
 - `[warning] ... 非内嵌资源` → 删除/替换远程图标。
 - `[warning] ... 人形节点「X」标签约 Npx 宽` → person 形状会被压扁：把标签压到 3 个汉字以内，或在该节点写 `shape: rectangle` 保留 actor 配色改成胶囊卡片。
 - `[warning] 圆柱节点「X」N 行文案但 height 只有 H` → cylinder 顶、底各占固定 `ry = 24` 的椭圆，直筒肚子只有 `height - 48`，文字块又整体下移约 13px，显式高度不足会让文案压到底部椭圆：把 `height` 提到至少 单行 92 / 两行 112 / 三行 149（推荐 96 / 120 / 157，每多一行 +37），或直接删掉 `height` 让 D2 自动定高。
+- `[warning] 时序图参与方「X」...` → 表头未使用统一卡片或多行标签：改为 `seq_blue` / `seq_purple` / `seq_orange` / `seq_green` / `seq_teal` / `seq_rose` / `seq_slate` 等 `seq_*` 调色板类（同规格方角卡片：浅色底 + 2px 同色系描边 + 同色系深字、`bold: false` 常规字重，无阴影）并保持单行标签，避免圆柱/人形等形状造成表头高度与顶部基线不齐。
+- `[warning] 时序图消息「X」未使用 class: seq_req / seq_res` → 新 `sequence-diagram` 语法默认连线标签是 18px（比表头 16px 还大）且动态无动画：每条消息按请求/返回挂 `class: seq_req`（深蓝实线）或 `class: seq_res`（同色虚线），模板里这两个类已设好 `font-size: 13` 与 `animated: true`，与 arka-diagram 参考样式一致。
 - `[warning] 页面超过 4 MB` → 单画板很少触发，通常是节点过多或动画 SVG 过大。
 
 构图经验（实测，详见 `references/templates.md` 第 4、5 节）：
@@ -112,6 +114,7 @@ node <skill>/scripts/build.mjs <临时目录/input.d2> <工作区/.d2-page/slug/
 - **箭头方向逐条核**：A → B 只允许三种理由——A 调用 B、A 把数据交给 B、A 是 B 的上一步。依赖关系不等于箭头方向（RuleLoader 提供规则，箭头是 `RuleLoader → planning`）。有来有回的关系拆成两条独立连线、各写各的方向（`请求` / `JSON · SSE`），不要用 `<->` 把两个方向压缩成一条；共享状态单独成节点不连线；启动期关系写进文字，不画运行时箭头。细则见 `references/templates.md`「连线方向」。
 - **颜色只表达方向**：顺向（推进、向下游调用、写入下游）统一 `main` 靛蓝；逆向（返回、回传、读回）统一 `back` 青绿；旁路（启动供给、能力依赖、平台同步）统一 `async` 灰虚线。同一方向出现两种颜色、或同一颜色横跨顺向与逆向，都算配色错误；用方向配色时不要再混入 `data` 紫色。细则见 `references/templates.md`「连线颜色」。
 - 图片复刻优先保留原图的列序、分组和相对位置；同类卡片统一宽高与内边距，间距采用一致节奏。不要为了上下对齐把内容很少的可见容器拉成通高空框；需要固定列序时可用透明外层承接 grid 拉伸，让内部可见分组按内容收紧。对齐与填充度必须查看完整 PNG，不能只看自检通过。
+- **时序图参与方表头与标注（参考 arka-diagram 风格）**：顶层写 `shape: sequence-diagram`，参与方按出场顺序选 `seq_blue` / `seq_purple` / `seq_orange` / `seq_green` / `seq_teal` / `seq_rose` / `seq_slate` 调色板类——同一规格方角卡片，浅色底 + 2px 同色系描边 + 同色系深色文字、常规字重（`bold: false`），无阴影，只靠颜色区分参与方；生命线自动沿用对应描边色；标签保持单行。新语法默认把连线标签渲染成 18px 且动态无动画，必须用 `class: seq_req`（默认深蓝实线）与 `class: seq_res`（同色虚线，返回/回调），两个类带 `font-size: 13` 与 `animated: true`，标签字号与参考图一致并在动态模式下沿箭头流动；标签按 `"1. ..."` 编号。`N7` 保持 `#FFFFFF` 让标签底衬是白底而非画布色。不要用圆柱、人形、云等不同高度形状做表头。
 
 ### 5. 自检与看图迭代
 

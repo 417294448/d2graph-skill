@@ -581,6 +581,63 @@ try {
     console.log(`[warning] 圆柱节点「${node.label}」${node.lineCount} 行文案但 height 只有 ${node.height}，文字会压到圆柱底部椭圆：把 height 提到至少 ${node.minHeight}（推荐 ${node.recommended}），或删掉 height 让 D2 自动定高`);
   }
   if (shortCylinderNodes.length > 6) console.log(`[warning] 另有 ${shortCylinderNodes.length - 6} 个圆柱节点高度不足，同样需要加大 height`);
+
+  // 时序图参与方表头是生命线列名：统一用 seq_* 调色板类（templates/sequence.d2，参考 arka-diagram 风格：
+  // 浅色底 + 2px 同色系描边 + 同色系深色文字的方角卡片），只用颜色区分参与方、标签保持单行；
+  // 圆柱/人形/云等不同高度形状会让表头顶部基线错位。
+  if (/\bshape:\s*sequence[-_]diagram\b/.test(source)) {
+    const badSeqHeaders = [];
+    for (const line of source.split(/\r?\n/)) {
+      if (!line || /^\s/.test(line) || /^\s*#/.test(line)) continue; // 只看顶层声明
+      if (/->|<->|<-|--/.test(line)) continue; // 跳过消息行
+      if (/^(vars|classes|style|shape|direction|grid|layers|scenarios)\b/.test(line)) continue;
+      const match = line.match(/^([\w.-]+)\s*:\s*(.+?)(?:\s*\{([^}]*)\})?\s*$/);
+      if (!match || /[{}]/.test(match[2])) continue;
+      const label = match[2].trim().replace(/^["']|["']$/g, '');
+      if (!label) continue;
+      const attrs = match[3] || '';
+      const hasSeqCard = /\bclass:\s*\[[^\]]*\bseq(?:_\w+)?\b[^\]]*\]/.test(attrs)
+        || /\bclass:\s*seq(?:_\w+)?\b/.test(attrs)
+        || /\bshape:\s*rectangle\b/.test(attrs);
+      const multiline = /\\n/.test(label);
+      if (!hasSeqCard || multiline) {
+        badSeqHeaders.push({ label: label.replace(/\\n/g, ' '), hasSeqCard, multiline });
+      }
+    }
+    for (const node of badSeqHeaders.slice(0, 6)) {
+      const reason = !node.hasSeqCard
+        ? '表头未使用统一卡片：改为 class: seq_blue / seq_purple 等 seq_* 调色板类（同规格方角卡片：浅色底 + 2px 同色描边 + 同色深字）'
+        : '表头标签用了多行：改为单行标签';
+      console.log(`[warning] 时序图参与方「${node.label}」${reason}`);
+    }
+    if (badSeqHeaders.length > 6) console.log(`[warning] 另有 ${badSeqHeaders.length - 6} 个时序图参与方表头不符合统一卡片规则`);
+
+    // 新时序图语法默认把连线标签放大到 18px（比表头 16px 还大）且不动画；seq_req / seq_res 负责把标签压回参考的 13px 并补流动动画。
+    const rawSeqMessages = [];
+    for (const line of source.split(/\r?\n/)) {
+      if (!line || /^\s/.test(line) || /^\s*#/.test(line)) continue;
+      if (!/->|<->|<-|--/.test(line)) continue;
+      const match = line.match(/^(?:[\w.-]+\s*(?:->|<->|<-|--)\s*[\w.-]+\s*:\s*)(.+)$/);
+      if (!match) continue;
+      const body = match[1];
+      const attrs = (body.match(/\{([^}]*)\}\s*$/) || [])[1] || '';
+      if (!/\bclass:\s*(?:seq_req|seq_res)\b/.test(attrs) && !/\bclass:\s*\[[^\]]*\bseq_(?:req|res)\b[^\]]*\]/.test(attrs)) {
+        const trimmed = body.trim();
+        let label;
+        if (trimmed.startsWith('"')) {
+          const end = trimmed.indexOf('"', 1);
+          label = end > 0 ? trimmed.slice(1, end) : trimmed.replace(/^"|"$/g, '');
+        } else {
+          label = trimmed.replace(/\s*\{[^{}]*\}\s*$/, '').replace(/\s*\{\s*$/, '').trim();
+        }
+        rawSeqMessages.push(label);
+      }
+    }
+    for (const label of rawSeqMessages.slice(0, 6)) {
+      console.log(`[warning] 时序图消息「${label}」未使用 class: seq_req / seq_res：新语法默认 18px 标签且动态模式无流动动画，请挂上这两个类（13px 标签、深蓝实线 / 虚线）`);
+    }
+    if (rawSeqMessages.length > 6) console.log(`[warning] 另有 ${rawSeqMessages.length - 6} 条时序图消息未使用 seq_req / seq_res`);
+  }
   if (zoom < minReadableZoom) {
     console.log(`[warning] 画布 ${canvas[0]}×${canvas[1]} 铺满宽度后文字难以阅读：缩短主链（合并同步步骤、去掉中转节点、把连线标签的说明移进节点），主链仍 ≥ 6 段时改用 direction: down；调整办法见 references/templates.md「可读性调整」`);
   }

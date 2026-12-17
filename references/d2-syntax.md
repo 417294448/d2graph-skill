@@ -184,6 +184,7 @@ users: {
 ```
 
 - 序列图内顺序即绘制顺序；不连线的嵌套对象是注释。整张图就是时序图时，把 `shape: sequence-diagram` 写在顶层（见 `templates/sequence.d2`）。
+- 时序图参与方表头统一外观（参考 arka-diagram）：用 `templates/sequence.d2` 里的 `seq_*` 调色板类（如 `seq_blue`、`seq_purple`），同规格方角卡片：浅色底 + 2px 同色系描边 + 同色系深色文字、`bold: false` 常规字重，无阴影；标签用单行，避免圆柱/人形等不同高度表头导致顶部不齐。新 `sequence-diagram` 语法默认把连线标签渲染为 18px、表头加粗且无流动动画：消息必须按请求/返回挂 `class: seq_req` / `class: seq_res`（模板已设 `font-size: 13` 与 `animated: true`），标签按 `"1. ..."` 编号，`N7` 用 `#FFFFFF` 保证标签白底衬；`build.mjs` 会对此打 warning。
 - `sql-table` 每个字段的值为类型，约束用 `{constraint: primary-key|foreign-key|unique}`（下划线写法已废弃）。
 - 连接可指向具体列（ELK/TALA），如 `orders.user_id -> users.id`。
 
