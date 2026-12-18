@@ -80,8 +80,8 @@
   .file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* 顶栏只留一个快捷键入口，完整列表在速查卡里（英文等长标签也不会把顶栏挤爆）。 */
   .keys-btn {
-    display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px 0 6px;
-    color: var(--ink-2); font-size: 12px; background: transparent; border: 0; border-radius: 8px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0;
+    color: var(--ink-2); background: transparent; border: 0; border-radius: 8px; cursor: pointer;
   }
   .keys-btn:hover { color: var(--ink); background: var(--accent-wash); }
   kbd {
@@ -95,7 +95,7 @@
   .page { max-width: 1480px; margin: 0 auto; padding: 0 var(--gutter) 72px; }
   /* 标题是这张图的名称，不是首屏主角：比区块标题 h2（21px）高一档（×1.333 ≈ 28px），
      不压过画布里的图；中文字面饱满，字距只轻微收紧。 */
-  .hero { padding: clamp(24px, 3vw, 40px) 0 clamp(16px, 2vw, 24px); }
+  .hero { padding: clamp(18px, 2.4vw, 28px) 0 clamp(12px, 1.6vw, 16px); }
   h1 {
     margin: 0; max-width: 32em;
     font-size: clamp(24px, 1.95vw, 28px); line-height: 1.25; font-weight: 600; letter-spacing: -.01em;
@@ -103,7 +103,6 @@
     /* 中文标题只在空格处换行，避免把"报案"这类词拆到两行；没有空格的超长标题再任意断开。 */
     word-break: keep-all; overflow-wrap: anywhere;
   }
-  .desc { margin: 6px 0 0; max-width: 48em; color: var(--ink-2); font-size: 15px; line-height: 1.6; text-wrap: pretty; }
 
   /* ---------- 画布 ---------- */
   .stage {
@@ -307,6 +306,27 @@
   .pop-look[data-mode="single"][data-group="line"] .pop-row[data-group="line"],
   .pop-look[data-mode="single"][data-group="renderer"] .pop-row[data-group="renderer"] { display: block; }
 
+  /* 标识（Logo / 签名）浮层 */
+  .tool[data-on="1"] { color: var(--accent); }
+  .pop-brand { width: min(360px, calc(100% - 24px)); }
+  .pop-brand .pop-row-inline { grid-template-columns: 3em 1fr; gap: 8px; }
+  .pop-brand .seg { width: 100%; }
+  .pop-brand .seg button { flex: 1; padding: 0 6px; }
+  .brand-file { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-pick {
+    flex: none; height: 30px; padding: 0 12px; font-size: 13px; font-weight: 500; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--hair-strong); border-radius: 999px; cursor: pointer;
+  }
+  .brand-pick:hover { background: var(--accent-wash); }
+  .brand-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--ink-2); }
+  .brand-input {
+    width: 100%; height: 30px; padding: 0 12px; font: inherit; font-size: 13px; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--hair-strong); border-radius: 999px;
+  }
+  select.brand-input { padding-right: 8px; cursor: pointer; }
+  .brand-note { margin: 12px 0 0; font-size: 12px; line-height: 1.5; color: var(--ink-3); }
+  .brand-note[data-error="1"] { color: #C2410C; }
+
   /* 快捷键速查卡 */
   .sheet-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, .28); }
   .sheet-backdrop[hidden] { display: none; }
@@ -337,44 +357,37 @@
   .tab .no { font-family: var(--mono); }
   .tab[aria-current="true"] { color: var(--accent); background: var(--accent-wash); border-color: transparent; }
 
-  /* ---------- 下方信息 ---------- */
-  .lower {
-    display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(28px, 5vw, 80px);
-    margin-top: clamp(40px, 5vw, 64px);
-  }
+  /* ---------- 导出 ---------- */
   h2 { margin: 0 0 14px; font-size: 21px; line-height: 1.25; font-weight: 600; letter-spacing: -.01em; }
-  .caption { margin-bottom: 32px; }
-  .caption p { margin: 0; max-width: 40em; color: var(--ink-2); font-size: 15px; line-height: 1.7; text-wrap: pretty; }
-  .spec { display: grid; grid-template-columns: max-content 1fr; margin: 0; border-top: 1px solid var(--hair); }
-  .spec dt, .spec dd { padding: 11px 0; border-bottom: 1px solid var(--hair); font-size: 13px; }
-  .spec dt { padding-right: 32px; color: var(--ink-2); }
-  .spec dd { margin: 0; }
-  .spec:not(.open) .more { display: none; }
-  .spec-toggle { margin-top: 10px; font-size: 13px; }
-
-  .exports { margin: 0; padding: 0; list-style: none; background: var(--surface); border-radius: 14px; box-shadow: inset 0 0 0 1px var(--hair); overflow: hidden; }
-  .exports li + li { border-top: 1px solid var(--hair); }
+  .downloads { margin-top: clamp(24px, 3vw, 36px); max-width: 860px; }
+  .downloads-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; margin-bottom: 10px; }
+  .downloads h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: .02em; }
+  .export-groups { display: flex; flex-direction: column; gap: 10px; }
+  .export-group { display: flex; align-items: center; gap: 12px; }
+  .group-label { flex: none; width: 28px; color: var(--ink-3); font-size: 12px; letter-spacing: .02em; }
+  .exports { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; }
   .exp {
-    display: grid; grid-template-columns: 7.5em minmax(0, 1fr) auto 16px; align-items: center; gap: 16px;
-    width: 100%; padding: 14px 18px; text-align: left;
-    background: transparent; border: 0; cursor: pointer;
-    transition: background-color .2s var(--ease);
+    display: inline-flex; align-items: center; justify-content: space-between; gap: 12px;
+    flex: 0 0 auto; width: 108px; padding: 9px 10px 9px 12px; text-align: left;
+    background: var(--surface); border: 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--hair); cursor: pointer;
+    transition: background-color .2s var(--ease), box-shadow .2s var(--ease), transform .15s var(--ease);
   }
-  .exp:hover { background: var(--accent-wash); }
+  .exp:hover { background: var(--accent-wash); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .exp:active { transform: scale(.97); }
   .exp:disabled { cursor: progress; opacity: .55; }
-  .exp:focus-visible { outline-offset: -2px; }
-  .exp b { font-size: 15px; font-weight: 600; }
-  .exp .fn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); font-size: 12px; }
-  .exp .px { color: var(--ink-3); font-size: 12px; text-align: right; white-space: nowrap; }
-  .exp svg { color: var(--accent); }
-  .bundle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 14px 2px 0; font-size: 13px; color: var(--ink-2); }
+  .exp:focus-visible { outline-offset: 2px; }
+  .exp b { font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .exp svg { flex: none; width: 14px; height: 14px; color: var(--ink-3); transition: color .2s var(--ease); }
+  .exp:hover svg { color: var(--accent); }
+  .bundle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 12px 2px 0 40px; font-size: 12px; color: var(--ink-3); }
   .link { padding: 0; background: none; border: 0; color: var(--accent); cursor: pointer; }
   .link:hover { text-decoration: underline; text-underline-offset: 3px; }
   .link:disabled { opacity: .5; cursor: progress; }
-  .hint { min-height: 22px; margin: 12px 2px 0; color: var(--ink-2); font-size: 13px; }
+  .hint { margin: 0; color: var(--ink-2); font-size: 12px; }
+  .hint:empty { display: none; }
   .hint.ok { color: var(--accent); }
 
-  footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--hair); color: var(--ink-3); font-size: 12px; }
+  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--hair); color: var(--ink-3); font-size: 12px; }
 
   /* 工具栏空间有限：1120px 以下外观四项只留当前状态预览，1024px 以下回退为单个「外观」入口。 */
   @media (max-width: 1120px) {
@@ -405,8 +418,10 @@
     .tool .lbl { display: none; }
     .tool:not(.play) { width: 36px; padding: 0; justify-content: center; }
     .play { min-width: 0; }
-    .exp { grid-template-columns: 6.5em minmax(0, 1fr) 16px; }
-    .exp .px { display: none; }
+    .export-group { align-items: flex-start; gap: 8px; }
+    .group-label { width: 24px; padding-top: 8px; }
+    .exp { flex: 1 1 88px; width: auto; }
+    .bundle { margin-left: 34px; }
   }
 </style>
 </head>
@@ -420,8 +435,8 @@
     </svg>
     <span class="mono" id="file"></span>
   </div>
-  <button class="keys-btn" id="keys-btn" type="button" aria-haspopup="dialog" aria-controls="keys-sheet" title="快捷键（?）">
-    <kbd>?</kbd><span>快捷键</span>
+  <button class="keys-btn" id="keys-btn" type="button" aria-haspopup="dialog" aria-controls="keys-sheet" title="快捷键（?）" aria-label="快捷键">
+    <kbd>?</kbd>
   </button>
 </header>
 
@@ -431,15 +446,15 @@
     <dl class="keys-list">
       <div id="key-play"><dt><kbd>Space</kbd></dt><dd>播放 / 暂停</dd></div>
       <div><dt><kbd>M</kbd></dt><dd>静态 / 动态</dd></div>
-      <div><dt><kbd>B</kbd></dt><dd>切换画布背景</dd></div>
-      <div><dt><kbd>E</kbd></dt><dd>切换边框风格</dd></div>
-      <div><dt><kbd>L</kbd></dt><dd>切换连线风格</dd></div>
+      <div><dt><kbd>B</kbd></dt><dd>背景</dd></div>
+      <div><dt><kbd>E</kbd></dt><dd>边框</dd></div>
+      <div><dt><kbd>L</kbd></dt><dd>连线</dd></div>
       <div><dt><kbd>R</kbd></dt><dd>SVG / 手绘</dd></div>
       <div><dt><kbd>T</kbd></dt><dd>改字</dd></div>
-      <div><dt><kbd>0</kbd></dt><dd>切换缩放</dd></div>
+      <div><dt><kbd>0</kbd></dt><dd>缩放</dd></div>
       <div><dt><kbd>F</kbd></dt><dd>全屏</dd></div>
       <div class="multi"><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>上一张 / 下一张</dd></div>
-      <div><dt><kbd>Esc</kbd></dt><dd>关闭浮层</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>关闭</dd></div>
     </dl>
     <button class="sheet-done" id="keys-close" type="button">完成</button>
   </div>
@@ -448,7 +463,6 @@
 <div class="page">
   <section class="hero">
     <h1 id="title"></h1>
-    <p class="desc" id="desc"></p>
   </section>
 
   <main>
@@ -506,6 +520,10 @@
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 3.5h7M6 3.5v9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.5 5.5v6M11.3 5.5h2.4M11.3 11.5h2.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
           <span class="lbl" id="edit-label">改字</span>
         </button>
+        <button class="tool" id="brand-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="brand-panel" title="标识：在四角加 Logo / 签名，导出的图片会带上">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="9" width="3.2" height="2.6" rx=".6" fill="currentColor"/></svg>
+          <span class="lbl">标识</span>
+        </button>
         <span class="sep sep-tools" aria-hidden="true"></span>
         <button class="tool zoom" id="view" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="view-panel" title="视图：缩放 0 · 全屏 F">
           <svg class="i-actual" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -543,6 +561,49 @@
         </div>
       </div>
 
+      <!-- 标识浮层：上传 Logo、填写签名，各自选择四角之一；导出的 SVG / PNG / 动画 SVG / GIF 都会带上。 -->
+      <div class="pop pop-brand" id="brand-panel" role="dialog" aria-label="标识" hidden>
+        <div class="pop-head">
+          <span class="pop-title">标识</span>
+          <button class="link" id="brand-clear" type="button">清除</button>
+        </div>
+        <div class="pop-row pop-row-inline">
+          <div class="pop-label"><span>Logo</span></div>
+          <div class="brand-file">
+            <button class="brand-pick" id="brand-pick" type="button">上传图片</button>
+            <span class="brand-name" id="brand-name">未上传</span>
+            <input id="brand-file" type="file" accept="image/*" hidden>
+          </div>
+        </div>
+        <div class="pop-row pop-row-inline">
+          <div class="pop-label"><span id="lbl-logo-pos">位置</span></div>
+          <div class="seg" id="brand-logo-pos" role="radiogroup" aria-labelledby="lbl-logo-pos">
+            <button type="button" role="radio" data-value="tl" aria-checked="true">左上</button>
+            <button type="button" role="radio" data-value="tr" aria-checked="false">右上</button>
+            <button type="button" role="radio" data-value="bl" aria-checked="false">左下</button>
+            <button type="button" role="radio" data-value="br" aria-checked="false">右下</button>
+          </div>
+        </div>
+        <div class="pop-row pop-row-inline">
+          <div class="pop-label"><span>签名</span></div>
+          <input class="brand-input" id="brand-sign" type="text" maxlength="40" placeholder="公司或个人名称" autocomplete="off" spellcheck="false" aria-label="签名文字">
+        </div>
+        <div class="pop-row pop-row-inline">
+          <div class="pop-label"><span>字体</span></div>
+          <select class="brand-input" id="brand-sign-font" aria-label="签名字体"></select>
+        </div>
+        <div class="pop-row pop-row-inline">
+          <div class="pop-label"><span id="lbl-sign-pos">位置</span></div>
+          <div class="seg" id="brand-sign-pos" role="radiogroup" aria-labelledby="lbl-sign-pos">
+            <button type="button" role="radio" data-value="tl" aria-checked="false">左上</button>
+            <button type="button" role="radio" data-value="tr" aria-checked="false">右上</button>
+            <button type="button" role="radio" data-value="bl" aria-checked="false">左下</button>
+            <button type="button" role="radio" data-value="br" aria-checked="true">右下</button>
+          </div>
+        </div>
+        <p class="brand-note" id="brand-note">Logo 限 150×40，签名 20px；数据仅保存在本机，签名字体取自系统字体。</p>
+      </div>
+
       <!-- 视图浮层：缩放三档 + 全屏，单行排列 -->
       <div class="pop pop-view" id="view-panel" role="dialog" aria-label="视图" hidden>
         <div class="view-row">
@@ -561,50 +622,49 @@
     </section>
     <ol class="tabs" id="tabs"></ol>
 
-    <div class="lower">
-      <section aria-label="图注与参数">
-        <div class="caption" aria-live="polite">
-          <h2 id="cap-title"></h2>
-          <p id="cap-text"></p>
-        </div>
-        <!-- 对读图的人只有"生成时间"有意义；其余技术参数默认收起，需要时展开。 -->
-        <dl class="spec" id="spec">
-          <dt>生成于</dt><dd class="mono" id="m-time"></dd>
-          <dt class="more">画布尺寸</dt><dd class="more mono" id="m-size"></dd>
-          <dt class="more" id="m-anims-label">连线动画</dt><dd class="more" id="m-anims"></dd>
-          <dt class="more">渲染引擎</dt><dd class="more mono" id="m-engine"></dd>
-          <dt class="more">渲染模式</dt><dd class="more mono" id="m-renderer">SVG</dd>
-          <dt class="more">布局算法</dt><dd class="more mono" id="m-layout"></dd>
-          <dt class="more multi">画板</dt><dd class="more multi" id="m-boards"></dd>
-        </dl>
-        <button class="link spec-toggle" id="spec-toggle" type="button" aria-expanded="false" aria-controls="spec">显示技术参数</button>
-      </section>
-
-      <section class="downloads" aria-labelledby="dl-title">
+    <section class="downloads" aria-labelledby="dl-title">
+      <div class="downloads-head">
         <h2 id="dl-title">导出</h2>
-        <ul class="exports">
-          <li><button class="exp" type="button" data-act="svg"><b>SVG 矢量</b><span class="fn mono" data-fn="svg"></span><span class="px mono" data-px="1"></span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
-          <li><button class="exp" type="button" data-act="png1"><b>PNG @1x</b><span class="fn mono" data-fn="png1"></span><span class="px mono" data-px="1"></span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
-          <li><button class="exp" type="button" data-act="png2"><b>PNG @2x</b><span class="fn mono" data-fn="png2"></span><span class="px mono" data-px="2"></span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
-          <li><button class="exp" type="button" data-act="png3"><b>PNG @3x</b><span class="fn mono" data-fn="png3"></span><span class="px mono" data-px="3"></span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
-          <li class="anim-only"><button class="exp" type="button" data-act="anim"><b>动画 SVG</b><span class="fn mono" data-fn="anim"></span><span class="px">保留连线动画</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
-          <li class="anim-only"><button class="exp" type="button" data-act="gif"><b>GIF 动图</b><span class="fn mono" data-fn="gif"></span><span class="px">循环播放</span><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
-        </ul>
-        <p class="bundle">
-          <span>打包下载</span>
-          <button class="link" type="button" data-act="zip-png">全部 PNG（ZIP）</button>
-          <button class="link" type="button" data-act="zip-svg">全部 SVG（ZIP）</button>
-        </p>
         <p class="hint" id="hint" role="status"></p>
-      </section>
-    </div>
+      </div>
+      <div class="export-groups">
+        <div class="export-group">
+          <span class="group-label">矢量</span>
+          <ul class="exports">
+            <li><button class="exp" type="button" data-act="svg"><b>SVG</b><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+          </ul>
+        </div>
+        <div class="export-group">
+          <span class="group-label">位图</span>
+          <ul class="exports">
+            <li><button class="exp" type="button" data-act="png1"><b>PNG @1x</b><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+            <li><button class="exp" type="button" data-act="png2"><b>PNG @2x</b><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+            <li><button class="exp" type="button" data-act="png3"><b>PNG @3x</b><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+            <li><button class="exp" type="button" data-act="webp"><b>WebP @2x</b><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+            <li><button class="exp" type="button" data-act="jpg"><b>JPG @2x</b><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+          </ul>
+        </div>
+        <div class="export-group anim-only">
+          <span class="group-label">动图</span>
+          <ul class="exports">
+            <li><button class="exp" type="button" data-act="anim"><b>动画 SVG</b><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+            <li><button class="exp" type="button" data-act="gif"><b>GIF 动图</b><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+          </ul>
+        </div>
+      </div>
+      <p class="bundle">
+        <span>打包下载</span>
+        <button class="link" type="button" data-act="zip-png">全部 PNG（ZIP）</button>
+        <button class="link" type="button" data-act="zip-svg">全部 SVG（ZIP）</button>
+      </p>
+    </section>
 
     <section class="source" id="source-panel" hidden>
       <details id="source-details">
-        <summary>D2 源码（只读）</summary>
+        <summary>D2 源码</summary>
         <p class="source-bar">
-          <button class="link" type="button" id="copy-source">复制源码</button>
-          <button class="link" type="button" id="download-source">下载 .d2（含改动）</button>
+          <button class="link" type="button" id="copy-source">复制</button>
+          <button class="link" type="button" id="download-source">下载 .d2</button>
           <span class="hint" id="source-hint" role="status"></span>
         </p>
         <pre class="mono" id="source-text"></pre>
@@ -637,17 +697,10 @@
   const size = (w, h) => `${w} × ${h}`;
 
   $('title').textContent = data.title;
-  $('desc').textContent = data.description;
-  if (!data.description) $('desc').hidden = true;
   document.title = data.title;
   $('file').textContent = `${data.fileName}.html`;
   $('r-size').textContent = size(data.canvas.width, data.canvas.height);
-  $('m-size').textContent = `${size(data.canvas.width, data.canvas.height)} px`;
-  $('m-boards').textContent = `${boards.length} 个`;
-  $('m-engine').textContent = `D2 ${data.d2Version}`;
-  $('m-layout').textContent = data.layout;
-  $('m-time').textContent = data.generatedAt;
-  $('foot').textContent = `由 D2 ${data.d2Version} 渲染，布局引擎 ${data.layout}。离线单文件，附只读源码。`;
+  $('foot').textContent = `${data.generatedAt} · D2 ${data.d2Version} · ${data.layout}`;
 
   // 本 skill 每次只出一张图：单画板时隐藏画板切换控件，只保留播放/暂停（控制连线流动等动画）。
   const single = boards.length === 1;
@@ -694,6 +747,149 @@
     animatedFile: data.animatedFile,
   });
   const box = () => variant().canvases[mode];
+
+  // ---------- 标识：Logo / 签名 ----------
+  // 画在最外层 SVG（坐标 0..W × 0..H）的最后一层，页面与所有导出共用 paintBrand；
+  // Logo 在固定的 BRAND.boxW × BRAND.boxH 内等比缩放，签名字号固定，位置只能选四角之一。
+  const BRAND = { boxW: 150, boxH: 40, inset: 12, gap: 10, font: 20, rasterW: 600, rasterH: 160 };
+  const BRAND_CORNERS = ['tl', 'tr', 'bl', 'br'];
+  const BRAND_KEY = 'd2-arch-brand';
+  // 不内嵌字体文件（中文字体太大），每个风格一条同时覆盖 Windows 与 macOS 的系统字体栈：
+  // Windows 自带的放在 Office 附带的前面，macOS 的楷 / 行楷 / 隶变 / 手札需在「字体册」下载后才可用。
+  // 手写类字体没有粗体，字重用 400；本机是否装了栈里的字体由 detectSignFonts 实测后标在下拉框里。
+  const SIGN_FONTS = {
+    sans: { group: 'zh', label: '黑体', weight: '600', family: "'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',system-ui,sans-serif" },
+    serif: { group: 'zh', label: '宋体', weight: '600', family: "'Songti SC','STSong','SimSun','Noto Serif SC',Georgia,serif" },
+    kai: { group: 'zh', label: '楷体', weight: '400', family: "'Kaiti SC','STKaiti','KaiTi','DFKai-SB',serif" },
+    xing: { group: 'zh', label: '行楷', weight: '400', family: "'Xingkai SC','STXingkai',cursive" },
+    li: { group: 'zh', label: '隶书', weight: '400', family: "'Libian SC','STLiti','LiSu',serif" },
+    shou: { group: 'zh', label: '手写', weight: '400', family: "'Hannotate SC','HanziPen SC','FZShuTi',cursive" },
+    formal: { group: 'en', label: '优雅花体', weight: '400', family: "'Snell Roundhand','Savoye LET','Edwardian Script ITC','Kunstler Script','Palace Script MT',cursive" },
+    chancery: { group: 'en', label: '书法斜体', weight: '400', family: "'Apple Chancery','Gabriola','Monotype Corsiva',cursive" },
+    hand: { group: 'en', label: '手写签名', weight: '400', family: "'Segoe Script','Bradley Hand','Bradley Hand ITC','Lucida Handwriting',cursive" },
+    brush: { group: 'en', label: '笔刷', weight: '400', family: "'Brush Script MT','Freestyle Script','Mistral',cursive" },
+    marker: { group: 'en', label: '随手写', weight: '400', family: "'Ink Free','Segoe Print','Noteworthy','Marker Felt',cursive" },
+  };
+  // 早期版本的预设 key，读取旧设置时换成现在的等价风格。
+  const SIGN_FONT_ALIASES = { script: 'hand' };
+  const SIGN_FONT_GROUPS = { zh: '中文', en: '英文' };
+  const brand = { logo: null, logoName: '', logoPos: 'tl', sign: '', signPos: 'br', signFont: 'sans' };
+  const selftestRun = /(^|[?&#])selftest=1/.test(location.search + location.hash);
+  const brandActive = () => Boolean(brand.logo || brand.sign.trim());
+
+  function loadBrand() {
+    if (selftestRun) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(BRAND_KEY) || 'null');
+      if (!saved) return;
+      const logo = saved.logo;
+      if (logo && typeof logo.href === 'string' && logo.href.startsWith('data:image/') && logo.w > 0 && logo.h > 0) {
+        brand.logo = { href: logo.href, w: Number(logo.w), h: Number(logo.h) };
+        brand.logoName = String(saved.logoName || '').slice(0, 80);
+      }
+      if (BRAND_CORNERS.includes(saved.logoPos)) brand.logoPos = saved.logoPos;
+      if (BRAND_CORNERS.includes(saved.signPos)) brand.signPos = saved.signPos;
+      const signFont = SIGN_FONT_ALIASES[saved.signFont] || saved.signFont;
+      if (Object.hasOwn(SIGN_FONTS, signFont)) brand.signFont = signFont;
+      if (typeof saved.sign === 'string') brand.sign = saved.sign.slice(0, 40);
+    } catch (error) { /* 无法读取本地存储时按未设置处理 */ }
+  }
+  function saveBrand() {
+    if (selftestRun) return;
+    try {
+      if (brandActive()) localStorage.setItem(BRAND_KEY, JSON.stringify(brand));
+      else localStorage.removeItem(BRAND_KEY);
+    } catch (error) { /* 存储已满或被禁用时只在本次页面内生效 */ }
+  }
+  loadBrand();
+
+  function paintBrand(root) {
+    for (const old of root.querySelectorAll('[data-brand]')) old.remove();
+    const sign = brand.sign.trim();
+    if (!brand.logo && !sign) return;
+    const vb = (root.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    if (vb.length !== 4 || vb.some(Number.isNaN)) return;
+    const [vx, vy, vw, vh] = vb;
+    const { boxW, boxH, inset, gap, font } = BRAND;
+    const doc = root.ownerDocument;
+    const group = doc.createElementNS(SVG_NS, 'g');
+    group.setAttribute('data-brand', '1');
+    group.setAttribute('pointer-events', 'none');
+    const centerY = (corner) => (corner[0] === 't' ? vy + inset + boxH / 2 : vy + vh - inset - boxH / 2);
+    const used = { tl: 0, tr: 0, bl: 0, br: 0 };
+    if (brand.logo) {
+      const fit = Math.min(boxW / brand.logo.w, boxH / brand.logo.h);
+      const w = brand.logo.w * fit;
+      const h = brand.logo.h * fit;
+      const corner = brand.logoPos;
+      const img = doc.createElementNS(SVG_NS, 'image');
+      img.setAttribute('href', brand.logo.href);
+      img.setAttribute('x', (corner[1] === 'l' ? vx + inset : vx + vw - inset - w).toFixed(2));
+      img.setAttribute('y', (centerY(corner) - h / 2).toFixed(2));
+      img.setAttribute('width', w.toFixed(2));
+      img.setAttribute('height', h.toFixed(2));
+      img.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      group.append(img);
+      used[corner] = w + gap;
+    }
+    if (sign) {
+      const corner = brand.signPos;
+      const left = corner[1] === 'l';
+      const text = doc.createElementNS(SVG_NS, 'text');
+      text.setAttribute('x', (left ? vx + inset + used[corner] : vx + vw - inset - used[corner]).toFixed(2));
+      text.setAttribute('y', centerY(corner).toFixed(2));
+      text.setAttribute('text-anchor', left ? 'start' : 'end');
+      text.setAttribute('dominant-baseline', 'central');
+      text.setAttribute('font-size', String(font));
+      const signFont = SIGN_FONTS[brand.signFont] || SIGN_FONTS.sans;
+      text.setAttribute('font-weight', signFont.weight);
+      text.setAttribute('font-family', signFont.family);
+      text.setAttribute('fill', PRESETS[presetIndex].night ? '#94A3B8' : '#64748B');
+      text.textContent = sign;
+      group.append(text);
+    }
+    root.append(group);
+  }
+
+  // 导出的 SVG / PNG / 动画 SVG 带上标识：解析一份副本后叠加再序列化。
+  function brandText(text) {
+    if (!brandActive()) return text;
+    const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    if (doc.querySelector('parsererror')) return text;
+    paintBrand(doc.documentElement);
+    const out = new XMLSerializer().serializeToString(doc.documentElement);
+    const declaration = (text.match(/^\s*<\?xml[^>]*\?>/) || [''])[0];
+    return declaration ? `${declaration}\n${out}` : out;
+  }
+
+  // 上传的图片统一栅格化成不超过 600×160 的 PNG（保留透明），内嵌为 data URI，SVG 导出保持自包含。
+  async function readLogo(file) {
+    if (!file || !/^image\//.test(file.type)) throw new Error('请选择图片文件（PNG / JPG / SVG / WebP）');
+    if (file.size > 8 * 1024 * 1024) throw new Error('图片超过 8 MB，请换一张小一些的');
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('图片无法读取'));
+        el.src = url;
+      });
+      const iw = img.naturalWidth || 300;
+      const ih = img.naturalHeight || 150;
+      const limit = file.type === 'image/svg+xml' ? Infinity : 1;
+      const fit = Math.min(BRAND.rasterW / iw, BRAND.rasterH / ih, limit);
+      const w = Math.max(1, Math.round(iw * fit));
+      const h = Math.max(1, Math.round(ih * fit));
+      const cvs = document.createElement('canvas');
+      cvs.width = w;
+      cvs.height = h;
+      cvs.getContext('2d').drawImage(img, 0, 0, w, h);
+      return { href: cvs.toDataURL('image/png'), w, h };
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
   let svg = null;
   let canvas = null;
   let timeline = [];
@@ -701,7 +897,7 @@
   let smilClocks = [];
   let frameEls = [];
   let playerReady = false;
-  let motionCount = 0;
+
   let current = 0;
   let playing = false;
 
@@ -913,6 +1109,7 @@
         : preset.gradient ? `linear-gradient(135deg, ${preset.gradient[0]}, ${preset.gradient[1]})` : 'none';
     stage.style.backgroundSize = preset.pattern === 'dots' ? '24px 24px' : preset.pattern === 'grid' ? '32px 32px' : 'auto';
     applyBackground(svg, preset, true);
+    paintBrand(svg);
     if (BORDERS[borderIndex].node) applyBorder();
     syncLook();
   }
@@ -936,7 +1133,7 @@
     // 白卡：把每个节点统一成白底、无描边、圆角 6、带阴影、靛蓝文字的卡片（等同模板 core/entry 的观感）。
     { id: 'white', name: '白卡', node: { width: 0, radius: 6, fill: '#FFFFFF', fontColor: '#6772E5', shadow: true }, container: { width: 0 } },
     // 霓虹：深色卡 + 青色描边 + 发光；导出时发光自动降级为更粗的描边。
-    { id: 'neon', name: '霓虹', node: { width: 1.2, radius: 10, fill: '#0F172A', fontColor: '#67E8F9', glow: true, exportWidth: 1.6 }, container: { width: 0 } },
+    { id: 'neon', name: '霓虹', node: { width: 1.2, radius: 10, fill: '#0F172A', darkFill: true, fontColor: '#67E8F9', glow: true, exportWidth: 1.6 }, container: { width: 0 } },
     // 极简：保留语义色，去描边、去阴影、统一圆角，适合打印与文档。
     { id: 'flat', name: '极简', node: { width: 0, radius: 8 }, container: { width: 0 } },
     // 线稿：白底、黑字、1px 黑边，去色，适合打印 / 论文 / 文档嵌入。
@@ -1044,21 +1241,32 @@
         if (record) shape.setAttribute('data-b-filter', shape.getAttribute('filter'));
         shape.removeAttribute('filter');
       }
+      // ER 表（sql-table）保持浅色表体与深色文字：不套预设填充与字色，只描主外框，
+      // 否则深底深字（手绘模式下表内文字全是 class 着色）完全不可读。
+      // 普通节点把字色同时写成行内样式：sketch 模式与 theme-overrides 下文字颜色挂在 class 上，
+      // 只改 fill 属性会被 class CSS 盖掉，霓虹深色卡上文字就会保持深色看不清。
+      const isTable = Boolean(shape.querySelector('.class_header'));
       const label = group.querySelector('text');
-      if (spec.fontColor && label) {
+      if (spec.fontColor && label && !isTable) {
         if (record) label.setAttribute('data-b-fill', label.getAttribute('fill') || '');
         label.setAttribute('fill', spec.fontColor);
+        label.style.setProperty('fill', spec.fontColor);
       }
       const ink = spec.strokeColor || spec.fontColor || (label && label.getAttribute('fill')) || BORDER_INK;
+      let seenHeader = false;
       for (const el of shape.children) {
         if (!['rect', 'path', 'ellipse', 'polygon', 'circle'].includes(el.localName)) continue;
-        if (el.classList.contains('class_header')) continue; // ER 表头是填充块，不画边
+        if (el.classList.contains('class_header')) { seenHeader = true; continue; } // ER 表头是填充块，不画边
+        if (el.hasAttribute('data-b-extra')) continue; // 叠层的错位副本已单独上色
+        if (/sketch-overlay/.test(el.getAttribute('class') || '')) continue; // 手绘覆盖层保持原样
+        // ER 表只描主外框（表头之前的底色块与手绘描边线），行分隔线保持原样
+        if (isTable && seenHeader) continue;
         if (record) {
           el.setAttribute('data-b-style', el.getAttribute('style') || '');
           el.setAttribute('data-b-rx', el.getAttribute('rx') ?? '');
           el.setAttribute('data-b-ry', el.getAttribute('ry') ?? '');
         }
-        if (spec.fill) el.style.setProperty('fill', spec.fill);
+        if (!isTable && spec.fill) el.style.setProperty('fill', spec.fill);
         el.style.setProperty('stroke', ink);
         el.style.setProperty('stroke-width', String(width));
         el.style.setProperty('stroke-opacity', String(spec.opacity ?? 1));
@@ -1096,6 +1304,7 @@
       const original = el.getAttribute('data-b-fill');
       if (original) el.setAttribute('fill', original);
       else el.removeAttribute('fill');
+      el.style.removeProperty('fill');
       el.removeAttribute('data-b-fill');
     }
   }
@@ -1267,7 +1476,6 @@
     $('cur-bg').textContent = bg.name;
     $('cur-border').textContent = border.name;
     $('cur-line').textContent = line.name;
-    $('m-renderer').textContent = RENDERER_LABEL[renderer];
     // 一级菜单四项按钮直接预览当前状态（按 B / E / L / R 循环切换时也会同步）。
     const bgPrev = $('look-bg-prev');
     bgPrev.classList.toggle('transparent', Boolean(bg.transparent));
@@ -1358,15 +1566,12 @@
     });
     const animated = mode === 'animated';
     playerReady = animated && timeline.filter((a) => /^d2Transition/.test(a.animationName || '')).length === source.groups.length;
-    motionCount = svg.querySelectorAll('.d2-moving-icons, [style*="dashdraw"]').length;
     applyPreset();
     applyBorder();
     applyLines();
 
     stage.dataset.shape = dims.height > dims.width * 1.2 ? 'tall' : '';
     $('r-size').textContent = size(dims.width, dims.height);
-    $('m-size').textContent = `${size(dims.width, dims.height)} px`;
-    $('m-anims').textContent = animated ? (motionCount ? `${motionCount} 条，循环播放` : '无') : '无（静态）';
     syncSeg('mode-seg', mode);
     for (const id of ['play', 'key-play']) $(id).style.display = animated ? '' : 'none';
     // 分隔线隔开"播放/画板切换"与"视图工具"；静态单画板时前一组全部隐藏，分隔线也不留。
@@ -1406,25 +1611,9 @@
   });
 
   function render() {
-    const board = boards[current];
-    $('cap-title').textContent = board.caption ? board.name : '关于这张图';
-    $('cap-text').textContent = board.caption || data.description || '';
-    document.querySelector('.caption').hidden = !board.caption && !data.description;
     $('counter').textContent = `${current + 1} / ${boards.length}`;
     for (const btn of tabs.querySelectorAll('.tab')) {
       btn.setAttribute('aria-current', btn.dataset.index === String(current) ? 'true' : 'false');
-    }
-    const sfx = renderer === 'sketch' ? '-sketch' : '';
-    for (const el of document.querySelectorAll('[data-fn]')) {
-      const act = el.dataset.fn;
-      el.textContent = act === 'svg' ? `${board.slug}${sfx}.svg`
-        : act === 'anim' ? `${data.fileName}${sfx}-animated.svg`
-        : act === 'gif' ? `${data.fileName}${sfx}.gif`
-        : `${board.slug}${sfx}@${act.slice(3)}x.png`;
-    }
-    for (const el of document.querySelectorAll('[data-px]')) {
-      const k = Number(el.dataset.px);
-      el.textContent = size(board.width * k, board.height * k);
     }
   }
 
@@ -1561,8 +1750,8 @@
   // 一级菜单直出外观四项：桌面每个子项各开单行二级菜单；≤1024px 回退为单个「外观」入口显示全部四行。
   const LOOK_GROUPS = { bg: '背景', border: '边框', line: '连线', renderer: '渲染' };
   const compactLook = matchMedia('(max-width: 1024px)');
-  const POP_TRIGGERS = { look: 'look', bg: 'look-bg', border: 'look-border', line: 'look-line', renderer: 'look-renderer', view: 'view' };
-  const POPS = { look: 'look-panel', bg: 'look-panel', border: 'look-panel', line: 'look-panel', renderer: 'look-panel', view: 'view-panel' };
+  const POP_TRIGGERS = { look: 'look', bg: 'look-bg', border: 'look-border', line: 'look-line', renderer: 'look-renderer', view: 'view', brand: 'brand-btn' };
+  const POPS = { look: 'look-panel', bg: 'look-panel', border: 'look-panel', line: 'look-panel', renderer: 'look-panel', view: 'view-panel', brand: 'brand-panel' };
   let openPop = null;
   function closePop(returnFocus) {
     if (!openPop) return;
@@ -1605,11 +1794,97 @@
   }
   $('look').addEventListener('click', () => togglePop('look'));
   $('view').addEventListener('click', () => togglePop('view'));
+  $('brand-btn').addEventListener('click', () => togglePop('brand'));
+
+  // 标识：上传 Logo、填写签名、各选一个角；页面立即预览，导出自动带上。
+  const brandNote = $('brand-note');
+  const BRAND_NOTE = brandNote.textContent;
+  function syncBrand() {
+    markRadios($('brand-logo-pos'), (v) => v === brand.logoPos);
+    markRadios($('brand-sign-pos'), (v) => v === brand.signPos);
+    $('brand-sign-font').value = brand.signFont;
+    $('brand-name').textContent = brand.logo ? (brand.logoName || '已上传') : '未上传';
+    $('brand-pick').textContent = brand.logo ? '更换' : '上传图片';
+    if ($('brand-sign').value !== brand.sign) $('brand-sign').value = brand.sign;
+    $('brand-btn').dataset.on = brandActive() ? '1' : '';
+    $('brand-clear').hidden = !brandActive();
+  }
+  function applyBrand() {
+    paintBrand(svg);
+    syncBrand();
+    saveBrand();
+  }
+  $('brand-pick').addEventListener('click', () => $('brand-file').click());
+  $('brand-file').addEventListener('change', async (event) => {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    brandNote.removeAttribute('data-error');
+    try {
+      brand.logo = await readLogo(file);
+      brand.logoName = file.name.slice(0, 80);
+      brandNote.textContent = BRAND_NOTE;
+      applyBrand();
+    } catch (error) {
+      brandNote.dataset.error = '1';
+      brandNote.textContent = error.message;
+    }
+  });
+  $('brand-sign').addEventListener('input', (event) => {
+    brand.sign = event.target.value;
+    applyBrand();
+  });
+  // 用 canvas 量宽度判断本机装了栈里的哪个字体：和两种兜底字体各比一次，任一不同即命中；
+  // 返回每个预设实际会用到的字体名，一个都没有时为空串（只会落到 cursive / serif 等通用族）。
+  function detectSignFonts() {
+    const ctx = document.createElement('canvas').getContext('2d');
+    const sample = '签名永和 Signature Wg';
+    const width = (font) => { ctx.font = font; return ctx.measureText(sample).width; };
+    const bases = ['monospace', 'serif'].map((base) => [base, width(`40px ${base}`)]);
+    const has = (name) => bases.some(([base, w]) => width(`40px ${name}, ${base}`) !== w);
+    const found = {};
+    for (const [key, { family }] of Object.entries(SIGN_FONTS)) {
+      const names = family.split(',').map((name) => name.trim()).filter((name) => name.startsWith("'"));
+      found[key] = (names.find(has) || '').replace(/'/g, '');
+    }
+    return found;
+  }
+  const signFontSelect = $('brand-sign-font');
+  const signFontFound = detectSignFonts();
+  const signFontGroups = {};
+  for (const [group, label] of Object.entries(SIGN_FONT_GROUPS)) {
+    signFontGroups[group] = document.createElement('optgroup');
+    signFontGroups[group].label = label;
+    signFontSelect.append(signFontGroups[group]);
+  }
+  for (const [key, { group, label, family }] of Object.entries(SIGN_FONTS)) {
+    const found = signFontFound[key];
+    const option = new Option(`${label} · ${found || '本机缺失'}`, key);
+    option.style.fontFamily = family;
+    // 缺失的风格选了也只会回退成通用字体，直接禁用；之前存下的选择保持可见。
+    option.disabled = !found && key !== brand.signFont;
+    signFontGroups[group].append(option);
+  }
+  signFontSelect.addEventListener('change', (event) => {
+    brand.signFont = event.target.value;
+    applyBrand();
+  });
+  onRadio('brand-logo-pos', (value) => { brand.logoPos = value; applyBrand(); });
+  onRadio('brand-sign-pos', (value) => { brand.signPos = value; applyBrand(); });
+  $('brand-clear').addEventListener('click', () => {
+    brand.logo = null;
+    brand.logoName = '';
+    brand.sign = '';
+    brandNote.removeAttribute('data-error');
+    brandNote.textContent = BRAND_NOTE;
+    applyBrand();
+  });
+  syncBrand();
   compactLook.addEventListener('change', () => {
     if (openPop && POPS[openPop] === 'look-panel') closePop(false);
   });
   document.addEventListener('pointerdown', (event) => {
-    if (openPop && !event.target.closest('.pop, .look-tools, #look, #view')) closePop(false);
+    if (openPop && !event.target.closest('.pop, .look-tools, #look, #view, #brand-btn')) closePop(false);
   });
 
   // 快捷键速查卡
@@ -1627,13 +1902,6 @@
   $('keys-btn').addEventListener('click', openSheet);
   $('keys-close').addEventListener('click', closeSheet);
   $('keys-sheet').addEventListener('click', (event) => { if (event.target === $('keys-sheet')) closeSheet(); });
-
-  // 技术参数默认收起
-  $('spec-toggle').addEventListener('click', () => {
-    const open = $('spec').classList.toggle('open');
-    $('spec-toggle').setAttribute('aria-expanded', String(open));
-    $('spec-toggle').textContent = open ? '收起技术参数' : '显示技术参数';
-  });
 
   tabs.addEventListener('click', (event) => {
     const btn = event.target.closest('.tab');
@@ -1857,7 +2125,7 @@
     const source = renderer === 'sketch'
       ? (isDark() ? board.sketchDark : board.sketchLight)
       : (isDark() ? board.dark : board.light);
-    return lineText(borderText(paintText(editsText(source))));
+    return brandText(lineText(borderText(paintText(editsText(source)))));
   };
   const hint = $('hint');
 
@@ -1872,7 +2140,7 @@
     setTimeout(() => URL.revokeObjectURL(url), 15000);
   }
 
-  async function toPng(svgText, scale) {
+  async function toRaster(svgText, scale, type = 'image/png', quality, opaque = false) {
     const url = URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' }));
     try {
       const img = await new Promise((resolve, reject) => {
@@ -1885,18 +2153,23 @@
       canvas.width = Math.round(img.naturalWidth * scale);
       canvas.height = Math.round(img.naturalHeight * scale);
       const ctx = canvas.getContext('2d');
-      if (!PRESETS[presetIndex].transparent) {
-        ctx.fillStyle = getComputedStyle(stage).backgroundColor;
+      const preset = PRESETS[presetIndex];
+      // PNG / WebP 保留透明背景；JPG 不支持透明，强制铺底（透明预设用白色）。
+      if (opaque || !preset.transparent) {
+        ctx.fillStyle = preset.transparent ? '#FFFFFF' : getComputedStyle(stage).backgroundColor;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       return await new Promise((resolve, reject) => {
-        canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('画布导出失败'))), 'image/png');
+        const done = (blob) => (blob ? resolve(blob) : reject(new Error('画布导出失败')));
+        if (quality === undefined) canvas.toBlob(done, type);
+        else canvas.toBlob(done, type, quality);
       });
     } finally {
       URL.revokeObjectURL(url);
     }
   }
+  const toPng = (svgText, scale) => toRaster(svgText, scale, 'image/png');
 
   // ---------- GIF 导出：逐帧冻结动画 → canvas → 中位切分调色板 + LZW 编码 ----------
   // D2 WASM 只输出 SVG，浏览器没有原生 GIF 编码器，这里在页面内完成逐帧快照与编码，保持离线单文件。
@@ -2238,6 +2511,14 @@
         const blob = await toPng(svgOf(board), scale);
         save(blob, `${board.slug}${sfx}@${scale}x.png`);
         hint.textContent = `已保存 ${board.slug}${sfx}@${scale}x.png（${board.width * scale}×${board.height * scale}）`;
+      } else if (action === 'webp' || action === 'jpg') {
+        const isJpg = action === 'jpg';
+        const ext = isJpg ? 'jpg' : 'webp';
+        const type = isJpg ? 'image/jpeg' : 'image/webp';
+        const blob = await toRaster(svgOf(board), 2, type, 0.92, isJpg);
+        if (blob.type !== type) throw new Error(`当前浏览器不支持导出 ${ext.toUpperCase()}`);
+        save(blob, `${board.slug}${sfx}@2x.${ext}`);
+        hint.textContent = `已保存 ${board.slug}${sfx}@2x.${ext}（${board.width * 2}×${board.height * 2}）`;
       } else if (action === 'zip-svg') {
         const blob = zip(boards.map((b) => ({ name: `${b.slug}${sfx}.svg`, data: encoder.encode(svgOf(b)) })));
         save(blob, `${data.fileName}${sfx}-svg.zip`);
@@ -2250,8 +2531,8 @@
         save(zip(files), `${data.fileName}${sfx}-png.zip`);
         hint.textContent = `已保存 ${boards.length} 个 PNG`;
       } else if (action === 'anim') {
-        save(new Blob([lineText(borderText(paintText(variant().animatedFile)))], { type: 'image/svg+xml;charset=utf-8' }), `${data.fileName}${sfx}-animated.svg`);
-        hint.textContent = '已保存动画 SVG，可直接嵌入网页或 README';
+        save(new Blob([brandText(lineText(borderText(paintText(variant().animatedFile))))], { type: 'image/svg+xml;charset=utf-8' }), `${data.fileName}${sfx}-animated.svg`);
+        hint.textContent = '已保存动画 SVG';
       } else if (action === 'gif') {
         hint.textContent = '正在生成 GIF…';
         const blob = await makeGif({ onProgress: (done, sum) => { hint.textContent = `正在生成 GIF… ${done}/${sum}`; } });
@@ -2326,14 +2607,22 @@
       lines.push(`bg:[${fills.join(' ')}]`);
 
       // 边框风格：逐个切换，取一个普通节点（非容器）看描边与阴影；导出跟随当前风格；切回卡片后原样恢复。
+      // ER 图里探针是 sql-table：表格保持浅底深字，深色填充预设不得套上表体，字色不得被改写。
       const isPrim = (el) => ['rect', 'path', 'ellipse', 'polygon', 'circle'].includes(el.localName) && !el.classList.contains('class_header');
       const probeShape = [...svg.querySelectorAll('g.shape')].find((s) => ![...s.parentNode.classList].some((c) => containerSet.has(c)));
       const probeEl = probeShape && [...probeShape.children].find(isPrim);
+      const probeIsTable = Boolean(probeShape && probeShape.querySelector('.class_header'));
       const shadowCount = () => svg.querySelectorAll('g.shape[filter]').length;
       const originalStyle = probeEl ? probeEl.getAttribute('style') : null;
       const originalShadows = shadowCount();
       const borderProblems = probeEl ? [] : ['noprobe'];
       const borderSeen = [];
+      const rgbOf = (hex) => {
+        const hexMatch = /^#([0-9a-f]{6})$/i.exec(hex || '');
+        if (!hexMatch) return null;
+        const n = parseInt(hexMatch[1], 16);
+        return `rgb(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255})`;
+      };
       for (let i = 1; i < BORDERS.length; i += 1) {
         borderIndex = i;
         applyBorder();
@@ -2348,16 +2637,23 @@
         if (Boolean(want.stacked) !== Boolean(probeShape.querySelector('[data-b-extra]'))) borderProblems.push(`${BORDERS[i].id}:stacked`);
         if (want.fill) {
           const fill = computed ? computed.fill.replace(/\s/g, '').toLowerCase() : '';
-          const hex = /^#([0-9a-f]{6})$/i.exec(want.fill || '');
-          if (hex) {
-            const n = parseInt(hex[1], 16);
-            const expected = `rgb(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255})`;
-            if (fill !== expected) borderProblems.push(`${BORDERS[i].id}:fill=${fill}`);
+          const expected = rgbOf(want.fill);
+          if (expected) {
+            if (probeIsTable) {
+              // 表格保持浅底：深色填充（霓虹）不允许套上表体
+              if (want.darkFill && fill === expected) borderProblems.push(`${BORDERS[i].id}:tablefill=${fill}`);
+            } else if (fill !== expected) {
+              borderProblems.push(`${BORDERS[i].id}:fill=${fill}`);
+            }
           }
         }
-        if (want.fontColor) {
+        if (want.fontColor && !probeIsTable) {
           const labelEl = probeShape.parentNode.querySelector('text');
-          if (labelEl && labelEl.getAttribute('fill') !== want.fontColor) borderProblems.push(`${BORDERS[i].id}:ink`);
+          if (labelEl) {
+            const ink = getComputedStyle(labelEl).fill.replace(/\s/g, '').toLowerCase();
+            const expected = rgbOf(want.fontColor);
+            if (expected && ink !== expected) borderProblems.push(`${BORDERS[i].id}:ink=${ink}`);
+          }
         }
       }
       borderIndex = BORDERS.findIndex((b) => b.id === 'neon');
@@ -2480,10 +2776,7 @@
       press('à', 'Digit0'); // AZERTY 键盘上不按 Shift 时 0 键产生的是 à
       if (stage.dataset.zoom !== 'fit') uiProblems.push(`key:digit0=${stage.dataset.zoom}`);
       setZoom('fill');
-      $('spec-toggle').click();
-      if (!$('spec').classList.contains('open')) uiProblems.push('spec:open');
-      $('spec-toggle').click();
-      lines.push(`ui:${uiProblems.length ? 'fail' : 'ok'}(${uiProblems.length ? uiProblems.join(',') : 'look,view,mode,keys,spec'})`);
+      lines.push(`ui:${uiProblems.length ? 'fail' : 'ok'}(${uiProblems.length ? uiProblems.join(',') : 'look,view,mode,keys'})`);
 
       // 改字：改一个节点标签，确认页面、导出与源码都跟随，然后还原。
       const editProblems = [];
@@ -2501,6 +2794,74 @@
         updateSourceHint();
       }
       lines.push(`edit:${editProblems.length ? 'fail' : 'ok'}(${editProblems.length ? editProblems.join(',') : 'page,export,source'})`);
+
+      // 标识：设置 Logo + 签名后页面与导出都带上，四角位置正确且不压出画布，PNG 能栅格化，清除后不残留。
+      const brandProblems = [];
+      const brandSaved = JSON.parse(JSON.stringify(brand));
+      const tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+      if (brandActive()) brandProblems.push('initial');
+      brand.logo = { href: tinyPng, w: 300, h: 80 };
+      brand.sign = '自检签名';
+      const brandPos = (corner) => {
+        brand.logoPos = corner;
+        brand.signPos = corner;
+        applyBrand();
+        const doc = new DOMParser().parseFromString(svgOf(boards[0]), 'image/svg+xml');
+        const [, , bw, bh] = doc.documentElement.getAttribute('viewBox').split(/\s+/).map(Number);
+        const img = doc.querySelector('[data-brand] image');
+        const label = doc.querySelector('[data-brand] text');
+        if (!img || !label) return null;
+        const x = Number(img.getAttribute('x'));
+        const y = Number(img.getAttribute('y'));
+        const w = Number(img.getAttribute('width'));
+        const h = Number(img.getAttribute('height'));
+        const tx = Number(label.getAttribute('x'));
+        return { bw, bh, x, y, w, h, tx, anchor: label.getAttribute('text-anchor') };
+      };
+      for (const corner of BRAND_CORNERS) {
+        const r = brandPos(corner);
+        if (!r) { brandProblems.push(`${corner}:missing`); continue; }
+        const left = corner[1] === 'l';
+        const top = corner[0] === 't';
+        if (r.x < 0 || r.y < 0 || r.x + r.w > r.bw || r.y + r.h > r.bh) brandProblems.push(`${corner}:outside`);
+        if ((r.x < r.bw / 2) !== left || (r.y < r.bh / 2) !== top) brandProblems.push(`${corner}:corner`);
+        if (r.w > BRAND.boxW + 0.01 || r.h > BRAND.boxH + 0.01) brandProblems.push(`${corner}:size`);
+        if (r.anchor !== (left ? 'start' : 'end') || (left ? r.tx <= r.x + r.w : r.tx >= r.x) ) brandProblems.push(`${corner}:overlap`);
+      }
+      if (!svg.querySelector('[data-brand] image') || !svg.querySelector('[data-brand] text')) brandProblems.push('page');
+      if (signFontSelect.options.length !== Object.keys(SIGN_FONTS).length) brandProblems.push('font:options');
+      for (const [key, font] of Object.entries(SIGN_FONTS)) {
+        brand.signFont = key;
+        applyBrand();
+        const pageText = svg.querySelector('[data-brand] text');
+        const exportText = new DOMParser().parseFromString(svgOf(boards[0]), 'image/svg+xml').querySelector('[data-brand] text');
+        if (!pageText || pageText.getAttribute('font-family') !== font.family) brandProblems.push(`font:${key}:page`);
+        if (!exportText || exportText.getAttribute('font-family') !== font.family || exportText.getAttribute('font-weight') !== font.weight) brandProblems.push(`font:${key}:export`);
+      }
+      brand.logoPos = 'tl';
+      brand.signPos = 'br';
+      applyBrand();
+      if (!svgOf(boards[0]).includes('自检签名')) brandProblems.push('export');
+      try {
+        const brandedPng = await toPng(svgOf(boards[0]), 1);
+        if (!brandedPng.size) brandProblems.push('png');
+      } catch (error) { brandProblems.push('png'); }
+      brand.logo = null;
+      brand.sign = '';
+      applyBrand();
+      if (svg.querySelector('[data-brand]') || svgOf(boards[0]).includes('data-brand')) brandProblems.push('residual');
+      Object.assign(brand, brandSaved);
+      applyBrand();
+      lines.push(`brand:${brandProblems.length ? 'fail' : 'ok'}(${brandProblems.length ? brandProblems.join(',') : 'page,export,corners,fonts,png,clear'})`);
+
+      const formatProblems = [];
+      try {
+        const webpBlob = await toRaster(svgOf(boards[0]), 1, 'image/webp', 0.92);
+        if (webpBlob.type !== 'image/webp' || !webpBlob.size) formatProblems.push('webp');
+        const jpgBlob = await toRaster(svgOf(boards[0]), 1, 'image/jpeg', 0.92, true);
+        if (jpgBlob.type !== 'image/jpeg' || !jpgBlob.size) formatProblems.push('jpg');
+      } catch (error) { formatProblems.push('encode'); }
+      lines.push(`formats:${formatProblems.length ? 'fail' : 'ok'}(${formatProblems.length ? formatProblems.join(',') : 'webp,jpg'})`);
 
       for (const b of boards) {
         const blob = await toPng(svgOf(b), 2);

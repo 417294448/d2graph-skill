@@ -342,6 +342,35 @@ function rebuildLeftToRightRoutes(diagram) {
   }
 }
 
+// 左到右树形图：同一父节点的子节点在一组内等距重排（保持整组顶/底边界与中心不变）。
+// D2 dagre 在子节点数为偶数时，父卡片会落在中间空隙里，导致中间间距被撑大；这里按组内平均间距统一。
+function equalizeSiblingGaps(diagram) {
+  const tree = leftToRightTree(diagram);
+  if (!tree) return;
+  const children = new Map();
+  for (const c of tree.conns) {
+    if (!children.has(c.src)) children.set(c.src, []);
+    children.get(c.src).push(c.dst);
+  }
+  for (const ids of children.values()) {
+    const kids = [...new Set(ids)].map((id) => tree.byId.get(id)).filter(Boolean)
+      .sort((a, b) => a.pos.y - b.pos.y);
+    if (kids.length < 3) continue;
+    const top = kids[0].pos.y;
+    const last = kids[kids.length - 1];
+    const bottom = last.pos.y + last.height;
+    const totalHeight = kids.reduce((sum, kid) => sum + kid.height, 0);
+    // D2 渲染要求节点坐标为整数，向下取整保证组内间距完全相等，且不超出原组边界。
+    const gap = Math.floor((bottom - top - totalHeight) / (kids.length - 1));
+    if (!Number.isFinite(gap) || gap < 0) continue;
+    let y = top;
+    for (const kid of kids) {
+      kid.pos.y = y;
+      y += kid.height + gap;
+    }
+  }
+}
+
 // 横向铺开的画布过高（节点包围盒高度 > 2×宽度）时压缩纵向空白：把节点之间空出来的纵向带压到 MIN_TALL_GAP，
 // 卡片本身、字号与横向坐标保持不变；连线路径按同一分段映射同步平移，箭头仍贴合节点边缘。
 // 仅适用于各列从左到右排布、连线都指向右侧的画布（如思维导图）；纵向延伸的流程图/组织图等不压缩。
@@ -551,6 +580,7 @@ try {
   const crowded = crowdedLabels(diagram);
   alignLeftToRightLevels(diagram);
   compactTallDiagram(diagram);
+  equalizeSiblingGaps(diagram);
   rebuildLeftToRightRoutes(diagram);
   separateOppositePairs(diagram);
   smoothConnections(diagram);
@@ -578,6 +608,7 @@ try {
     const compiled = await d2.compile(source, { layout, target: board.path });
     alignLeftToRightLevels(compiled.diagram);
     compactTallDiagram(compiled.diagram);
+    equalizeSiblingGaps(compiled.diagram);
     rebuildLeftToRightRoutes(compiled.diagram);
     separateOppositePairs(compiled.diagram);
     smoothConnections(compiled.diagram);

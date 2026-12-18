@@ -252,6 +252,9 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const gifMatch = selftest.match(/gif:(ok|fail)\(([^)]*)\)/);
     if (!gifMatch) problems.push('缺少 GIF 导出检查记录');
     else if (gifMatch[1] !== 'ok') problems.push(`GIF 导出未生效（${gifMatch[2]}）`);
+    const formatMatch = selftest.match(/formats:(ok|fail)\(([^)]*)\)/);
+    if (!formatMatch) problems.push('缺少 WebP / JPG 导出检查记录');
+    else if (formatMatch[1] !== 'ok') problems.push(`WebP / JPG 导出未生效（${formatMatch[2]}）`);
     const rendererMatch = selftest.match(/renderer:(ok|fail)\(([^)]*)\)/);
     if (!rendererMatch) problems.push('缺少渲染模式检查记录');
     else if (rendererMatch[1] !== 'ok') problems.push(`SVG / Sketch 渲染模式切换未生效（${rendererMatch[2]}）`);
@@ -261,6 +264,9 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const editMatch = selftest.match(/edit:(ok|fail)\(([^)]*)\)/);
     if (!editMatch) problems.push('缺少改字检查记录');
     else if (editMatch[1] !== 'ok') problems.push(`改字未同步到页面 / 导出 / 源码（${editMatch[2]}）`);
+    const brandMatch = selftest.match(/brand:(ok|fail)\(([^)]*)\)/);
+    if (!brandMatch) problems.push('缺少标识（Logo / 签名）检查记录');
+    else if (brandMatch[1] !== 'ok') problems.push(`标识未同步到页面 / 导出（${brandMatch[2]}）`);
     if (logs.length) problems.push(`页面报错: ${logs.join(' | ')}`);
 
     if (outDir) {

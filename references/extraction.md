@@ -80,8 +80,8 @@
 ## 标题与图注
 
 - `vars.d2-config.title`：图标题（页面大标题）。
-- `vars.d2-config.description`：一句话副标题。
-- 可选 `vars.d2-config.data.root`：`"标题|一句话说明"`，显示为页面底部图注；不写则不显示。
+- `vars.d2-config.description`：一句话说明（仅作元数据保留在 payload，页面不显示副标题）。
+- 可选 `vars.d2-config.data.root`：`"标题|一句话说明"`（仅保留在 payload，页面不显示图注）。
 
 ## 动画点缀
 
