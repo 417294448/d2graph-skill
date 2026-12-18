@@ -222,39 +222,6 @@ function crowdedLabels(diagram) {
   return issues;
 }
 
-// 同一对节点的往返两条线，D2 会把两个标签挤在同一位置（实测重叠）。把回程线中段沿垂直方向
-// 侧移一段，标签随路由分开；端点仍锚在节点上，配合后面的平滑处理呈现为柔和弧线。
-function separateOppositePairs(diagram) {
-  const list = (diagram.connections || []).filter((c) => (c.route || []).length === 2);
-  const done = new Set();
-  for (const forward of list) {
-    const key = [forward.src, forward.dst].sort().join('|');
-    if (done.has(key)) continue;
-    const back = list.find((other) => other.src === forward.dst && other.dst === forward.src);
-    if (!back) continue;
-    done.add(key);
-    if (!forward.label && !back.label) continue;
-    if (forward.sequenceRole || back.sequenceRole) continue;
-    const [a, b] = back.route;
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const length = Math.hypot(dx, dy);
-    if (length < 80) continue;
-    const shift = Math.min(26, length * 0.2);
-    const cx = (a.x + b.x) / 2;
-    const cy = (a.y + b.y) / 2;
-    const nx = -dy / length;
-    const ny = dx / length;
-    const otherMid = {
-      x: (forward.route[0].x + forward.route[1].x) / 2,
-      y: (forward.route[0].y + forward.route[1].y) / 2,
-    };
-    const away = Math.hypot(cx + nx * shift - otherMid.x, cy + ny * shift - otherMid.y)
-      >= Math.hypot(cx - nx * shift - otherMid.x, cy - ny * shift - otherMid.y) ? 1 : -1;
-    back.route = [a, { x: cx + nx * shift * away, y: cy + ny * shift * away }, b];
-  }
-}
-
 // 识别左到右的简单树形结构（如思维导图）：单一根节点、每条边从左列指向右列、无环无跨层。
 // 其他图返回 null，保持原布局与原生连线。
 function leftToRightTree(diagram) {
@@ -339,6 +306,80 @@ function rebuildLeftToRightRoutes(diagram) {
       ];
     }
     c.isCurve = true;
+  }
+}
+
+// 分层架构：同一父容器下、竖向排列的各层横向卡片行，共用同一左右边界并保持统一间距；
+// 卡片宽度按原比例拉伸铺满（保留相对宽度，文字不溢出），坐标与宽度取整以满足 D2 渲染要求。
+function alignLayeredRows(diagram) {
+  const shapes = diagram.shapes || [];
+  if (!shapes.length) return;
+  const hasDescendant = (id) => shapes.some((s) => s.id && s.id.startsWith(`${id}.`));
+  const directChildren = (id) => shapes.filter((s) => {
+    if (!s.id || !s.id.startsWith(`${id}.`)) return false;
+    return !s.id.slice(id.length + 1).includes('.');
+  });
+  const connected = new Set();
+  for (const c of diagram.connections || []) {
+    if (c.src) connected.add(c.src);
+    if (c.dst) connected.add(c.dst);
+  }
+  const rows = [];
+  for (const container of shapes) {
+    if (!container.id || !container.pos || !container.width) continue;
+    const kids = directChildren(container.id);
+    if (kids.length < 2 || kids.some((k) => hasDescendant(k.id) || connected.has(k.id))) continue;
+    if (kids.some((k) => !k.pos || !k.width || !k.height)) continue;
+    const centers = kids.map((k) => k.pos.y + k.height / 2);
+    if (Math.max(...centers) - Math.min(...centers) > 2) continue;
+    rows.push({ container, kids: kids.slice().sort((a, b) => a.pos.x - b.pos.x) });
+  }
+  const groups = new Map();
+  for (const row of rows) {
+    const { id } = row.container;
+    const parentId = id.includes('.') ? id.slice(0, id.lastIndexOf('.')) : '';
+    if (!parentId) continue;
+    if (!groups.has(parentId)) groups.set(parentId, []);
+    groups.get(parentId).push(row);
+  }
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    const base = group[0].container;
+    const aligned = group.filter((row) => Math.abs(row.container.pos.x - base.pos.x) <= 2 && Math.abs(row.container.width - base.width) <= 2);
+    if (aligned.length < 2) continue;
+    const allKids = aligned.flatMap((row) => row.kids);
+    const left = Math.min(...allKids.map((k) => k.pos.x));
+    const right = Math.max(...allKids.map((k) => k.pos.x + k.width));
+    const span = right - left;
+    if (span <= 0) continue;
+    const gaps = [];
+    for (const row of aligned) {
+      for (let i = 1; i < row.kids.length; i += 1) {
+        const gap = row.kids[i].pos.x - (row.kids[i - 1].pos.x + row.kids[i - 1].width);
+        if (Number.isFinite(gap) && gap >= 0) gaps.push(gap);
+      }
+    }
+    if (!gaps.length) continue;
+    const gap = Math.floor(Math.min(...gaps));
+    for (const row of aligned) {
+      const kids = row.kids;
+      const available = span - (kids.length - 1) * gap;
+      const sumWidth = kids.reduce((sum, k) => sum + k.width, 0);
+      if (available <= 0 || sumWidth <= 0) continue;
+      const raw = kids.map((k) => (k.width * available) / sumWidth);
+      const widths = raw.map((value) => Math.floor(value));
+      let remainder = available - widths.reduce((sum, value) => sum + value, 0);
+      const middle = (kids.length - 1) / 2;
+      const order = raw.map((value, i) => ({ i, frac: value - Math.floor(value) }))
+        .sort((a, b) => b.frac - a.frac || Math.abs(a.i - middle) - Math.abs(b.i - middle) || a.i - b.i);
+      for (let i = 0; i < remainder; i += 1) widths[order[i % order.length].i] += 1;
+      let x = left;
+      for (let i = 0; i < kids.length; i += 1) {
+        kids[i].width = widths[i];
+        kids[i].pos.x = x;
+        x += widths[i] + gap;
+      }
+    }
   }
 }
 
@@ -432,52 +473,6 @@ function compactTallDiagram(diagram) {
   }
   for (const connection of diagram.connections || []) {
     for (const point of connection.route || []) point.y = mapY(point.y);
-  }
-}
-
-// 保留布局引擎的锚点与路由，用三次贝塞尔平滑连接；时序消息、已有曲线与 ER 图保持原样。
-// ER 图（sql-table）保留 ELK 原生正交路由，D2 渲染器会输出带圆角的直角折线（L + S）。
-function smoothConnections(diagram) {
-  if ((diagram.shapes || []).some((shape) => shape.type === 'sequence-diagram' || shape.type === 'sql-table') || diagram.root?.type === 'sequence-diagram') return;
-  for (const connection of diagram.connections || []) {
-    const points = connection.route || [];
-    if (connection.sequenceRole || connection.isCurve || points.length < 2) continue;
-    const route = [points[0]];
-    if (points.length === 2) {
-      const [a, b] = points;
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      const length = Math.hypot(dx, dy);
-      if (!length) continue;
-      const bend = Math.min(12, length * 0.08);
-      route.push(
-        { x: a.x + dx / 3 - dy / length * bend, y: a.y + dy / 3 + dx / length * bend },
-        { x: a.x + dx * 2 / 3 - dy / length * bend, y: a.y + dy * 2 / 3 + dx / length * bend },
-        b,
-      );
-    } else {
-      const tangents = points.map((point, i) => {
-        const before = points[Math.max(0, i - 1)];
-        const after = points[Math.min(points.length - 1, i + 1)];
-        const length = Math.hypot(after.x - before.x, after.y - before.y);
-        const reach = Math.min(
-          i ? Math.hypot(point.x - before.x, point.y - before.y) : Infinity,
-          i < points.length - 1 ? Math.hypot(after.x - point.x, after.y - point.y) : Infinity,
-        ) / 4;
-        return length ? { x: (after.x - before.x) / length * reach, y: (after.y - before.y) / length * reach } : { x: 0, y: 0 };
-      });
-      for (let i = 0; i < points.length - 1; i += 1) {
-        const a = points[i];
-        const b = points[i + 1];
-        route.push(
-          { x: a.x + tangents[i].x, y: a.y + tangents[i].y },
-          { x: b.x - tangents[i + 1].x, y: b.y - tangents[i + 1].y },
-          b,
-        );
-      }
-    }
-    connection.route = route;
-    connection.isCurve = true;
   }
 }
 
@@ -582,8 +577,7 @@ try {
   compactTallDiagram(diagram);
   equalizeSiblingGaps(diagram);
   rebuildLeftToRightRoutes(diagram);
-  separateOppositePairs(diagram);
-  smoothConnections(diagram);
+  alignLayeredRows(diagram);
   const boards = collectBoards(diagram, [], 'root', []);
   if (boards.length !== 1) {
     const extra = boards.slice(1).map((b) => b.path).join(', ');
@@ -610,8 +604,7 @@ try {
     compactTallDiagram(compiled.diagram);
     equalizeSiblingGaps(compiled.diagram);
     rebuildLeftToRightRoutes(compiled.diagram);
-    separateOppositePairs(compiled.diagram);
-    smoothConnections(compiled.diagram);
+    alignLayeredRows(compiled.diagram);
     // 导出的 SVG / PNG 始终是静态图；动画只存在于页面切到动态模式时与动画 SVG 里。
     const still = freeze(compiled.diagram);
     const base = {

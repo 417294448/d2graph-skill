@@ -37,7 +37,7 @@ high -> ec2 <- low: 托管   # 多端
 - 连接必须引用 key，不能引用 label。
 - 重复连接是新增多条，不是覆盖。
 - 允许环。
-- **往返关系优先写两条独立连线**（`a -> b: 请求` 与 `b -> a: 响应`），各标各的方向；`<->` 只在确需合并、或反向线会明显绕行时使用。同一对节点的两条反向线默认会让 D2 把标签叠在一起，`build.mjs` 会把回程线中段侧移把标签分开。
+- **往返关系优先写两条独立连线**（`a -> b: 请求` 与 `b -> a: 响应`），各标各的方向；`<->` 只在确需合并、或反向线会明显绕行时使用。同一对节点的两条反向线在 D2 原生渲染下标签可能靠得很近或重叠，必要时缩短标签、把说明移进节点第二行，或改用 `<->`。
 - 箭头类型：默认 `triangle`，可设 `source-arrowhead` / `target-arrowhead` 的 `shape`：`triangle` `arrow` `diamond` `circle` `box` `cf-one` `cf-many` `cross` 等。
 - 引用已有连接：`(a -> b)[0].style.stroke: red`（按创建顺序编号）。
 - 连接连到连接（文档 `connecting-to-connections` 的 `(a -> b)[0] -> (c -> d)[0]`、分支挂在连线上）需要更新的 D2 构建；本 skill 内置 WASM v0.11.0 校验会报 `connection missing destination`，不支持。
