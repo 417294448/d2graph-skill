@@ -1,29 +1,29 @@
-# 模板: 时间线 / 路线图 (timeline)
-# 回答: 分几个阶段推进、每个阶段做什么、关键里程碑在哪、条线之间有什么依赖
-# 适用: 年度产品/技术路线图、版本规划、项目计划、迁移/重构分期方案、个人学习计划
-# 预算: 3–5 个阶段，每阶段 1 个里程碑 + 2–4 条演进线节点；总计 ≤ 26（含标题块与阶段容器）
-# 改写:
-#   - 保留 vars 的 layout-engine: elk、theme: 0、pad: 32 与 classes，只改 vars 的 title / description / data.root、顶部 title 标题块与正文
-#   - 固定 direction: right，阶段容器 q1..q4 从左到右按时间顺序排开；顶部保留 title 标题块（markdown，near: top-center，透明无边框）说明粗轴 / 横线 / 跨线箭头的含义
-#   - 阶段状态类：phase_past（已完成，浅灰虚线容器）、phase_current（当前推进，浅蓝实线带阴影）、phase_future（规划中/远景，白底虚线容器）
-#   - 每阶段容器写 grid-rows（= 1 个里程碑 + 条线节点数，通常为 4），让里程碑与各条线节点自上而下竖排；不要写 ms -> prod -> tech -> biz 的隐藏连线，也不要把 direction: down 当作阶段内竖排的唯一手段（内置 D2 下容器方向会被画板 direction: right 覆盖，节点会横排导致画布数千像素宽）
-#   - 阶段之间用 q1 -> q2 -> q3 -> q4 的隐藏连线（class: spacer，opacity: 0）固定横向顺序；没有这些连线时，仅靠内部节点的跨阶段连线会把阶段容器竖排堆叠
-#   - 里程碑节点：ms_done（已完成，绿底白字）、ms_now（当前，蓝底白字加粗）、ms_plan（规划中，白底描边）；标签写「符号 + 月份里程碑」和版本/主题两行
-#   - 阶段内条线节点：node_done（浅绿完成）、node_wip（白底蓝框当前）、node_plan（浅灰虚线规划）；标签写「[条线] 事项」和「职责/产出」两行
-#   - 顶部时间轴：q1.ms -> q2.ms -> q3.ms -> q4.ms，用 axis_done / axis_wip / axis_plan 区分已完成、当前、规划段，标签写「Qx → Qy 主题」
-#   - 横向演进路径：同一泳道跨阶段连线 q1.prod -> q2.prod 等，用 route_done / route_wip / route_plan；标签 2–6 字；条线数量固定为 3 条（如产品 / 技术 / 商业）时不要增删
-#   - 跨线依赖：前置能力指向被解锁事项（如 q1.tech -> q2.prod），用 dep_line 橙色虚线，标签说明依赖内容；只画向前依赖，不要画回边
-#   - 本模板使用专属样式（phase_* / ms_* / node_* / axis_* / route_* / dep_line / spacer），不套用其他模板的统一 classes / theme-overrides
+# Template: Timeline / Roadmap (timeline)
+# Answers: How many phases are there, what happens in each phase, where the key milestones are, and what dependencies exist between tracks?
+# Use for: annual product/technology roadmaps, release planning, project plans, phased migration/refactoring plans, personal learning plans
+# Budget: 3–5 phases, each with 1 milestone + 2–4 evolution track nodes; ≤ 26 nodes total (including title block and phase containers)
+# Adaptation rules:
+#   - Keep vars layout-engine: elk, theme: 0, pad: 32, and classes; only change vars title / description / data.root, the top title block, and the body
+#   - Direction is fixed to direction: right so phase containers q1..q4 line up left to right in chronological order; keep the top title block (markdown, near: top-center, transparent borderless) explaining the thick axis / horizontal lines / cross-line arrows
+#   - Phase state classes: phase_past (done, light gray dashed container), phase_current (in progress, light blue solid with shadow), phase_future (planned/vision, white dashed container)
+#   - Each phase container sets grid-rows (= 1 milestone + number of track nodes, usually 4) so the milestone and track nodes stack top to bottom; do not add hidden edges ms -> prod -> tech -> biz, and do not rely on direction: down alone for stacking within a phase (under built-in D2 the container direction is overridden by the canvas direction: right, leaving nodes side by side and the canvas thousands of pixels wide)
+#   - Pin the horizontal order between phases with hidden edges q1 -> q2 -> q3 -> q4 (class: spacer, opacity: 0); without them, cross-phase edges between inner nodes are the only links and the phase containers will stack vertically
+#   - Milestone nodes: ms_done (done, green fill white text), ms_now (current, blue fill white bold text), ms_plan (planned, white fill with stroke); label with two lines: "symbol + month milestone" and version/theme
+#   - Track nodes within a phase: node_done (light green, done), node_wip (white fill blue border, current), node_plan (light gray dashed, planned); label with two lines: "[Track] Item" and "owner/output"
+#   - Top timeline axis: q1.ms -> q2.ms -> q3.ms -> q4.ms with axis_done / axis_wip / axis_plan distinguishing done, current, and planned segments; label as "Qx → Qy Theme"
+#   - Horizontal evolution paths: same-track cross-phase edges q1.prod -> q2.prod etc., using route_done / route_wip / route_plan; labels 2–6 CJK (about 4–12 Latin) characters; keep the track count fixed at 3 (e.g. Product / Tech / Business) — do not add or remove tracks
+#   - Cross-track dependencies: prerequisite capability pointing to the item it unlocks (e.g. q1.tech -> q2.prod), using dep_line orange dashed; label explains the dependency; draw forward dependencies only, never back edges
+#   - This template uses dedicated styles (phase_* / ms_* / node_* / axis_* / route_* / dep_line / spacer) and does not use the shared classes / theme-overrides of other templates
 
 vars: {
   d2-config: {
     layout-engine: elk
     theme: 0
     pad: 32
-    title: 2026 年度产品与技术演进路线图
-    description: 按四个季度推进产品、技术与商业三条演进线，顶部粗轴展示时间里程碑，横向连线展示条线演进路径，跨线箭头展示前置依赖解锁
+    title: 2026 Product & Technology Roadmap
+    description: Advance product, technology, and business tracks across four quarters, with the top thick axis showing time milestones, horizontal lines showing track evolution paths, and cross-track arrows showing prerequisite dependencies unlocked
     data: {
-      root: "年度路线图|顶部粗轴是时间里程碑，横向实/虚线是条线演进路径，跨线箭头表示前置依赖解锁"
+      root: "Annual Roadmap|Top thick axis = time milestones, horizontal solid/dashed lines = track evolution paths, cross-track arrows = prerequisite dependencies unlocked"
     }
   }
 }
@@ -31,8 +31,8 @@ vars: {
 direction: right
 
 title: ||md
-  # 2026 年度产品与技术演进路线图 (Timeline & Roadmap)
-  顶部粗轴：时间里程碑　|　横向实/虚线：条线演进路径　|　跨线箭头：前置依赖解锁
+  # 2026 Product & Technology Roadmap (Timeline)
+  Top thick axis: time milestones  |  Horizontal solid/dashed lines: track evolution  |  Cross-track arrows: dependency unlocks
 || {
   near: top-center
   style: {
@@ -227,62 +227,62 @@ classes: {
   }
 }
 
-q1: "Phase 1 · Q1 (1月 - 3月) [已完成]" {
+q1: "Phase 1 · Q1 (Jan - Mar) [Done]" {
   class: phase_past
   grid-rows: 4
-  ms: "● 3月里程碑\nV1.0 底座筑基" {class: ms_done}
-  prod: "[产品] 工作台 2.0\n多租户与 RBAC 权限" {class: node_done}
-  tech: "[技术] 微服务上云\n全链路可观测平台" {class: node_done}
-  biz: "[数据] 统一埋点体系\n等保三级安全合规" {class: node_done}
+  ms: "● Mar Milestone\nV1.0 Foundation" {class: ms_done}
+  prod: "[Product] Workspace 2.0\nMulti-tenant & RBAC" {class: node_done}
+  tech: "[Tech] Microservices to Cloud\nEnd-to-end Observability" {class: node_done}
+  biz: "[Data] Unified Tracking\nMLPS Level 3 Compliance" {class: node_done}
 }
 
-q2: "▶ Phase 2 · Q2 (4月 - 6月) [当前推进中]" {
+q2: "▶ Phase 2 · Q2 (Apr - Jun) [In Progress]" {
   class: phase_current
   grid-rows: 4
-  ms: "▶ 6月里程碑\nV2.0 商业化上线" {class: ms_now}
-  prod: "[产品] 计费订阅中心\n可视化审批流引擎" {class: node_wip}
-  tech: "[技术] 多 AZ 容灾\n核心库读写分离" {class: node_wip}
-  biz: "[商业] 用量自动对账\n客户健康度评分" {class: node_wip}
+  ms: "▶ Jun Milestone\nV2.0 Commercial Launch" {class: ms_now}
+  prod: "[Product] Billing & Subscriptions\nVisual Approval Workflow" {class: node_wip}
+  tech: "[Tech] Multi-AZ DR\nRead/Write Splitting" {class: node_wip}
+  biz: "[Business] Usage Auto-reconciliation\nCustomer Health Scoring" {class: node_wip}
 }
 
-q3: "Phase 3 · Q3 (7月 - 9月) [规划中]" {
+q3: "Phase 3 · Q3 (Jul - Sep) [Planned]" {
   class: phase_future
   grid-rows: 4
-  ms: "○ 9月里程碑\nV2.5 开放生态" {class: ms_plan}
-  prod: "[产品] OpenAPI 平台\nWebhook 事件开放" {class: node_plan}
-  tech: "[技术] 全球边缘加速\n自动化混沌演练" {class: node_plan}
-  biz: "[商业] 第三方插件市场\n多币种出海结算" {class: node_plan}
+  ms: "○ Sep Milestone\nV2.5 Open Ecosystem" {class: ms_plan}
+  prod: "[Product] OpenAPI Platform\nWebhook Events" {class: node_plan}
+  tech: "[Tech] Global Edge Acceleration\nAutomated Chaos Drills" {class: node_plan}
+  biz: "[Business] Third-party Plugin Market\nMulti-currency Settlement" {class: node_plan}
 }
 
-q4: "Phase 4 · Q4 (10月 - 12月) [远景]" {
+q4: "Phase 4 · Q4 (Oct - Dec) [Vision]" {
   class: phase_future
   grid-rows: 4
-  ms: "★ 12月里程碑\nV3.0 AI 原生演进" {class: ms_plan}
-  prod: "[产品] AI Copilot 助手\n自然语言 BI 报表" {class: node_plan}
-  tech: "[技术] 向量检索底座\nGPU 推理池调度" {class: node_plan}
-  biz: "[商业] 流失智能预警\n行业大模型微调" {class: node_plan}
+  ms: "★ Dec Milestone\nV3.0 AI-Native Evolution" {class: ms_plan}
+  prod: "[Product] AI Copilot Assistant\nNatural Language BI Reports" {class: node_plan}
+  tech: "[Tech] Vector Search Foundation\nGPU Inference Pool Scheduling" {class: node_plan}
+  biz: "[Business] Churn Early Warning\nIndustry LLM Fine-tuning" {class: node_plan}
 }
 
 q1 -> q2: {class: spacer}
 q2 -> q3: {class: spacer}
 q3 -> q4: {class: spacer}
 
-q1.ms -> q2.ms: "Q1 → Q2 交付切换" {class: axis_done}
-q2.ms -> q3.ms: "Q2 → Q3 生态扩张" {class: axis_wip}
-q3.ms -> q4.ms: "Q3 → Q4 智能跃迁" {class: axis_plan}
+q1.ms -> q2.ms: "Q1 → Q2 Delivery Handoff" {class: axis_done}
+q2.ms -> q3.ms: "Q2 → Q3 Expansion" {class: axis_wip}
+q3.ms -> q4.ms: "Q3 → Q4 Intelligent Leap" {class: axis_plan}
 
-q1.prod -> q2.prod: "能力商业化" {class: route_done}
-q2.prod -> q3.prod: "接口平台化" {class: route_wip}
-q3.prod -> q4.prod: "交互智能化" {class: route_plan}
+q1.prod -> q2.prod: "Monetize Capabilities" {class: route_done}
+q2.prod -> q3.prod: "API Platform" {class: route_wip}
+q3.prod -> q4.prod: "Intelligent Experience" {class: route_plan}
 
-q1.tech -> q2.tech: "高可用演进" {class: route_done}
-q2.tech -> q3.tech: "全球化部署" {class: route_wip}
-q3.tech -> q4.tech: "算力与 AI 基建" {class: route_plan}
+q1.tech -> q2.tech: "High Availability" {class: route_done}
+q2.tech -> q3.tech: "Global Deployment" {class: route_wip}
+q3.tech -> q4.tech: "Compute & AI Infra" {class: route_plan}
 
-q1.biz -> q2.biz: "指标驱动营收" {class: route_done}
-q2.biz -> q3.biz: "生态变现" {class: route_wip}
-q3.biz -> q4.biz: "AI 商业赋能" {class: route_plan}
+q1.biz -> q2.biz: "Metrics-driven Revenue" {class: route_done}
+q2.biz -> q3.biz: "Ecosystem Monetization" {class: route_wip}
+q3.biz -> q4.biz: "AI Business Enablement" {class: route_plan}
 
-q1.tech -> q2.prod: "云底座支撑订阅" {class: dep_line}
-q2.tech -> q3.biz: "高可用保障出海" {class: dep_line}
-q3.prod -> q4.biz: "生态数据反哺模型" {class: dep_line}
+q1.tech -> q2.prod: "Cloud enables billing" {class: dep_line}
+q2.tech -> q3.biz: "HA drives global expansion" {class: dep_line}
+q3.prod -> q4.biz: "Ecosystem data feeds models" {class: dep_line}

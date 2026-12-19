@@ -1,0 +1,22 @@
+# Sample source in Korean. The generated page uses <html lang="ko">.
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme: 0
+    dark-theme: 200
+    title: 안녕하세요, d2graph-skill
+    description: 한국어 최소 예제
+    data: {
+      root: "안녕하세요|한국어 요청으로 생성한 노드 3개 다이어그램"
+    }
+  }
+}
+
+direction: right
+
+user: 사용자 {shape: person}
+app: 웹 앱 {shape: rectangle}
+db: 데이터베이스 {shape: cylinder}
+
+user -> app: 페이지 열기
+app -> db: 데이터 읽기

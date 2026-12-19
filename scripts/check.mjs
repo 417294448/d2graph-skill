@@ -1,13 +1,18 @@
 #!/usr/bin/env node
-// 无头浏览器自检：打开构建好的页面，验证逐板 PNG 导出与 ZIP 完整性，打印默认"铺满宽度"缩放的实测值，
-// 并可把图片落盘。页面同时内嵌静态与动态两份图，自检会依次验证：
-// 动态模式下播放推进、暂停后所有动画（含 SMIL 图标传输）停止；切回静态后没有残留动画；
-// 画布背景预设逐个切换后底色确实变化；边框风格逐个切换后描边宽度、虚线、阴影符合预设，
-// 导出跟随当前风格，切回卡片后原样恢复；划线风格逐个切换后连线虚线符合预设，导出跟随，切回原样后恢复；
-// GIF 导出能生成带循环扩展的 GIF89a 数据；SVG / Sketch 渲染模式动态切换后手绘覆盖层生效且可导出。
-// 用法: node scripts/check.mjs <page.html> [--out <dir>] [--screenshot <png>] [--board <n>]
-//                              [--chrome <path>] [--wait <ms>] [--anim]
-// 依赖: Node 22+（内置 WebSocket 与 fetch）和本机已安装的 Chrome / Edge / Chromium。
+// Headless-browser self-test: opens a built page, verifies per-board PNG exports and ZIP integrity,
+// prints the measured default "fit width" zoom, and can write the images to disk.
+// The page embeds both a static and an animated diagram; the self-test checks in order:
+// in animated mode playback advances and pausing stops every animation (including SMIL icon transfer);
+// switching back to static leaves no animations behind; each canvas background preset changes the fill;
+// each border style sets the expected stroke width, dash pattern and shadow, exports follow the current
+// style, and switching back to card restores the original; each line style sets the expected connection
+// dash pattern, exports follow, and switching back to original restores it;
+// GIF export produces GIF89a data with a loop extension; switching the SVG / Sketch renderer applies the
+// sketch overlay and stays exportable; the diagram language is applied to the diagram frame and exports
+// while the page chrome keeps lang="en".
+// Usage: node scripts/check.mjs <page.html> [--out <dir>] [--screenshot <png>] [--board <n>]
+//                               [--chrome <path>] [--wait <ms>] [--anim]
+// Requires Node 22+ (built-in WebSocket and fetch) and a local Chrome / Edge / Chromium.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, writeFileSync, statSync } from 'node:fs';
 import os from 'node:os';
@@ -32,12 +37,12 @@ function parseArgs(argv) {
 const { positional, flags } = parseArgs(process.argv.slice(2));
 const pageArg = positional[0];
 if (!pageArg || flags.help) {
-  console.error('用法: node scripts/check.mjs <page.html> [--out <dir>] [--screenshot <png>] [--board <n>] [--chrome <path>] [--wait ms] [--anim]');
+  console.error('Usage: node scripts/check.mjs <page.html> [--out <dir>] [--screenshot <png>] [--board <n>] [--chrome <path>] [--wait <ms>] [--anim]');
   process.exit(flags.help ? 0 : 2);
 }
 const pagePath = path.resolve(pageArg);
 if (!existsSync(pagePath)) {
-  console.error(`页面不存在: ${pagePath}`);
+  console.error(`Page not found: ${pagePath}`);
   process.exit(2);
 }
 const outDir = typeof flags.out === 'string' ? path.resolve(flags.out) : null;
@@ -109,10 +114,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 (async () => {
   if (typeof WebSocket === 'undefined' || typeof fetch === 'undefined') {
-    throw new Error(`需要 Node 22 及以上版本（当前 ${process.version}）`);
+    throw new Error(`Node 22 or newer is required (current: ${process.version})`);
   }
   const chromePath = findChrome();
-  if (!chromePath) throw new Error('找不到 Chrome / Edge，可用 --chrome <path> 或环境变量 CHROME_PATH 指定');
+  if (!chromePath) throw new Error('Chrome / Edge not found; pass --chrome <path> or set CHROME_PATH');
 
   const port = 9300 + Math.floor(Math.random() * 500);
   const profileDir = path.join(os.tmpdir(), `d2-check-${process.pid}-${Date.now()}`);
@@ -130,9 +135,9 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
       try {
         const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
         target = list.find((t) => t.type === 'page');
-      } catch { /* 还没启动好 */ }
+      } catch { /* not ready yet */ }
     }
-    if (!target) throw new Error('浏览器调试端口未就绪');
+    if (!target) throw new Error('Browser debugging port is not ready');
 
     ws = new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
@@ -159,7 +164,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const evaluate = async (expression) => {
       const res = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
       if (res.result?.exceptionDetails) {
-        throw new Error(`页面脚本异常: ${res.result.exceptionDetails.exception?.description || res.result.exceptionDetails.text}`);
+        throw new Error(`Page script error: ${res.result.exceptionDetails.exception?.description || res.result.exceptionDetails.text}`);
       }
       return res.result?.result?.value;
     };
@@ -180,10 +185,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
       selftest = await evaluate(`document.getElementById('selftest')?.textContent || null`);
       if (selftest) break;
     }
-    if (!selftest) throw new Error(`等待自检结果超时（${waitMs}ms）`);
-    if (selftest.startsWith('SELFTEST FAILED')) throw new Error(`页面自检失败: ${selftest}`);
+    if (!selftest) throw new Error(`Timed out waiting for the self-test result (${waitMs}ms)`);
+    if (selftest.startsWith('SELFTEST FAILED')) throw new Error(`Page self-test failed: ${selftest}`);
 
-    // #selftest 先于逐板 PNG / ZIP 的 base64 写入 DOM；等它们全部就绪再收集，否则 --out 会漏掉 PNG 和 PNG ZIP。
+    // #selftest is written to the DOM before the per-board PNG / ZIP base64 dumps; wait for them all, or --out misses PNGs and the PNG ZIP.
     const boardTotal = await evaluate(`JSON.parse(document.getElementById('payload').textContent).boards.length`);
     const dumpsDeadline = Date.now() + 60000;
     while (Date.now() < dumpsDeadline) {
@@ -220,57 +225,62 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
     const initialMode = (selftest.match(/initial=(\w+)/) || [])[1] || 'unknown';
     const problems = [];
-    if (!/ready=true/.test(selftest)) problems.push('动态模式播放器未就绪（时间轴动画数量与画板不一致）');
+    if (!/ready=true/.test(selftest)) problems.push('animated-mode player is not ready (timeline animation count differs from board count)');
     const playMatch = selftest.match(/play:(\d+)->(\d+)@board(\d+)@playing(\w+)/);
-    if (!playMatch) problems.push('缺少播放推进记录');
-    else if (Number(playMatch[2]) <= Number(playMatch[1])) problems.push(`播放没有推进（${playMatch[1]} -> ${playMatch[2]}）`);
+    if (!playMatch) problems.push('missing playback-advance record');
+    else if (Number(playMatch[2]) <= Number(playMatch[1])) problems.push(`playback did not advance (${playMatch[1]} -> ${playMatch[2]})`);
     const pauseMatch = selftest.match(/pause:(ok|fail)\(([^)]*)\)/);
-    if (!pauseMatch) problems.push('缺少暂停检查记录');
-    else if (pauseMatch[1] !== 'ok') problems.push(`暂停后仍有动画在走（${pauseMatch[2]}）`);
+    if (!pauseMatch) problems.push('missing pause check record');
+    else if (pauseMatch[1] !== 'ok') problems.push(`animations still running after pause (${pauseMatch[2]})`);
     const staticMatch = selftest.match(/static:(ok|fail)\(([^)]*)\)/);
-    if (!staticMatch) problems.push('缺少静态模式检查记录');
-    else if (staticMatch[1] !== 'ok') problems.push(`静态模式仍有动画（${staticMatch[2]}）`);
+    if (!staticMatch) problems.push('missing static-mode check record');
+    else if (staticMatch[1] !== 'ok') problems.push(`static mode still has animations (${staticMatch[2]})`);
+    const langMatch = selftest.match(/lang:(ok|fail)\(([^)]*)\)/);
+    if (!langMatch) problems.push('missing diagram language check record');
+    else if (langMatch[1] !== 'ok') problems.push(`diagram language is not applied to the frame and exports (${langMatch[2]})`);
+    const htmlLang = await evaluate(`document.documentElement.lang`);
+    if (htmlLang !== 'en') problems.push(`page chrome language should stay English, got <html lang="${htmlLang}">`);
     const bgMatch = selftest.match(/bg:\[([^\]]*)\]/);
-    if (!bgMatch) problems.push('缺少画布背景检查记录');
+    if (!bgMatch) problems.push('missing canvas background check record');
     else {
       const fills = bgMatch[1].split(/\s+/).filter(Boolean).map((item) => item.split(':')[1]);
-      // 透明预设的 fill 是 none，pattern / 渐变预设是 url(#...)，都属于生效值。
-      if (fills.length < 2) problems.push(`画布背景预设未生效（${bgMatch[1]}）`);
-      else if (new Set(fills).size < 2) problems.push(`画布背景预设颜色没有变化（${bgMatch[1]}）`);
+      // The transparent preset uses fill none; pattern / gradient presets use url(#...); all are valid effective values.
+      if (fills.length < 2) problems.push(`canvas background preset had no effect (${bgMatch[1]})`);
+      else if (new Set(fills).size < 2) problems.push(`canvas background preset did not change the color (${bgMatch[1]})`);
     }
     const exportMatch = selftest.match(/export:(#[0-9A-Fa-f]{6}|none)/);
-    if (!exportMatch || exportMatch[1] === 'none') problems.push('导出的 SVG 没有跟随画布背景预设');
+    if (!exportMatch || exportMatch[1] === 'none') problems.push('exported SVG did not follow the canvas background preset');
     const borderMatch = selftest.match(/border:(ok|fail)\(([^)]*)\)/);
-    if (!borderMatch) problems.push('缺少边框风格检查记录');
-    else if (borderMatch[1] !== 'ok') problems.push(`边框风格切换或导出未生效（${borderMatch[2]}）`);
+    if (!borderMatch) problems.push('missing border style check record');
+    else if (borderMatch[1] !== 'ok') problems.push(`border style switch or export had no effect (${borderMatch[2]})`);
     const uiMatch = selftest.match(/ui:(ok|fail)\(([^)]*)\)/);
-    if (!uiMatch) problems.push('缺少外观 / 视图浮层与快捷键速查卡的交互检查记录');
-    else if (uiMatch[1] !== 'ok') problems.push(`浮层交互未生效（${uiMatch[2]}）`);
+    if (!uiMatch) problems.push('missing appearance / view popover and shortcut sheet check record');
+    else if (uiMatch[1] !== 'ok') problems.push(`popover interaction had no effect (${uiMatch[2]})`);
     const lineMatch = selftest.match(/line:(ok|fail)\(([^)]*)\)/);
-    if (!lineMatch) problems.push('缺少划线风格检查记录');
-    else if (lineMatch[1] !== 'ok') problems.push(`划线风格切换或导出未生效（${lineMatch[2]}）`);
+    if (!lineMatch) problems.push('missing line style check record');
+    else if (lineMatch[1] !== 'ok') problems.push(`line style switch or export had no effect (${lineMatch[2]})`);
     const gifMatch = selftest.match(/gif:(ok|fail)\(([^)]*)\)/);
-    if (!gifMatch) problems.push('缺少 GIF 导出检查记录');
-    else if (gifMatch[1] !== 'ok') problems.push(`GIF 导出未生效（${gifMatch[2]}）`);
+    if (!gifMatch) problems.push('missing GIF export check record');
+    else if (gifMatch[1] !== 'ok') problems.push(`GIF export had no effect (${gifMatch[2]})`);
     const formatMatch = selftest.match(/formats:(ok|fail)\(([^)]*)\)/);
-    if (!formatMatch) problems.push('缺少 WebP / JPG 导出检查记录');
-    else if (formatMatch[1] !== 'ok') problems.push(`WebP / JPG 导出未生效（${formatMatch[2]}）`);
+    if (!formatMatch) problems.push('missing WebP / JPG export check record');
+    else if (formatMatch[1] !== 'ok') problems.push(`WebP / JPG export had no effect (${formatMatch[2]})`);
     const rendererMatch = selftest.match(/renderer:(ok|fail)\(([^)]*)\)/);
-    if (!rendererMatch) problems.push('缺少渲染模式检查记录');
-    else if (rendererMatch[1] !== 'ok') problems.push(`SVG / Sketch 渲染模式切换未生效（${rendererMatch[2]}）`);
+    if (!rendererMatch) problems.push('missing renderer check record');
+    else if (rendererMatch[1] !== 'ok') problems.push(`SVG / Sketch renderer switch had no effect (${rendererMatch[2]})`);
     const sourceMatch = selftest.match(/source:(ok|fail|none)/);
-    if (!sourceMatch) problems.push('缺少 D2 源码面板检查记录');
-    else if (sourceMatch[1] === 'fail') problems.push('D2 源码面板内容与 payload 不一致');
+    if (!sourceMatch) problems.push('missing D2 source panel check record');
+    else if (sourceMatch[1] === 'fail') problems.push('D2 source panel content does not match the payload');
     const editMatch = selftest.match(/edit:(ok|fail)\(([^)]*)\)/);
-    if (!editMatch) problems.push('缺少改字检查记录');
-    else if (editMatch[1] !== 'ok') problems.push(`改字未同步到页面 / 导出 / 源码（${editMatch[2]}）`);
+    if (!editMatch) problems.push('missing text edit check record');
+    else if (editMatch[1] !== 'ok') problems.push(`text edit did not propagate to page / export / source (${editMatch[2]})`);
     const brandMatch = selftest.match(/brand:(ok|fail)\(([^)]*)\)/);
-    if (!brandMatch) problems.push('缺少标识（Logo / 签名）检查记录');
-    else if (brandMatch[1] !== 'ok') problems.push(`标识未同步到页面 / 导出（${brandMatch[2]}）`);
+    if (!brandMatch) problems.push('missing branding (logo / signature) check record');
+    else if (brandMatch[1] !== 'ok') problems.push(`branding did not propagate to page / export (${brandMatch[2]})`);
     const titleMatch = selftest.match(/title:(ok|fail|none)(?:\(([^)]*)\))?/);
-    if (!titleMatch) problems.push('缺少图内标题检查记录');
-    else if (titleMatch[1] === 'fail') problems.push(`图内标题隐藏 / 恢复未同步到页面 / 导出（${titleMatch[2]}）`);
-    if (logs.length) problems.push(`页面报错: ${logs.join(' | ')}`);
+    if (!titleMatch) problems.push('missing in-diagram title check record');
+    else if (titleMatch[1] === 'fail') problems.push(`in-diagram title hide / restore did not propagate to page / export (${titleMatch[2]})`);
+    if (logs.length) problems.push(`page errors: ${logs.join(' | ')}`);
 
     if (outDir) {
       mkdirSync(outDir, { recursive: true });
@@ -293,7 +303,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
         writeFileSync(path.join(outDir, `${name}-animated.svg`), state.animatedFile);
       }
     }
-    if (saveAnim && !state.animatedFile) console.log('  提示: 页面里没有动画 SVG，已忽略 --anim');
+    if (saveAnim && !state.animatedFile) console.log('  Note: the page has no animated SVG; ignoring --anim');
 
     if (screenshotPath) {
       mkdirSync(path.dirname(screenshotPath), { recursive: true });
@@ -304,25 +314,25 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
       writeFileSync(screenshotPath, Buffer.from(shot.result.data, 'base64'));
     }
 
-    console.log(`自检: ${problems.length ? '失败' : '通过'}`);
-    console.log(`  模式: 默认打开${initialMode === 'animated' ? '动态' : '静态'}，页面内可切换 静态 / 动态、SVG / Sketch 与画布背景`);
+    console.log(`Self-test: ${problems.length ? 'FAILED' : 'PASSED'}`);
+    console.log(`  Mode: opens ${initialMode === 'animated' ? 'animated' : 'static'} by default; the page can switch static / animated, SVG / Sketch and canvas background`);
     console.log(`  ${selftest.replace(/\s+/g, ' ').slice(0, 400)}`);
-    console.log(`  页面状态: 按钮=${state.play} 当前标签=${state.tab} 页码=${state.counter} 动画数=${state.anims}`);
+    console.log(`  Page state: button=${state.play} current tab=${state.tab} page=${state.counter} animations=${state.anims}`);
     const titleState = (selftest.match(/title:(ok|fail|none)(?:\(([^)]*)\))?/) || [])[1];
-    if (titleState) console.log(`  图内标题: ${titleState === 'none' ? '无（不显示开关）' : `可隐藏，隐藏 / 恢复检查${titleState === 'ok' ? '通过' : '失败'}`}`);
-    if (state.zoom) console.log(`  铺满宽度缩放:${state.zoom}（1440×1000 视口实测，低于 45% 时文字难以阅读）`);
-    if (outDir) console.log(`  已导出: ${outDir}（${state.slugs.length} 张 PNG + SVG，${saveAnim && state.animatedFile ? '含动画 SVG，' : ''}all-boards@2x.zip）`);
-    if (screenshotPath) console.log(`  截图: ${screenshotPath}（${statSync(screenshotPath).size} 字节）`);
+    if (titleState) console.log(`  In-diagram title: ${titleState === 'none' ? 'none (no toggle shown)' : `hideable, hide / restore check ${titleState === 'ok' ? 'passed' : 'failed'}`}`);
+    if (state.zoom) console.log(`  Fit-width zoom: ${state.zoom} (measured at 1440x1000; text is hard to read below 45%)`);
+    if (outDir) console.log(`  Exported: ${outDir} (${state.slugs.length} PNG + SVG, ${saveAnim && state.animatedFile ? 'including animated SVG, ' : ''}all-boards@2x.zip)`);
+    if (screenshotPath) console.log(`  Screenshot: ${screenshotPath} (${statSync(screenshotPath).size} bytes)`);
     if (problems.length) {
       for (const p of problems) console.error(`  - ${p}`);
       exitCode = 1;
     }
   } catch (error) {
-    console.error(`自检失败: ${error.message}`);
+    console.error(`Self-test failed: ${error.message}`);
     exitCode = 1;
   } finally {
-    try { ws?.close(); } catch { /* 忽略 */ }
-    try { child.kill(); } catch { /* 忽略 */ }
+    try { ws?.close(); } catch { /* ignore */ }
+    try { child.kill(); } catch { /* ignore */ }
   }
   process.exit(exitCode);
 })();

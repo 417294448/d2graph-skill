@@ -1,70 +1,70 @@
-# D2 语法速查与避坑
+# D2 syntax cheat sheet and pitfalls
 
-基于 D2 v0.11.0（`@d2lang/d2` 内置 WASM）。完整文档：https://d2lang.com/tour/intro/
+Based on D2 v0.11.0 (`@d2lang/d2` built-in WASM). Full docs: https://d2lang.com/tour/intro/
 
-## 形状
+## Shapes
 
 ```d2
-x                          # 节点
+x                          # node
 pg: PostgreSQL             # key: label
-Cloud: 云 {shape: hexagon} # 指定形状（也可写成 Cloud.shape: cloud）
-a; b; c                    # 分号：一行多个节点
+Cloud: Cloud {shape: hexagon} # specify shape (also Cloud.shape: cloud)
+a; b; c                    # semicolon: multiple nodes on one line
 ```
 
-- 默认形状 `rectangle`。
-- 常用 `shape`：`rectangle` `square` `page` `parallelogram` `document` `cylinder` `queue` `package` `step` `callout` `stored_data` `person` `diamond` `oval` `circle` `hexagon` `cloud` `text` `image` `sequence-diagram` `sql-table` `class`。
-- v0.11 起 `sequence_diagram` / `sql_table` 等下划线写法已废弃（构建会打 warning，D2 1.0 移除），统一用连字符写法。
-- `circle`/`square` 保持 1:1 比例。
-- `person` 的头部是椭圆、宽度随标签伸缩：标签超过 3 个汉字人形就会被压扁，缩小 `font-size` 或指定 `width`/`height` 都救不回来。标签长就改用 `shape: rectangle`（保留 actor 配色与圆角），或把标签压短。
-- `cylinder` 标签全局规则（所有模板都适用，含自带 classes 的例外模板）：文字尽量显示在直筒柱体上，不能压到顶部或底部椭圆。cylinder 的文字定位偏下：顶、底各占固定 `ry = 24` 的椭圆（与宽度无关），直筒「肚子」只有 `height - 48`，D2 还会把文字块相对节点中线整体下移约 13px。显式写小 `height` 会让文案压到底部椭圆：单行需 `≥ 92`（推荐 96）、两行需 `≥ 112`（推荐 120）、三行需 `≥ 149`（之后每多一行 +37，推荐再加 8）；不写 `height` 时 D2 会按文案自动给足高度（单行约 113–118、两行约 129–134），文字自然落在肚子里。模板自带圆柱类（如 `store`、`db_node`）同样遵守；`build.mjs` 会对 `class: store` / `shape: cylinder` 且高度不足的节点打 warning。
-- key 不区分大小写；`x` 和 `X` 是同一个节点。
+- Default shape is `rectangle`.
+- Common `shape`s: `rectangle` `square` `page` `parallelogram` `document` `cylinder` `queue` `package` `step` `callout` `stored_data` `person` `diamond` `oval` `circle` `hexagon` `cloud` `text` `image` `sequence-diagram` `sql-table` `class`.
+- Since v0.11, underscored forms like `sequence_diagram` / `sql_table` are deprecated (the build warns; removed in D2 1.0); use the hyphenated form uniformly.
+- `circle`/`square` keep a 1:1 aspect ratio.
+- A `person`'s head is an ellipse whose width scales with the label: labels longer than 3 CJK characters (or about 7 Latin characters) squash the figure, and shrinking `font-size` or specifying `width`/`height` can't save it. For long labels, switch to `shape: rectangle` (keeping the actor colors and rounded corners), or shorten the label.
+- Global rule for `cylinder` labels (applies to all templates, including exception templates with their own classes): keep text on the straight barrel as much as possible; it must not overlap the top or bottom ellipse. Cylinder text is positioned low: the top and bottom each occupy a fixed `ry = 24` ellipse (independent of width), the straight "belly" is only `height - 48`, and D2 shifts the text block down by about 13px relative to the node centerline. An explicitly small `height` makes text press into the bottom ellipse: a single line needs `≥ 92` (recommended 96), two lines need `≥ 112` (recommended 120), three lines need `≥ 149` (+37 per extra line, recommended +8 more); without `height`, D2 sizes it automatically to fit the text (about 113–118 for one line, 129–134 for two lines), so text naturally sits in the belly. Template-specific cylinder classes (such as `store`, `db_node`) follow the same rule; `build.mjs` warns on `class: store` / `shape: cylinder` nodes whose height is too small.
+- Keys are case-insensitive; `x` and `X` are the same node.
 
-## 连接
+## Connections
 
 ```d2
-a -> b                 # 单向
+a -> b                 # one-way
 a <- b
 a <-> b
-a -- b                 # 无箭头
-a -> b: 标签
-a -> b -> c: 标签      # 链式（标签应用到每一段）
-a -> b: 标签 {
+a -- b                 # no arrowhead
+a -> b: label
+a -> b -> c: label     # chain (label applies to each segment)
+a -> b: label {
   style.stroke: red
 }
-high -> ec2 <- low: 托管   # 多端
+high -> ec2 <- low: managed   # multiple endpoints
 ```
 
-- 连接必须引用 key，不能引用 label。
-- 重复连接是新增多条，不是覆盖。
-- 允许环。
-- **往返关系优先写两条独立连线**（`a -> b: 请求` 与 `b -> a: 响应`），各标各的方向；`<->` 只在确需合并、或反向线会明显绕行时使用。同一对节点的两条反向线在 D2 原生渲染下标签可能靠得很近或重叠，必要时缩短标签、把说明移进节点第二行，或改用 `<->`。
-- 箭头类型：默认 `triangle`，可设 `source-arrowhead` / `target-arrowhead` 的 `shape`：`triangle` `arrow` `diamond` `circle` `box` `cf-one` `cf-many` `cross` 等。
-- 引用已有连接：`(a -> b)[0].style.stroke: red`（按创建顺序编号）。
-- 连接连到连接（文档 `connecting-to-connections` 的 `(a -> b)[0] -> (c -> d)[0]`、分支挂在连线上）需要更新的 D2 构建；本 skill 内置 WASM v0.11.0 校验会报 `connection missing destination`，不支持。
-- 连线样式原生支持：`style.stroke` / `stroke-width` / `stroke-dash`（虚线，渲染为 `stroke-dasharray`），节点可用 `stroke` + `stroke-width` + `border-radius` 画圆角彩色边框；页面里 `E` 切边框风格、`L` 切划线风格。
+- Connections must reference keys, not labels.
+- Duplicate connections add multiple connections instead of overwriting.
+- Cycles are allowed.
+- **Prefer two independent connections for round trips** (`a -> b: Request` and `b -> a: Response`), each labeling its own direction; use `<->` only when they truly must be merged, or when the reverse line would detour noticeably. Two opposite lines between the same pair of nodes may have labels very close or overlapping under D2 native rendering; when necessary, shorten labels, move explanations into the node's second line, or switch to `<->`.
+- Arrowhead types: default `triangle`; you can set `shape` on `source-arrowhead` / `target-arrowhead`: `triangle` `arrow` `diamond` `circle` `box` `cf-one` `cf-many` `cross`, etc.
+- Referencing an existing connection: `(a -> b)[0].style.stroke: red` (numbered by creation order).
+- Connection to connection (the docs' `connecting-to-connections` case `(a -> b)[0] -> (c -> d)[0]`, branches attached to a connection) needs a newer D2 build; this skill's built-in WASM v0.11.0 validation reports `connection missing destination` and does not support it.
+- Connection styling is natively supported: `style.stroke` / `stroke-width` / `stroke-dash` (dashed, rendered as `stroke-dasharray`); nodes can use `stroke` + `stroke-width` + `border-radius` to draw rounded colored borders; in the page, `E` switches border style and `L` switches line style.
 
-## 容器与嵌套
+## Containers and nesting
 
 ```d2
-cloud: 云 {
+cloud: Cloud {
   aws: AWS {
-    lb: 负载均衡
-    db: 数据库
+    lb: Load balancer
+    db: Database
   }
 }
 aws.lb -> aws.db
 ```
 
-- `a.b.c` 引用嵌套节点。
-- 子节点可引用父级：`_` 代表父容器。
-- 容器支持 `label`、`direction`、`near`、`grid-rows`/`grid-columns` 等。
+- `a.b.c` references nested nodes.
+- Child nodes can reference the parent: `_` represents the parent container.
+- Containers support `label`, `direction`, `near`, `grid-rows`/`grid-columns`, etc.
 
-## 文本与代码块
+## Text and code blocks
 
 ```d2
 title: |md
-  # 标题
-  - 列表
+  # Title
+  - List
 | { near: top-center }
 
 code: |go
@@ -76,14 +76,14 @@ f: |latex
 |
 ```
 
-- Markdown 块默认渲染为文本；要当作节点用：`title.shape: rectangle`。
-- 支持 `md`/`markdown`、`tex`/`latex`、`js`、`go`、`py`、`ts`、`rb`，其它语言按纯文本高亮。
-- `shape: text` 用于纯文本标题（不画框），常配合 `near: top-center`。
-- `\n` 在普通标签里换行。
+- Markdown blocks render as text by default; to use one as a node: `title.shape: rectangle`.
+- Supports `md`/`markdown`, `tex`/`latex`, `js`, `go`, `py`, `ts`, `rb`; other languages highlight as plain text.
+- `shape: text` is for plain-text titles (no frame), often paired with `near: top-center`.
+- `\n` breaks lines in ordinary labels.
 
-## 样式
+## Styles
 
-设置在节点、连接或容器上：
+Set on nodes, connections, or containers:
 
 ```d2
 x.style.fill: "#ffe8cc"
@@ -98,59 +98,59 @@ x.style.bold: true
 x.style.italic: true
 x.style.underline: true
 x.style.shadow: true
-x.style.multiple: true       # 叠层效果（存储/页面）
-x.style.3d: true             # 仅 rectangle/square
+x.style.multiple: true       # stacked effect (storage/page)
+x.style.3d: true             # rectangle/square only
 x.style.double-border: true
 x.style.fill-pattern: dots   # dots|lines|grain|none
 x.style.text-transform: uppercase
-x.style.animated: true       # 节点/连线流动动画
+x.style.animated: true       # node/connection flow animation
 x.style.font: mono
 ```
 
-- 颜色支持 CSS 颜色名、十六进制（hex 要加引号）、部分渐变：`"linear-gradient(#f69d3c, #3f87a6)"`。
-- 根级背景/边框：`style.fill`、`style.stroke` 等写在顶层（作用于画布）。
-- 全局默认样式用通配：`*.style.fill: white`，或 `*.style.opacity: 0.25`。
+- Colors support CSS color names, hex (hex must be quoted), and some gradients: `"linear-gradient(#f69d3c, #3f87a6)"`.
+- Root-level background/border: `style.fill`, `style.stroke`, etc. written at top level (applies to the canvas).
+- Global default styles via globs: `*.style.fill: white`, or `*.style.opacity: 0.25`.
 
-## 主题
+## Themes
 
 ```d2
 vars: {
   d2-config: {
-    theme: 0          # 0 = Neutral Default；也支持名称如 "Terminal"
-    dark-theme: 200   # 深色主题；页面跟随系统颜色
+    theme: 0          # 0 = Neutral Default; names like "Terminal" also work
+    dark-theme: 200   # dark theme; the page follows the system color scheme
   }
 }
 ```
 
-- 内置 300+（Terminal 等）和 200 系深色主题；构建脚本默认 theme 0 / dark 200。
-- `theme-overrides` 可改主题色（不常用）。
+- Built-in 300+ themes (Terminal, etc.) and 200-series dark themes; the build script defaults to theme 0 / dark 200.
+- `theme-overrides` can change theme colors (rarely used).
 
-## 类、通配、变量、导入
+## Classes, globs, variables, imports
 
 ```d2
 classes: {
   hot: { style.fill: "#ffe8cc" }
 }
 x.class: hot
-y.class: [hot; other]      # 多类从左到右应用
+y.class: [hot; other]      # multiple classes applied left to right
 
-# glob：作用于匹配的所有节点
+# glob: applies to all matching nodes
 *.style.font-size: 14
-*.style.opacity: 0.3        # 批量设置透明度
-**.*                         # 递归
+*.style.opacity: 0.3        # batch-set opacity
+**.*                         # recursive
 
-# 变量与替换
+# variables and substitution
 vars: { color: "#ffe8cc" }
 a.style.fill: ${color}
 
-# 导入（WASM 支持通过 fs 映射文件，但本 skill 的单文件构建只读单个 .d2）
-# 不建议在页面流程里使用外部导入
+# imports (WASM supports mapping files via fs, but this skill's single-file build only reads a single .d2)
+# external imports are not recommended in the page workflow
 ```
 
-- 通配可批量修改样式，例如 `*.style.opacity: 0.3` 淡化整图。
-- 连接也可用通配修改，但要注意端点引用要写完整 ID。
+- Globs can batch-modify styles, e.g. `*.style.opacity: 0.3` dims the whole diagram.
+- Connections can also be modified via globs, but endpoint references must use full IDs.
 
-## 网格
+## Grids
 
 ```d2
 grid: {
@@ -160,20 +160,20 @@ grid: {
 }
 ```
 
-- `grid-rows` / `grid-columns` 控制填充方向（先写的为主方向）。
-- `grid-gap` / `horizontal-gap` / `vertical-gap`。容器内相邻节点之间的连线带标签时，`vertical-gap` 取 64–80、`horizontal-gap` 取 72–96；无标签的纯链条才用 20–28。
-- 网格内可放容器、sequence diagram 等。
-- 网格会按书写顺序摆放子节点；需要固定竖排顺序时用 `grid-rows: N`（N = 子节点数）。
-- 不要给网格格子连边，连线只连到网格容器本身。
+- `grid-rows` / `grid-columns` control fill direction (whichever is written first is the main direction).
+- `grid-gap` / `horizontal-gap` / `vertical-gap`. When connections between adjacent nodes inside a container carry labels, use `vertical-gap` 64–80 and `horizontal-gap` 72–96; only unlabeled pure chains use 20–28.
+- Grids can contain containers, sequence diagrams, etc.
+- Grids place children in written order; to fix vertical order, use `grid-rows: N` (N = number of child nodes).
+- Don't connect grid cells; connections target only the grid container itself.
 
-## 序列图与表格
+## Sequence diagrams and tables
 
 ```d2
 orders: {
   shape: sequence-diagram
-  client -> api: 下单
-  api -> db: 写入
-  api -> client: 返回
+  client -> api: Place order
+  api -> db: Write
+  api -> client: Return
 }
 
 users: {
@@ -183,40 +183,50 @@ users: {
 }
 ```
 
-- 序列图内顺序即绘制顺序；不连线的嵌套对象是注释。整张图就是时序图时，把 `shape: sequence-diagram` 写在顶层（见 `templates/sequence.d2`）。
-- 时序图参与方表头统一外观（参考 arka-diagram）：用 `templates/sequence.d2` 里的 `seq_*` 调色板类（如 `seq_blue`、`seq_purple`），同规格方角卡片：浅色底 + 2px 同色系描边 + 同色系深色文字、`bold: false` 常规字重，无阴影；标签用单行，避免圆柱/人形等不同高度表头导致顶部不齐。新 `sequence-diagram` 语法默认把连线标签渲染为 18px、表头加粗且无流动动画：消息必须按请求/返回挂 `class: seq_req` / `class: seq_res`（模板已设 `font-size: 13` 与 `animated: true`），标签按 `"1. ..."` 编号，`N7` 用 `#FFFFFF` 保证标签白底衬；`build.mjs` 会对此打 warning。
-- `sql-table` 每个字段的值为类型，约束用 `{constraint: primary-key|foreign-key|unique}`（下划线写法已废弃）。
-- 连接可指向具体列（ELK/TALA），如 `orders.user_id -> users.id`。
+- Order within a sequence diagram is drawing order; nested objects without connections are notes. When the whole diagram is a sequence diagram, write `shape: sequence-diagram` at the top level (see `templates/sequence.d2`). The legacy `sequence_diagram` shape is deprecated and will be removed in D2 1.0; group phases with containers that set `shape: edge-group` (the template uses `class: seq_group`).
+- Participant headers in sequence diagrams share a uniform appearance: use the `seq_*` card classes in `templates/sequence.d2` (`seq_caller`, `seq_purple`, `seq_rose`, `seq_orange`, `seq_green`, `seq_teal`, `seq_slate`), same-spec rounded rectangle cards (2px stroke, 8px radius, 13px regular text, no shadow), distinguished by fill / font color only; use single-line labels to avoid uneven top alignment from different header heights (cylinder/person, etc.). The new `sequence-diagram` syntax renders connection labels at 18px by default, bolds headers, and has no per-connection styling: messages must carry `class: seq_req` (indigo solid), `class: seq_res` (teal dashed return with arrowhead), `class: seq_self` (orange self-call) or `class: seq_async` (indigo dashed, animated async push); all four set 13px labels and the template colors, number labels as `"1. ..."`, and use `#FFFFFF` for `N7` to guarantee a white label background; `build.mjs` warns about this.
+- Each field value in `sql-table` is its type; constraints use `{constraint: primary-key|foreign-key|unique}` (the underscore form is deprecated).
+- Connections can point to specific columns (ELK/TALA), e.g. `orders.user_id -> users.id`.
 
-## 定位、手绘、交互
+## Positioning, sketch, interaction
 
-- `near`：标题/图例/说明放到画布边（`top-center`、`bottom-center`、`left-center` 等）或放到另一个节点旁（TALA）。
-- TALA 支持 `top` / `left` 锁定位置；本 skill 默认用 ELK 更稳定。
-- 布局引擎：`elk` 用于架构、部署、高密度拓扑、字段级端口、容器与 grid，以及 CI/CD 流水线模板（四阶段 grid + 平台底座，模板已固定）；`dagre` 用于线性步骤、条件分支、回退、状态机与泳道；`tala` 用于组织架构、数据管道、部署架构、组件架构与业务流程图模板（模板已固定），其他架构类图仅在过宽时作为备选，有随机性且可能改变主链方向。在 `vars.d2-config.layout-engine` 声明即可，`build.mjs` 未传 `--layout` 时会读取它。
-- 不要为了统一而改模板默认引擎：非模板默认的线性流水线类图仅在主链明显线性且 ELK 不清晰时试 Dagre；架构类仅在简化结构后仍过宽时试 TALA。切换后必须重跑 `check.mjs` 并查看完整 PNG。
-- `sketch`（手绘）由构建脚本以渲染选项同时预渲染 SVG / Sketch 两套图，页面内按 `R` 切换，无需在 `.d2` 中配置。
-- `tooltip` / `link` 用于交互，但导出 PNG 时 tooltip 会变为附录编号；页面导出场景里非必要不要用。
+- `near`: place titles/legends/notes at canvas edges (`top-center`, `bottom-center`, `left-center`, etc.) or next to another node (TALA).
+- TALA supports `top` / `left` to lock positions; this skill defaults to ELK for stability.
+- Layout engines: `elk` is for architecture, deployment, high-density topology, field-level ports, containers and grids; `dagre` is for linear steps, conditional branches, fallbacks, state machines, and swimlanes; `tala` is for the org-chart, data-pipeline, deployment, microservices, flowchart and CI/CD templates (fixed in the templates; CI/CD keeps its four-stage grid plus platform base), and is only a fallback for other architecture diagrams when too wide — it is random and may change main chain direction. Declare it in `vars.d2-config.layout-engine`; `build.mjs` reads it when `--layout` is not passed.
+- Don't change a template's default engine just for consistency: for non-template-default linear pipeline diagrams, try Dagre only when the main chain is clearly linear and ELK is unclear; for architecture diagrams, try TALA only when it's still too wide after simplifying the structure. After switching, you must rerun `check.mjs` and inspect the full PNG.
+- `sketch` (hand-drawn) is pre-rendered by the build script as both SVG / Sketch versions at once using render options; switch with `R` in the page, no `.d2` configuration needed.
+- `tooltip` / `link` are for interaction, but tooltips become appendix numbers when exporting PNG; avoid them in page-export scenarios unless necessary.
 
-## 构图关键字
+## Composition keywords
 
-本 skill 每次只生成一张图：**不要使用 `layers` / `scenarios` / `steps`**，`build.mjs` 检测到多画板会直接报错。D2 的多画板能力与本流程无关，这里不展开。
+This skill generates only one diagram at a time: **do not use `layers` / `scenarios` / `steps`**; `build.mjs` errors out immediately when multi-artboard syntax is detected. D2's multi-artboard capability is unrelated to this workflow and is not covered here.
 
-## 保留字避坑（重要）
+## Reserved-word pitfalls (important)
 
-以下词不能直接当作节点 key（会被解析为属性，或与连接语法冲突）：
+The following words cannot be used directly as node keys (they are parsed as properties, or conflict with connection syntax):
 
-`label` `style` `icon` `link` `tooltip` `near` `shape` `width` `height` `class` `direction` `top` `left` `grid-rows` `grid-columns` `grid-gap` `horizontal-gap` `vertical-gap` `source-arrowhead` `target-arrowhead` `constraint` `layers` `scenarios` `steps` `classes` `vars` 等。
+`label` `style` `icon` `link` `tooltip` `near` `shape` `width` `height` `class` `direction` `top` `left` `grid-rows` `grid-columns` `grid-gap` `horizontal-gap` `vertical-gap` `source-arrowhead` `target-arrowhead` `constraint` `layers` `scenarios` `steps` `classes` `vars`, etc.
 
-- 若确实需要同名节点，用引号包起来或换 ID（如 `mcp_icon`），label 显示中文/原文。
-- `.d2` 里 `icon: xxx` 即使 xxx 不是 URL，也会被当作图片路径；浏览器会请求这个路径，页面自检会报缺资源。构建脚本也会警告非内嵌资源。
+- If you really need a node with that name, quote it or change the ID (e.g. `mcp_icon`), and let the label show the localized text.
+- In `.d2`, `icon: xxx` is treated as an image path even if xxx isn't a URL; the browser will request that path, and the page self-check reports missing resources. The build script also warns about non-embedded resources.
 
-## 常见写法陷阱
+## Common syntax pitfalls
 
-- **文件不要带 BOM**：PowerShell `Set-Content` 等工具会写入 BOM，D2 会把首行 `vars:` 解析成游离节点，表现为形状数暴增、标题回退成文件名。`build.mjs` 读取时会自动去掉 BOM，但用其它工具校验时仍会踩坑。
-- **注释只有 `#`**：`//` 不是注释，`// 说明文字` 会被当成一个节点，导致形状数暴增、画布异常变宽（实测 4 列图被撑到 8000px+ 宽）。`build.mjs` 检到以 `//` 开头的形状会直接报错。
-- hex 颜色必须加引号：`style.fill: "#ffe8cc"`（否则 `#` 后面被当作注释）。
-- 连接标签里的 `#` 也要处理（用引号或避开）。
-- 节点 key 支持空格（`a shape`），但为避免引用歧义，建议用英文 ID + 中文 label。
-- 覆盖样式时节点路径要写完整（嵌套节点用 `a.b.c.style.fill`）；引用已有连接用 `(a -> b)[0]`，即使只有一条也要写 `[0]`。
-- `*.style.opacity: 0.3` 会作用于所有当前作用域节点；要排除某节点需显式再设 `1`。
-- 修改节点的 fill 会覆盖主题色；改回时可用 `style.fill: transparent` 或重置为具体颜色。
+- **Do not include a BOM in the file**: tools like PowerShell `Set-Content` write a BOM, and D2 parses the first line `vars:` as a stray node, causing a shape count explosion and the title falling back to the filename. `build.mjs` strips the BOM automatically when reading, but other validation tools still trip on it.
+- **Comments are `#` only**: `//` is not a comment; `// explanatory text` is treated as a node, causing a shape count explosion and an abnormally wide canvas (measured: a 4-column diagram stretched beyond 8000px wide). `build.mjs` errors out directly if it detects a shape starting with `//`.
+- Hex colors must be quoted: `style.fill: "#ffe8cc"` (otherwise everything after `#` is treated as a comment).
+- Handle `#` inside connection labels too (quote it or avoid it).
+- Node keys support spaces (`a shape`), but to avoid reference ambiguity, prefer English IDs + labels in the language of the request.
+- When overriding styles, write node paths in full (nested nodes use `a.b.c.style.fill`); reference existing connections with `(a -> b)[0]` — even if there's only one, write `[0]`.
+- `*.style.opacity: 0.3` applies to all nodes in the current scope; to exclude a node, explicitly set it back to `1`.
+- Changing a node's fill overrides the theme color; to revert, use `style.fill: transparent` or reset to a specific color.
+
+## Multilingual text
+
+- `.d2` files are UTF-8; labels may use any script (Chinese, Japanese, Korean, Cyrillic, Greek, Arabic, Hebrew, etc.). Write diagram text in the language of the user's request unless asked otherwise.
+- Use ASCII identifiers for node keys and classes (`user`, `order_service`), and put the localized words in labels. This keeps references, globs and `--layout` patterns predictable.
+- **Fonts**: the page and exports render non-Latin text with the system fonts of the machine opening the page (no web fonts are embedded). PNG and GIF exports may therefore differ slightly between machines; SVG keeps the text and stays portable.
+- **Full-width widths**: CJK and Hangul characters are roughly twice as wide as Latin letters. Size node `width`/`height` for them when you pre-size cards; `build.mjs` counts CJK and Hangul characters as full-width in its wide `person` label warning (other label sizes are measured by D2 itself).
+- **Diagram language**: `build.mjs` detects the diagram language from the diagram text and applies it to the diagram frame and exported SVGs (the page toolbar stays English, `<html lang="en">`). Detection returns `zh-CN` or `zh-TW` (by Traditional vs Simplified character counts), `ja`, `ko`, `ru`, `ar`, `he`, `el`, `hi`, `th`, or falls back to `en` for Latin-script text (other Cyrillic languages such as Ukrainian or Serbian also resolve to `ru` unless overridden). Kana selects Japanese and Hangul selects Korean over Han characters, but a stray kana in Chinese text needs a meaningful share (at least 1/10 of the Han count) to flip the page. For ambiguous cases (Latin-script languages other than English, kanji-only Japanese without kana) set `lang` explicitly via `vars.d2-config.data.lang` (for example `data: { lang: fr }`) or `--lang fr`.
+- **Right-to-left scripts** (Arabic, Hebrew): D2's layout does not re-order or shape runs for bidi. Keep RTL labels short (ideally a single line or a single word with numbers/identifiers), and avoid mixing RTL text with long Latin sequences in one label; put longer explanations in the delivery notes instead.
+- **Output paths stay ASCII**: workspace folder and file names should use an English kebab-case slug (for example `order-flow`, `architecture-overview`), so they are safe on every file system and shell.

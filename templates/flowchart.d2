@@ -1,17 +1,17 @@
-# 模板: 业务流程 / 企业审批流程图 (flowchart)
-# 回答: 一件事按哪几个阶段推进、阶段内在哪些节点分支/回退、怎样结束
-# 适用: 审批流程、业务办理流程、采购/付款/报销等企业流程、操作 SOP、故障处理步骤
-# 预算: 4 个阶段容器（stage_1 ~ stage_4），每阶段 4–6 个节点，约 25–35 个形状
-# 改写:
-#   - 保留 vars 的 layout-engine: tala、theme: 0、pad: 36、direction: down 与全部 classes，只改 vars title / description / data.root、顶部 title 标题块与正文
-#   - 结构固定为四阶段纵向流程：外层 flow 容器用 stage_grid（grid-columns: 1 / grid-rows: 4 / grid-gap: 44）把 p1–p4 从上到下排开，每个阶段容器 direction: right 让阶段内节点横向展开
-#   - 布局固定 tala：四阶段容器等宽对齐、阶段内回退闭环由 tala 自动排布（不要改回 elk / dagre）；start_node / end_node / closed_node 带 label.near: center-center，防止 tala 把椭圆标签挪到形状外
-#   - 阶段配色：p1 用 stage_1 浅灰、p2 用 stage_2 浅蓝、p3 用 stage_3 浅青、p4 用 stage_4 浅琥珀；阶段名写「01 · 阶段名 (English)」
-#   - 节点类：start_node 深色起始椭圆、end_node 绿色结束椭圆、closed_node 淡红驳回终止椭圆、step_node 白色常规步骤卡片、core_node 靛蓝核心步骤、doc_node 淡黄产出文档（page）、warn_node 橙色异常处理、decision_node 紫色判断菱形（标签以"？"结尾）
-#   - 连线语义：main_line 蓝实线主干流程、pass_line 绿实线校验通过、branch_line 紫虚线分级分支、loop_line 橙虚线异常退回闭环、reject_line 红虚线驳回终止；判断节点的出边必须带标签（是/否 + 条件说明）
-#   - 阶段内闭环回退写在阶段容器内；跨阶段主链用 pass_line 连到下一阶段入口节点（如 p1.budget_gate -> p2.sourcing）
-#   - 顶部保留 title markdown 标题块（near: top-center、透明无边框）：一级标题写图名（可附英文名），下一行写五类连线语义；vars.title 与标题一致
-#   - 本模板自带专属样式（stage_grid / stage_* / start_node / end_node / closed_node / step_node / core_node / doc_node / warn_node / decision_node / main_line / pass_line / branch_line / loop_line / reject_line），不套用其他模板的统一 classes / theme-overrides
+# Template: Business Process / Enterprise Approval Flowchart (flowchart)
+# Answers: Which stages does a task go through, where does it branch/loop back within a stage, and how does it end?
+# Use for: approval flows, business handling processes, enterprise processes like procurement/payment/expense, operational SOPs, incident handling steps
+# Budget: 4 stage containers (stage_1 ~ stage_4), 4–6 nodes per stage, about 25–35 shapes
+# Adaptation rules:
+#   - Keep vars layout-engine: tala, theme: 0, pad: 36, direction: down, and all classes; only change vars title / description / data.root, the top title block, and the body
+#   - Structure is fixed as a four-stage vertical flow: the outer flow container uses stage_grid (grid-columns: 1 / grid-rows: 4 / grid-gap: 44) to stack p1–p4 top to bottom, and each stage container sets direction: right so its nodes lay out horizontally
+#   - Layout is fixed to tala: the four stage containers align to equal widths and in-stage loop-backs are arranged automatically by tala (do not switch back to elk / dagre); start_node / end_node / closed_node set label.near: center-center to stop tala from moving oval labels outside the shape
+#   - Stage colors: p1 uses stage_1 light gray, p2 uses stage_2 light blue, p3 uses stage_3 light teal, p4 uses stage_4 light amber; stage names read "01 · Stage Name"
+#   - Node classes: start_node dark start oval, end_node green end oval, closed_node light red rejection end oval, step_node white regular step card, core_node indigo key step, doc_node light yellow output document (page), warn_node orange exception handling, decision_node purple decision diamond (label ends with "?")
+#   - Edge semantics: main_line blue solid main flow, pass_line green solid check passed, branch_line purple dashed tiered branch, loop_line orange dashed exception loop-back, reject_line red dashed rejection end; outgoing edges from decision nodes must carry labels (Yes/No + condition)
+#   - In-stage loops are written inside the stage container; cross-stage main links use pass_line to the entry node of the next stage (e.g. p1.budget_gate -> p2.sourcing)
+#   - Keep the top title markdown block (near: top-center, transparent borderless): the H1 is the diagram name (an English subtitle is optional), and the next line explains the five edge types; vars.title matches the title
+#   - This template has dedicated styles (stage_grid / stage_* / start_node / end_node / closed_node / step_node / core_node / doc_node / warn_node / decision_node / main_line / pass_line / branch_line / loop_line / reject_line) and does not use the shared classes / theme-overrides of other templates
 
 vars: {
   d2-config: {
@@ -24,8 +24,8 @@ vars: {
 direction: down
 
 title: ||md
-  # 企业标准采购与付款审批业务流程图 (Procurement-to-Pay Process)
-  蓝实线：主干流程　|　绿实线：校验通过　|　紫虚线：分级分支　|　橙虚线：异常退回闭环　|　红虚线：驳回终止
+  # Enterprise Procurement-to-Pay Approval Flow
+  Blue solid: main flow  |  Green solid: check passed  |  Purple dashed: tiered branch  |  Orange dashed: exception loop  |  Red dashed: rejection end
 || {
   near: top-center
   style: {
@@ -273,73 +273,73 @@ classes: {
 flow: {
   class: stage_grid
 
-  p1: "01 · 需求发起与预算初审 (Initiation & Budget Check)" {
+  p1: "01 · Initiation & Budget Check" {
     class: stage_1
 
-    start: "开始 · 发起采购" {class: start_node}
-    apply: "填报采购需求单\n物品明细 · 交期 · 科目" {class: step_node}
-    dept_review: "业务必要性初审\n部门负责人核准" {class: step_node}
-    budget_gate: "部门预算\n是否充足？" {class: decision_node}
-    budget_fix: "削减需求或申请追加预算\n修正后重新提审" {class: warn_node}
+    start: "Start · Request" {class: start_node}
+    apply: "Fill Purchase Request\nItems · Lead Time · Account" {class: step_node}
+    dept_review: "Business Need Review\nDept. Head Approval" {class: step_node}
+    budget_gate: "Dept. Budget\nSufficient?" {class: decision_node}
+    budget_fix: "Trim Scope or Request More\nResubmit After Revision" {class: warn_node}
 
     start -> apply: {class: main_line}
-    apply -> dept_review: "提交初审" {class: main_line}
-    dept_review -> budget_gate: "系统校验" {class: main_line}
-    budget_gate -> budget_fix: "否：预算不足" {class: loop_line}
-    budget_fix -> apply: "退回调整" {class: loop_line}
+    apply -> dept_review: "Submit review" {class: main_line}
+    dept_review -> budget_gate: "System check" {class: main_line}
+    budget_gate -> budget_fix: "No: Insufficient" {class: loop_line}
+    budget_fix -> apply: "Return to adjust" {class: loop_line}
   }
 
-  p2: "02 · 寻源比价与合规审批 (Sourcing & Approval)" {
+  p2: "02 · Sourcing & Approval" {
     class: stage_2
 
-    sourcing: "供应商寻源比价\n不少于 3 家报价对比" {class: step_node; style.stroke: "#3B82F6"}
-    amt_gate: "采购金额\n> 5 万元？" {class: decision_node}
-    mgr_approve: "常规审批流\n采购总监核准" {class: step_node; style.stroke: "#3B82F6"}
-    exec_approve: "大额专项会签\n分管 VP + 法务合规" {class: core_node}
-    approve_gate: "终审是否\n批准通过？" {class: decision_node}
-    rejected: "审批驳回 · 流程关闭" {class: closed_node}
+    sourcing: "Vendor Sourcing & Quotes\nCompare at Least 3 Quotes" {class: step_node; style.stroke: "#3B82F6"}
+    amt_gate: "Purchase Amount\n> 50K?" {class: decision_node}
+    mgr_approve: "Standard Approval\nProcurement Director OK" {class: step_node; style.stroke: "#3B82F6"}
+    exec_approve: "Large-amount Joint Sign-off\nVP + Legal & Compliance" {class: core_node}
+    approve_gate: "Final Approval\nPassed?" {class: decision_node}
+    rejected: "Rejected · Closed" {class: closed_node}
 
-    sourcing -> amt_gate: "提交比价单" {class: main_line}
-    amt_gate -> mgr_approve: "否：<= 5万" {class: main_line}
-    amt_gate -> exec_approve: "是：> 5万" {class: branch_line}
+    sourcing -> amt_gate: "Submit quotes" {class: main_line}
+    amt_gate -> mgr_approve: "No: <= 50K" {class: main_line}
+    amt_gate -> exec_approve: "Yes: > 50K" {class: branch_line}
     mgr_approve -> approve_gate: {class: main_line}
     exec_approve -> approve_gate: {class: branch_line}
-    approve_gate -> rejected: "否：驳回" {class: reject_line}
+    approve_gate -> rejected: "No: Reject" {class: reject_line}
   }
 
-  p3: "03 · 合同采购与到货验收 (PO Execution & QC)" {
+  p3: "03 · PO Execution & QC" {
     class: stage_3
 
-    po_doc: "签发采购订单 (PO)\n电子签章 · 合同归档" {class: doc_node}
-    vendor_ack: "供应商确认接单\n锁定交期与排产计划" {class: step_node; style.stroke: "#0D9488"}
-    delivery: "物流配送与到货\n仓库扫码清点登记" {class: step_node; style.stroke: "#0D9488"}
-    qc_gate: "质检验收\n是否合格？" {class: decision_node}
-    return_handle: "异常退换货交涉\n发起补发或扣款索赔" {class: warn_node}
+    po_doc: "Issue Purchase Order (PO)\nE-sign · Contract Archive" {class: doc_node}
+    vendor_ack: "Vendor Confirms Order\nLock Delivery & Schedule" {class: step_node; style.stroke: "#0D9488"}
+    delivery: "Shipping & Arrival\nWarehouse Scan & Count" {class: step_node; style.stroke: "#0D9488"}
+    qc_gate: "QC Inspection\nPassed?" {class: decision_node}
+    return_handle: "Returns & Claims\nReissue or Chargeback Claim" {class: warn_node}
 
-    po_doc -> vendor_ack: "下发供应商" {class: main_line}
-    vendor_ack -> delivery: "发货交付" {class: main_line}
-    delivery -> qc_gate: "发起质检" {class: main_line}
-    qc_gate -> return_handle: "否：质检异常" {class: loop_line}
-    return_handle -> delivery: "重新交付" {class: loop_line}
+    po_doc -> vendor_ack: "Send to vendor" {class: main_line}
+    vendor_ack -> delivery: "Ship & deliver" {class: main_line}
+    delivery -> qc_gate: "Start QC" {class: main_line}
+    qc_gate -> return_handle: "No: QC failed" {class: loop_line}
+    return_handle -> delivery: "Redeliver" {class: loop_line}
   }
 
-  p4: "04 · 财务对账与结算归档 (Reconciliation & Payment)" {
+  p4: "04 · Reconciliation & Payment" {
     class: stage_4
 
-    reconcile: "三单匹配对账\nPO · 入库单 · 增值税发票" {class: core_node; style.fill: "#ECFDF5"; style.stroke: "#059669"; style.font-color: "#065F46"}
-    invoice_gate: "账实票据\n是否一致？" {class: decision_node}
-    dispute: "暂挂核查差异\n联系供应商补齐单据" {class: warn_node}
-    pay_exec: "财务结算付款\n网银打款 · 生成凭证" {class: step_node; style.stroke: "#059669"}
-    done: "归档 · 流程结束" {class: end_node}
+    reconcile: "Three-way Match\nPO · Receipt · VAT Invoice" {class: core_node; style.fill: "#ECFDF5"; style.stroke: "#059669"; style.font-color: "#065F46"}
+    invoice_gate: "Records and\nInvoices Match?" {class: decision_node}
+    dispute: "Hold & Investigate Gaps\nRequest Missing Documents" {class: warn_node}
+    pay_exec: "Finance Settlement\nOnline Bank · Voucher" {class: step_node; style.stroke: "#059669"}
+    done: "Archived · Done" {class: end_node}
 
-    reconcile -> invoice_gate: "财务复核" {class: main_line}
-    invoice_gate -> dispute: "否：存在差异" {class: loop_line}
-    dispute -> reconcile: "补票重对" {class: loop_line}
-    invoice_gate -> pay_exec: "是：核对无误" {class: pass_line}
-    pay_exec -> done: "付款完成" {class: pass_line}
+    reconcile -> invoice_gate: "Finance review" {class: main_line}
+    invoice_gate -> dispute: "No: Discrepancy" {class: loop_line}
+    dispute -> reconcile: "Refile & recheck" {class: loop_line}
+    invoice_gate -> pay_exec: "Yes: Matched" {class: pass_line}
+    pay_exec -> done: "Payment done" {class: pass_line}
   }
 
-  p1.budget_gate -> p2.sourcing: "是：预算通过，进入寻源" {class: pass_line}
-  p2.approve_gate -> p3.po_doc: "是：准予采购，签发订单" {class: pass_line}
-  p3.qc_gate -> p4.reconcile: "是：合格入库，发起结算" {class: pass_line}
+  p1.budget_gate -> p2.sourcing: "Yes: To sourcing" {class: pass_line}
+  p2.approve_gate -> p3.po_doc: "Yes: Issue PO" {class: pass_line}
+  p3.qc_gate -> p4.reconcile: "Yes: Start settlement" {class: pass_line}
 }

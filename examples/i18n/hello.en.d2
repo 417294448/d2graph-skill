@@ -1,0 +1,22 @@
+# Sample source in English. The generated page uses <html lang="en">.
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme: 0
+    dark-theme: 200
+    title: Hello, d2graph-skill
+    description: Minimal example in English
+    data: {
+      root: "Hello|A three-node diagram generated from an English request"
+    }
+  }
+}
+
+direction: right
+
+user: User {shape: person}
+app: Web app {shape: rectangle}
+db: Database {shape: cylinder}
+
+user -> app: Opens page
+app -> db: Reads data

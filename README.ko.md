@@ -1,0 +1,168 @@
+<div align="center">
+
+# d2graph-skill
+
+**코드 저장소, 문서, 말로 설명한 시스템을 한 장의 다이어그램으로 그려 오프라인에서 열리는 단일 HTML로 출력합니다.**
+
+[English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | 한국어
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](#설치)
+[![Renderer: D2 (WASM)](https://img.shields.io/badge/renderer-D2%20WASM-6C5CE7.svg)](https://d2lang.com)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
+</div>
+
+`d2graph-skill`은 [Claude Code](https://claude.com/claude-code) 스킬입니다. 시스템을 어떤 언어로든 설명하거나 저장소나 문서를 지정하면, 13가지 내장 시나리오 템플릿 중 하나를 골라 **한 장**의 다이어그램을 그립니다. 결과물은 자체 완결형 오프라인 HTML 페이지이며 SVG, PNG, WebP, JPG, 애니메이션 SVG, GIF, ZIP으로 내보낼 수 있습니다.
+
+렌더링에는 [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2)(WASM)를 사용하므로 네이티브 D2 CLI나 관리자 권한이 필요 없습니다. `.d2` 소스는 임시 중간 파일로 시스템 임시 디렉터리에 보관되고, 생성된 페이지는 작업 폴더의 `.d2-page/<slug>/`에 기록됩니다. 페이지에는 `.d2` 소스를 보여 주는 패널이 포함되어 있어 복사하거나 내려받을 수 있으며, 페이지 내 텍스트 편집 내용도 복사/다운로드에 반영됩니다.
+
+## 목차
+
+- [주요 기능](#주요-기능)
+- [템플릿](#템플릿)
+- [설치](#설치)
+- [사용법](#사용법)
+- [다국어 입력](#다국어-입력)
+- [생성되는 페이지](#생성되는-페이지)
+- [프로젝트 구조](#프로젝트-구조)
+- [제한 사항](#제한-사항)
+- [기여하기](#기여하기)
+- [라이선스](#라이선스)
+- [감사의 말](#감사의-말)
+
+## 주요 기능
+
+- **13가지 시나리오 템플릿**: 바로 빌드할 수 있는 `.d2` 파일이며, 머리말에 용도, 노드 수 예산, 수정 규칙이 정리되어 있습니다.
+- **입력 언어 제한 없음**: 중국어, 일본어, 한국어, 영어 등 어떤 언어로든 요청하거나 자료를 제공할 수 있으며, 다이어그램 안의 글자는 요청 언어를 따릅니다. [다국어 입력](#다국어-입력)을 참고하세요.
+- **한 번에 한 장**: 단일 아트보드, 단일 HTML 파일, 완전 오프라인.
+- **정적 버전과 애니메이션 버전 동시 내장**: 페이지는 기본적으로 정적 버전으로 열리며 `M`으로 전환합니다. `--animated`로 빌드하면 애니메이션 버전(선 흐름, 아이콘 이동)으로 열립니다.
+- **조작 가능한 외관**: SVG / Sketch(손그림) 렌더러, 캔버스 배경 9종, 노드 테두리 스타일 9종, 선 스타일 6종, 확대/축소 3단계, 전체 화면, 페이지 내 텍스트 편집, 로고와 서명, 다이어그램 내 제목 표시 전환.
+- **보이는 그대로 내보내기**: SVG, PNG @1x/@2x/@3x, WebP @2x, JPG @2x, ZIP. 애니메이션 모드에서는 애니메이션 SVG와 반복 GIF도 내보낼 수 있습니다(브라우저에서 프레임 단위로 합성하므로 네이티브 도구가 필요 없습니다).
+- **자동 레이아웃 정리**: 왼쪽에서 오른쪽으로 펼쳐지는 트리, 스윔레인, 계층 구조 행을 자동으로 정렬하고 간격을 고르게 하며 직각 연결선을 다시 계산합니다.
+- **내장 셀프 테스트**: 헤드리스 브라우저로 모든 내보내기와 모드를 검증하고 이미지를 디스크에 저장합니다.
+
+## 템플릿
+
+| 분류 | 템플릿 |
+|---|---|
+| 기술 아키텍처 | 계층 구조 `layered`, 서비스 구성 `microservices`, 배포 구조 `deployment`, 데이터 파이프라인 `data-pipeline`, CI/CD `cicd` |
+| 프로세스와 상호작용 | 업무 흐름도 `flowchart`, 스윔레인 `swimlane`, 시퀀스 다이어그램 `sequence`, 상태 머신 `state-machine` |
+| 데이터와 구조 | ER 다이어그램 `er`, 마인드맵 `mindmap`, 조직도 `org-chart`, 로드맵 `timeline` |
+
+템플릿 선택 방법은 [references/templates.md](references/templates.md)를 참고하세요.
+
+## 설치
+
+**요구 사항**: Node.js 18 이상. 셀프 테스트에는 Node.js 22 이상과 로컬 Chrome, Edge 또는 Chromium이 추가로 필요합니다.
+
+```bash
+git clone https://github.com/417294448/d2graph-skill.git
+cd d2graph-skill
+npm install
+```
+
+이 디렉터리를 Claude Code 스킬 폴더(예: `~/.claude/skills/d2graph-skill`)에 두거나 심볼릭 링크로 연결하세요. 그런 다음 Claude에게 "이 프로젝트를 아키텍처 다이어그램으로 그려 줘", "로그인 흐름의 시퀀스 다이어그램을 그려 줘"처럼 말하면 됩니다. 전체 워크플로는 [SKILL.md](SKILL.md)에 있습니다.
+
+## 사용법
+
+### 스킬로 사용
+
+어떤 언어로든 Claude와 대화하세요. 아키텍처 다이어그램, 흐름도, 시퀀스 다이어그램, ER 다이어그램, 마인드맵 등을 요청하면 스킬이 실행되어 입력을 읽고, 템플릿을 고르고, `.d2`를 임시 디렉터리에 쓰고, 작업 폴더의 `.d2-page/<slug>/`에 페이지를 빌드한 뒤 HTML 위치를 알려 줍니다.
+
+### 명령줄
+
+```bash
+# 빌드: 단일 아트보드 .d2 -> 단일 HTML
+# (기본적으로 정적 버전으로 열림. --animated를 붙이면 애니메이션 버전으로 열림.
+#  --layout을 생략하면 .d2에 선언된 layout-engine을 사용)
+node scripts/build.mjs <input.d2> <output.html>
+
+# 셀프 테스트: 내보내기, 재생/일시정지, 정적/애니메이션, SVG / Sketch,
+# 배경, 테두리, 선 스타일, GIF 합성을 검증하고 이미지를 디스크에 저장
+node scripts/check.mjs <output.html> --out <images-dir> --screenshot <shot.png> --anim
+```
+
+| 옵션 | 설명 |
+|---|---|
+| `build.mjs --animated` | 페이지를 기본적으로 애니메이션 버전으로 열기 |
+| `build.mjs --lang <code>` | 다이어그램 언어를 명시적으로 지정(자동 판별을 덮어씀. `vars.d2-config.data.lang`으로도 가능) |
+| `build.mjs --layout <engine>` | 레이아웃 엔진 덮어쓰기: `elk`, `dagre`, `tala` |
+| `build.mjs --pad <px>` | 캔버스 여백(기본값은 `.d2`의 `pad`, 없으면 40) |
+| `build.mjs --theme <id>` / `--dark-theme <id>` | 라이트 / 다크 다이어그램의 D2 테마 id |
+| `build.mjs --interval <ms>` / `--duration <ms>` | 애니메이션 타이밍(기본값: 2600 ms / 400 ms) |
+| `check.mjs --out <dir>` | 아트보드 PNG, SVG, 애니메이션 SVG(`--anim`), ZIP을 지정 디렉터리에 내보내기 |
+| `check.mjs --screenshot <file>` / `--board <n>` | 페이지 스크린샷 저장 / 캡처할 아트보드 지정 |
+
+시험해 보기:
+
+```bash
+node scripts/build.mjs templates/microservices.d2 .d2-page/demo/demo.html
+node scripts/build.mjs examples/i18n/hello.ko.d2 .d2-page/demo/hello-ko.html
+```
+
+빌드 결과에는 아트보드 크기, 도형과 연결 수, 기본 "Fit width" 확대율 추정치가 표시됩니다. 45% 미만이면 다이어그램이 너무 넓어 읽기 어렵다는 뜻이므로 [references/templates.md](references/templates.md)의 "Readability tuning"을 참고해 조정하세요.
+
+## 다국어 입력
+
+입력과 출력 모두 언어를 제한하지 않습니다:
+
+- **어떤 언어로 써도 됩니다.** 어시스턴트는 사용자의 언어로 답합니다.
+- **다이어그램 글자는 요청 언어를 따릅니다.** 제목, 노드 라벨, 연결 라벨, 범례는 다른 언어를 요청하지 않는 한 사용자가 쓴 언어로 작성됩니다. 코드 식별자, 제품 이름, 약어는 원본 그대로 유지합니다.
+- **전 구간 Unicode 지원.** `.d2` 파일은 UTF-8이며, 중국어, 일본어, 한국어, 키릴 문자, 그리스 문자 등은 페이지를 여는 컴퓨터의 시스템 글꼴로 그려집니다. 빌드 시 다이어그램 언어(`zh-CN` / `zh-TW`, `ja`, `ko`, `ru`, `ar`, `he`, `el`, `hi`, `th`; 기타 라틴 문자는 `en`, 러시아어가 아닌 키릴 문자는 `ru`)를 판별해 다이어그램 프레임과 내보낸 SVG에 적용하므로 한자가 올바른 지역 자형으로 표시됩니다. 페이지 도구 모음과 패널은 영어로 유지됩니다. 판별이 모호한 텍스트(예: 프랑스어, 가나가 없는 일본어)는 `vars.d2-config.data.lang` 또는 `--lang`으로 명시적으로 지정하세요.
+- **ASCII 출력 경로.** 작업 폴더와 파일 이름은 영어 kebab-case 슬러그를 사용하므로 어떤 파일 시스템에서도 안전합니다.
+- **오른쪽에서 왼쪽으로 쓰는 문자**(아랍어, 히브리어)는 D2 레이아웃에서 재정렬되지 않으므로 라벨을 짧게 유지하세요. 자세한 내용은 [references/d2-syntax.md](references/d2-syntax.md)를 참고하세요.
+
+여러 언어의 샘플 소스는 [`examples/i18n/`](examples/i18n/)에 있습니다.
+
+## 생성되는 페이지
+
+- 내보내기 범위를 표시하는 재단선이 있는 격자 캔버스. 왼쪽 위에 캔버스 크기와 확대율을 표시합니다.
+- `Static` / `Animated` 전환(`M`)과 캔버스 배경(`B`): `Mist`, `White`, `Sand`, `Mint`, `Night`, `Dots`, `Blueprint`, `Gradient`, `Transparent`. `Night`은 시스템 다크 모드를 따르며, `Transparent`는 PNG와 WebP에서 배경을 채우지 않고 JPG는 항상 불투명입니다.
+- 노드 테두리 스타일(`E`): `Card`, `White card`, `Neon`, `Flat`, `Outline`, `Stacked`, `Wireframe`, `Blueprint`, `Draft`.
+- 렌더러(`R`): `SVG` 또는 `Sketch`. 빌드 시 둘 다 미리 렌더링하므로 전환이 즉시 이루어지고, 내보내기도 현재 선택을 따릅니다(Sketch 파일 이름에는 `-sketch` 접미사가 붙습니다).
+- 선 스타일(`L`): `Original`, `Solid`, `Dashed`, `Dotted`, `Main path`, `Round`. 내보내기도 따릅니다.
+- 브랜딩(도구 모음 `Branding`): 로고(150×40 안에 맞춤)와 서명(20px, 중국어·일본어·한국어·영어를 지원하는 글꼴 스타일 15종, Windows 및 macOS 시스템 글꼴 사용)을 각각 네 모서리 중 한 곳에 배치합니다. 내보내기에 포함되며 설정은 브라우저 localStorage에 저장됩니다.
+- 다이어그램 내 제목 전환(도구 모음 `Title` 또는 `H`; URL에 `?title=0`을 붙이면 숨긴 상태로 열림): 템플릿 상단의 제목 블록과 범례를 숨기고 위쪽 여백을 줄이며 페이지와 모든 내보내기에 일관되게 적용됩니다. 다이어그램 내 제목이 없는 템플릿(ER 다이어그램, 마인드맵, 시퀀스 다이어그램, 상태 머신)에서는 버튼이 표시되지 않습니다.
+- 텍스트 편집(`T` 또는 라벨 더블클릭): 노드와 연결선 텍스트를 그 자리에서 수정합니다. 변경 사항은 메모리에만 저장되어 새로 고치면 사라지며, 소스 패널의 `Copy` 또는 `Download .d2`에는 반영됩니다.
+- 내보내기 그룹: `Vector`(SVG), `Raster`(PNG @1x/@2x/@3x, WebP @2x, JPG @2x), `Animated`(애니메이션 SVG, GIF; 애니메이션 모드에서만 표시, 큰 보드는 긴 변 2400px, 약 8fps).
+- 하단 도크: `Play`(애니메이션 모드) | `Static` / `Animated` | `Background`, `Border`, `Lines`, `Renderer`, `Edit text`, `Title`, `Branding` | `Fit width`, `Fit window`, `Actual size`, `Fullscreen`. `?`를 누르면 단축키 목록이 열리고, 휴대폰에서는 패널이 하단 시트로 바뀝니다.
+- 하단에 `Copy`와 `Download .d2`를 제공하는 `D2 source` 패널이 있습니다.
+- 밝은 테마와 어두운 테마는 시스템을 따르며 글자 대비는 WCAG AA를 충족합니다.
+
+## 프로젝트 구조
+
+```text
+SKILL.md                    스킬 진입점과 워크플로
+scripts/build.mjs           .d2 -> 단일 HTML
+scripts/check.mjs           헤드리스 브라우저 셀프 테스트와 이미지 내보내기
+assets/page.template.html   페이지 템플릿
+templates/                  13가지 시나리오 템플릿
+references/                 템플릿 선택, 정보 추출, D2 문법, 애니메이션과 빌드 파이프라인
+examples/single-arch.d2     단일 아트보드 예제
+examples/i18n/              다국어 샘플 소스(en / zh-CN / ja / ko)
+.github/                    이슈 / PR 템플릿과 CI 워크플로
+README.{zh-CN,ja,ko}.md     README 번역(영어판이 기준)
+CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
+```
+
+## 제한 사항
+
+- WASM 렌더러만 사용합니다. SVG, 애니메이션 SVG, PNG, WebP, JPG, ZIP을 출력할 수 있고 GIF는 페이지 안에서 합성합니다(256색이므로 크기와 선명도는 GIF 형식의 제약을 받습니다). MP4, PDF, PPTX에는 네이티브 D2 CLI가 필요합니다.
+- D2 애니메이션은 아직 알파 기능이므로 `@d2lang/d2` 버전을 `package-lock.json`에 고정했습니다.
+- 한국어 등 비라틴 문자는 시스템 글꼴을 사용하므로 PNG와 GIF 내보내기 결과가 컴퓨터마다 약간 다를 수 있습니다.
+- 언어 판별은 휴리스틱입니다: 라틴 문자 언어는 기본 `en`, 러시아어가 아닌 키릴 문자는 `ru`, 가나가 없는 일본어는 중국어로 판별됩니다. 필요하면 `vars.d2-config.data.lang`이나 `--lang`을 지정하세요.
+- 서명 글꼴 프리셋은 중국어·영어·일본어·한국어를 지원하며 다른 문자는 시스템 글꼴로 대체됩니다.
+- 생성 페이지 UI는 영어입니다.
+
+## 기여하기
+
+템플릿, 언어 지원, 버그 신고, 문서, 번역 기여를 환영합니다. 먼저 [CONTRIBUTING.md](CONTRIBUTING.md)와 [행동 강령](CODE_OF_CONDUCT.md)을 읽어 주세요. 보안 문제는 [SECURITY.md](SECURITY.md)의 절차에 따라 보고하고, 릴리스 노트는 [CHANGELOG.md](CHANGELOG.md)를 참고하세요.
+
+## 라이선스
+
+[MIT](LICENSE). `@d2lang/d2`와 D2는 각자의 라이선스(MPL-2.0)로 배포됩니다. 설치 후 `node_modules/@d2lang/d2/LICENSE.txt`를 참고하세요.
+
+## 감사의 말
+
+Terrastruct의 [D2](https://d2lang.com)를 기반으로 만들어졌습니다.

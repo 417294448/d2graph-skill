@@ -1,16 +1,18 @@
 #!/usr/bin/env node
-// 构建单张架构图页面（每次一张图，产物附只读 D2 源码面板）
-// 输入 .d2 只允许 root 一个画板，可放在系统临时目录，不落地到工作区。
-// 用法: node scripts/build.mjs <input.d2> <output.html> [--animated]
-//         [--interval 2600] [--duration 400] [--pad 40]（不传时读取 vars.d2-config.pad）
-//         [--theme 0] [--dark-theme 200] [--layout elk|dagre|tala]
-// 页面同时内嵌静态与动态两份图，默认打开静态图（无连线流动、无图标传输）；
-// 加 --animated 则默认打开动态图。页面内可随时切换 静态 / 动态、SVG / Sketch 渲染模式、画布背景预设、方框边框风格与连线划线风格。
-// --layout 不传时读取 .d2 里 vars.d2-config.layout-engine，都没有则用 elk。
-// 回执包含画板尺寸、形状/连接数、页面默认"铺满宽度"缩放估算（低于 45% 告警）与页面大小。
-// payload 里的 containers 列出容器分组的 class（形状 ID 的 base64），页面切换边框风格时给容器更轻的边框。
-// 依赖: @d2lang/d2 (WASM)。优先使用本 skill 目录下的 node_modules；
-//       也可用环境变量 D2_NODE_MODULES 指向其它 node_modules 目录。
+// Build a single architecture diagram page (one diagram per run, with a read-only D2 source panel)
+// The input .d2 may only contain the root board; it can live in the system temp directory and never touches the workspace.
+// Usage: node scripts/build.mjs <input.d2> <output.html> [--animated]
+//         [--interval 2600] [--duration 400] [--pad 40] (falls back to vars.d2-config.pad)
+//         [--theme 0] [--dark-theme 200] [--layout elk|dagre|tala] [--lang xx]
+// The page embeds both a static and an animated diagram and opens the static one by default (no flowing lines or icon transfer);
+// --animated opens the animated one by default. The page can switch static / animated, SVG / Sketch renderer,
+// canvas background presets, node border styles and line styles at any time.
+// --layout falls back to vars.d2-config.layout-engine in the .d2, then to elk.
+// The receipt reports board size, shape/connection counts, the estimated default "fit width" zoom
+// (warns below 45%) and page size.
+// The payload's containers list container group classes (base64 of the shape ID) so the page can give
+// containers a lighter border when the border style changes.
+// Requires @d2lang/d2 (WASM). Prefers node_modules next to this skill; set D2_NODE_MODULES to point at another node_modules directory.
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -33,7 +35,7 @@ function loadD2() {
     }
   }
   throw new Error(
-    `找不到 @d2lang/d2（${lastError?.message || '未安装'}）。请先执行: cd "${skillRoot}" && npm install`,
+    `Cannot find @d2lang/d2 (${lastError?.message || 'not installed'}). Run: cd "${skillRoot}" && npm install`,
   );
 }
 
@@ -52,7 +54,7 @@ function parseArgs(argv) {
   return { positional, flags };
 }
 
-const USAGE = '用法: node scripts/build.mjs <input.d2> <output.html> [--animated] [--interval ms] [--duration ms] [--pad px] [--theme id] [--dark-theme id] [--layout elk|dagre|tala]';
+const USAGE = 'Usage: node scripts/build.mjs <input.d2> <output.html> [--animated] [--interval ms] [--duration ms] [--pad px] [--theme id] [--dark-theme id] [--layout elk|dagre|tala] [--lang xx]';
 
 const { positional, flags } = parseArgs(process.argv.slice(2));
 const [inputArg, outputArg] = positional;
@@ -71,32 +73,101 @@ const darkTheme = Number(flags['dark-theme'] ?? 200);
 const maxShapesPerBoard = 100;
 const maxPageBytes = 4 * 1024 * 1024;
 const minReadableZoom = 0.45;
-// 页面默认打开静态图；--animated 让页面默认打开动态图。两种图始终都内嵌。
+// The page opens the static diagram by default; --animated opens the animated one. Both are always embedded.
 const animatedMode = Boolean(flags.animated);
 
-// 参照 1440×900 视口估算页面默认"铺满宽度"时的缩放（与模板 CSS 一致）：
-// 画布可用宽约 1232px，最多放大到 2 倍；"适应窗口"模式另有高度上限（70vh≈630px，竖长图放宽到 1100px）。
+// Estimate the page's default "fit width" zoom against a 1440x900 viewport (matching the template CSS):
+// about 1232px of usable canvas width, capped at 2x; "fit window" also caps height (70vh ~ 630px, up to 1100px for tall diagrams).
 function fillZoom(width) {
   return Math.min(2, 1232 / width);
 }
 
+// Characters that appear almost exclusively in Traditional or Simplified Chinese, used to pick zh-TW / zh-CN.
+const TRADITIONAL_ONLY = '們個來國學實業網頁資庫臺灣體訂單貨運營應統與為於這說時會還間問題導發際務經銷費買賣車東門風雲電語讀寫計機服務';
+const SIMPLIFIED_ONLY = '们个来国学实业网资库台湾体订单货运营应统与为于这说时会还间问题导发际务经销费买卖车东门风云电语读写计机服务';
+
+// Detect the primary language of the diagram text so the diagram (and exported SVG) gets the right `lang`
+// and regional glyph forms (e.g. Japanese vs Simplified vs Traditional Chinese kanji).
+// Latin-script languages cannot be told apart heuristically: they fall back to `en`, and an explicit
+// `lang` (vars.d2-config.lang or --lang) overrides the guess. Kanji-only Japanese is also ambiguous and
+// falls back to Chinese; include kana (or an explicit `lang`) when the text is Japanese.
+function detectLanguage(text) {
+  const sample = String(text || '');
+  const count = (re) => (sample.match(re) || []).length;
+  const han = count(/[\u4E00-\u9FFF\u3400-\u4DBF]/g);
+  const kana = count(/[\u3040-\u30FF\u31F0-\u31FF\uFF66-\uFF9D]/g);
+  const hangul = count(/[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]/g);
+  // Kana marks Japanese and Hangul marks Korean over Han characters, but require a meaningful share so a
+  // stray kana inside Chinese text does not flip the whole page.
+  if (hangul && hangul * 10 >= han) return 'ko';
+  if (kana && kana * 10 >= han) return 'ja';
+  if (han) {
+    const trad = [...sample].filter((ch) => TRADITIONAL_ONLY.includes(ch)).length;
+    const simp = [...sample].filter((ch) => SIMPLIFIED_ONLY.includes(ch)).length;
+    return trad > simp ? 'zh-TW' : 'zh-CN';
+  }
+  let best = 'en';
+  let bestCount = 0;
+  for (const { lang, re } of [
+    { lang: 'ru', re: /[\u0400-\u04FF]/g },
+    { lang: 'ar', re: /[\u0600-\u06FF]/g },
+    { lang: 'he', re: /[\u0590-\u05FF]/g },
+    { lang: 'el', re: /[\u0370-\u03FF]/g },
+    { lang: 'hi', re: /[\u0900-\u097F]/g },
+    { lang: 'th', re: /[\u0E00-\u0E7F]/g },
+  ]) {
+    const n = count(re);
+    if (n > bestCount) { best = lang; bestCount = n; }
+  }
+  return best;
+}
+
+// Explicit `lang` inside vars.d2-config.data (e.g. `data: { lang: fr }`), used to override the heuristic guess.
+// D2 rejects unknown keys directly under d2-config, so the override lives in the free-form `data` map.
+function declaredLang(sourceText) {
+  const start = sourceText.search(/\bd2-config\s*:\s*\{/);
+  if (start < 0) return null;
+  const open = sourceText.indexOf('{', start);
+  let depth = 0;
+  let end = sourceText.length;
+  for (let i = open; i < sourceText.length; i += 1) {
+    if (sourceText[i] === '{') depth += 1;
+    else if (sourceText[i] === '}') {
+      depth -= 1;
+      if (depth === 0) { end = i; break; }
+    }
+  }
+  const block = sourceText.slice(open, end);
+  // Match `lang:` at line start (multi-line data block) or right after `{` / `;` (single-line config).
+  const m = block.match(/(?:^\s*|[;{]\s*)lang\s*:\s*["']?([A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*)["']?/m);
+  return m ? m[1] : null;
+}
+
+// Collect display text from the compiled diagram (title, description, shape labels, connection labels).
+function diagramText(diagram, title, description) {
+  const parts = [title, description];
+  for (const shape of diagram.shapes || []) if (shape.label) parts.push(String(shape.label));
+  for (const connection of diagram.connections || []) if (connection.label) parts.push(String(connection.label));
+  return parts.join(' ');
+}
+
 if (!Number.isFinite(interval) || interval <= 0) {
-  console.error('--interval 必须是正数（毫秒）');
+  console.error('--interval must be a positive number (milliseconds)');
   process.exit(2);
 }
 if (!(duration >= 0 && duration < interval)) {
-  console.error(`--duration (${duration}) 必须小于 --interval (${interval})，否则画板没有停留时间`);
+  console.error(`--duration (${duration}) must be smaller than --interval (${interval}) so boards have time to rest`);
   process.exit(2);
 }
 
-// 去掉 BOM：Windows 工具（PowerShell Set-Content 等）容易写入 BOM，D2 会把首行当成游离节点，
-// 表现为形状数暴增、标题回退成文件名。
+// Strip the BOM: Windows tools (PowerShell Set-Content, etc.) often add one, and D2 treats the first line
+// as a stray node, which blows up the shape count and makes the title fall back to the file name.
 const source = readFileSync(inputPath, 'utf8').replace(/^\uFEFF/, '');
 const template = readFileSync(templatePath, 'utf8');
-// 未传 --layout 时沿用 .d2 里 vars.d2-config.layout-engine 的声明（如组织架构模板用 tala、业务流程图模板用 elk），都没有则用 elk。
+// Without --layout, use vars.d2-config.layout-engine from the .d2 (e.g. org-chart and flowchart use tala), else elk.
 const declaredLayout = (source.match(/^\s*layout-engine:\s*(elk|dagre|tala)\b/m) || [])[1];
 const layout = String(flags.layout ?? declaredLayout ?? 'elk');
-// 未传 --pad 时沿用 vars.d2-config.pad（如泳道模板用 24），都没有则用 40。
+// Without --pad, use vars.d2-config.pad (e.g. the swimlane template uses 24), else 40.
 const declaredPad = (source.match(/^\s*pad:\s*(\d+)\s*$/m) || [])[1];
 const pad = Number(flags.pad ?? declaredPad ?? 40);
 
@@ -127,7 +198,7 @@ function slug(boardPath, index) {
   return `${String(index + 1).padStart(2, '0')}-${base}`;
 }
 
-// 读取 <style> 里的 @keyframes。同名关键帧会在 prefers-reduced-motion 块里再定义一次，只取第一次出现的。
+// Read @keyframes from <style>. The same keyframes are redefined in the prefers-reduced-motion block; keep the first one.
 function readKeyframes(svg) {
   const style = (svg.match(/<style[\s\S]*?<\/style>/) || [''])[0];
   const map = new Map();
@@ -147,7 +218,7 @@ function readKeyframes(svg) {
   return map;
 }
 
-// 关键帧用 steps(1,end)，某个百分比的值保持到下一个关键帧。返回画面可见的百分比区间。
+// Keyframes use steps(1,end), so a percentage value holds until the next keyframe. Return the visible percentage ranges.
 function visibleRanges(body) {
   const stops = [];
   for (const m of body.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
@@ -167,8 +238,8 @@ function visibleRanges(body) {
   return ranges;
 }
 
-// 动画 SVG 里每个画板是一组 <g style="animation: d2Transition-…">；开启 animate-duration 后，
-// 画板之间会插入若干过渡帧，它们共用同一条时间轴。
+// In an animated SVG each board is a <g style="animation: d2Transition-..."> group; with animate-duration enabled,
+// transition frames are inserted between boards and share the same timeline.
 function parseTimeline(svg, boardCount, intervalMs, durationMs) {
   const keyframes = readKeyframes(svg);
   const groups = [...svg.matchAll(/<g style="animation: (d2Transition-[\w-]+) (\d+)ms ([^"]+)"/g)]
@@ -178,9 +249,9 @@ function parseTimeline(svg, boardCount, intervalMs, durationMs) {
       ranges: visibleRanges(keyframes.get(m[1]) || ''),
     }))
     .sort((a, b) => a.index - b.index);
-  if (!groups.length) throw new Error('动画 SVG 里没有找到画板');
+  if (!groups.length) throw new Error('No boards found in the animated SVG');
   groups.forEach((g, i) => {
-    if (g.index !== i) throw new Error('画板关键帧序号不连续');
+    if (g.index !== i) throw new Error('Board keyframe indices are not contiguous');
   });
 
   const total = boardCount * intervalMs;
@@ -188,23 +259,24 @@ function parseTimeline(svg, boardCount, intervalMs, durationMs) {
   const holdPct = (k) => ((k * intervalMs + (durationMs + intervalMs) / 2) / total) * 100;
   for (let k = 0; k < boardCount; k += 1) {
     const hit = groups.filter((g) => visibleAt(g, holdPct(k)));
-    if (hit.length !== 1) throw new Error(`画板 ${k + 1} 在时间轴上匹配到 ${hit.length} 个画面`);
+    if (hit.length !== 1) throw new Error(`Board ${k + 1} matches ${hit.length} frames on the timeline`);
   }
   for (const g of groups) {
     const longest = g.ranges.reduce((best, r) => (r[1] - r[0] > best[1] - best[0] ? r : best), [0, 0]);
     g.slot = Math.min(boardCount - 1, Math.floor((((longest[0] + longest[1]) / 2) / 100) * boardCount));
   }
-  if (groups.some((g) => g.totalMs !== total)) throw new Error('动画总时长与 画板数 × 间隔 不一致');
+  if (groups.some((g) => g.totalMs !== total)) throw new Error('Total animation duration does not match board count x interval');
   return groups;
 }
 
-// D2 的注释只有 #。写成 // 不会报错，而是被解析成一个游离节点，悄悄把画布撑宽、形状数变多。
+// D2 comments use # only. Writing // does not error; it becomes a stray node that quietly widens the canvas and adds shapes.
 function strayCommentNodes(diagram) {
   return (diagram.shapes || []).map((shape) => shape.id || '').filter((id) => id.trim().startsWith('//'));
 }
 
-// 带标签的连线太短时，标签会压在箭头或节点上。按连线主方向取标签在该方向上占用的尺寸
-// （竖线看标签高度、横线看标签宽度）估算所需空间，在布局阶段提示调大容器间距。
+// When a labeled connection is too short its label overlaps the arrow or nodes. Estimate the needed space
+// along the connection's main direction (label height for vertical lines, width for horizontal lines)
+// and suggest increasing container gaps at layout time.
 function crowdedLabels(diagram) {
   const issues = [];
   for (const connection of diagram.connections || []) {
@@ -224,8 +296,8 @@ function crowdedLabels(diagram) {
   return issues;
 }
 
-// 识别左到右的简单树形结构（如思维导图）：单一根节点、每条边从左列指向右列、无环无跨层。
-// 其他图返回 null，保持原布局与原生连线。
+// Detect a simple left-to-right tree (such as a mind map): one root, every edge goes from a left column to a right column, no cycles or skips.
+// Other diagrams return null and keep their original layout and native connections.
 function leftToRightTree(diagram) {
   const shapes = diagram.shapes || [];
   const conns = diagram.connections || [];
@@ -262,7 +334,7 @@ function leftToRightTree(diagram) {
   return { shapes, conns, byId, depth };
 }
 
-// 左到右树形图：把同一层级的卡片左边缘对齐到该层最左位置；连线随后按 D2 原生 dagre 风格重算。
+// Left-to-right tree: align cards on the same level to the leftmost x of that level; routes are then rebuilt in D2's native dagre style.
 function alignLeftToRightLevels(diagram) {
   const tree = leftToRightTree(diagram);
   if (!tree) return;
@@ -274,8 +346,8 @@ function alignLeftToRightLevels(diagram) {
   for (const s of tree.shapes) s.pos.x = levelLeft.get(tree.depth.get(s.id));
 }
 
-// 按 D2 dagre 原生风格重算左到右树形图的连线：从中线/上下边出发的平滑三次曲线，
-// 卡片移动与纵向压缩后仍保持与样例一致的弧度与箭头落点。
+// Rebuild left-to-right tree connections in D2's native dagre style: smooth cubic curves starting from the
+// midline or the top/bottom edges, keeping the sample's curvature and arrow landing after card moves and vertical compaction.
 function rebuildLeftToRightRoutes(diagram) {
   const tree = leftToRightTree(diagram);
   if (!tree) return;
@@ -311,8 +383,9 @@ function rebuildLeftToRightRoutes(diagram) {
   }
 }
 
-// 分层架构：同一父容器下、竖向排列的各层横向卡片行，共用同一左右边界并保持统一间距；
-// 卡片宽度按原比例拉伸铺满（保留相对宽度，文字不溢出），坐标与宽度取整以满足 D2 渲染要求。
+// Layered architecture: horizontal card rows under the same parent container share the same left/right bounds and even gaps;
+// card widths stretch proportionally to fill (preserving relative widths so text does not overflow), with integer
+// coordinates and widths to satisfy D2 rendering.
 function alignLayeredRows(diagram) {
   const shapes = diagram.shapes || [];
   if (!shapes.length) return;
@@ -385,10 +458,12 @@ function alignLayeredRows(diagram) {
   }
 }
 
-// 泳道图识别：外层容器下的直接子容器为等宽、竖向排列的泳道，泳道内叶子节点之间存在连线。
-// 分层架构等图虽然也是等宽容器竖排，但连线只连到容器本身，不会命中这里的叶子连线条件。
-// 业务流程图的 stage_grid 四阶段容器在 tala 下同样等宽竖排，但阶段内有多行节点与回退闭环，不按泳道重排。
-// CI/CD 流水线的 pipeline_stack 外层上下堆叠 stages 与 platform 两组 4 列网格，形状也是「子容器竖排 + 叶子连线」，同样跳过。
+// Swimlane detection: direct child containers of an outer container are equal-width lanes stacked vertically,
+// with connections between leaf nodes inside the lanes. Layered diagrams also stack equal-width containers,
+// but their connections attach to containers themselves, so they do not meet the leaf-connection condition.
+// The four stage_grid containers of the flowchart are also equal-width and stacked under tala, but contain
+// multiple rows and loops, so they are not re-laid out as swimlanes. The CI/CD pipeline_stack outer container
+// stacks stages and platform 4-column grids; that is the same vertical-child-container shape, so skip it too.
 function swimlaneLayout(diagram) {
   const shapes = diagram.shapes || [];
   const conns = diagram.connections || [];
@@ -425,29 +500,33 @@ function swimlaneLayout(diagram) {
   return null;
 }
 
-// 泳道图连线：dagre 原生只给曲线/斜直线；D2 渲染器对无 isCurve 的正交折线会按 ELK 原生圆角直角折线绘制。
-// 这里在稀疏正交网格上为每条可见跨节点连线做带拐弯代价的最短路，避开卡片（留 12px 间距）并限制在外层容器内。
-// 同一形状的多条连线按端口使用次数加罚，尽量从不同边/不同顶点进出，避免共线重叠与标签叠在一起。
+// Swimlane connections: dagre only produces curves or diagonals; the D2 renderer draws non-curved orthogonal
+// polylines the way ELK does (rounded right angles). Here each visible node-to-node connection is routed as a
+// shortest path on a sparse orthogonal grid with bend costs, avoiding cards (12px keep-out) inside the outer container.
+// Multiple connections on the same shape pay per port reuse so they leave and enter from different sides or vertices,
+// avoiding overlaps and stacked labels.
 function routeSwimlaneOrthogonal(diagram) {
   const swim = swimlaneLayout(diagram);
   if (!swim) return;
   const { outer, lanes, leaves, connections } = swim;
   const PAD = 12;
   const MARGIN = 8;
-  const BEND = 60; // 每次拐弯约等于多走 60px：宁可稍绕远也少拐弯
-  // 共用端点比交叉更难读（看上去像一条线拐弯接着走），罚分高于 CROSS_PENALTY；
-  // 这样拆线重布时先让出端点的线会暂时交叉，下一轮交叉方再自行绕开，逐步收敛到既不共点也不交叉的布局。
+  const BEND = 60; // each bend costs about 60px of extra length: prefer a longer detour to an extra bend
+  // A shared endpoint reads worse than a crossing (it looks like one line bending into another), so its penalty
+  // exceeds CROSS_PENALTY. During rerouting, the line that yields an endpoint first may temporarily cross;
+  // the crossing line detours in the next pass, converging to a layout with neither shared points nor crossings.
   const PORT_PENALTY = 320;
-  const NEAR_PORT = 28; // 同一形状上两端口相距不足该值时按半个端口罚分，避免几条线挤在一个顶点附近
+  const NEAR_PORT = 28; // two ports closer than this on one shape pay half a port penalty, keeping lines from bunching at a vertex
   const OVERLAP_PENALTY = 2.5;
   const NEAR_GAP = 16;
   const NEAR_PENALTY = 1.5;
-  const CROSS_PENALTY = 260; // 每穿过一条已布连线的代价，约等于多绕 260px
-  // 菱形从斜边中段出入的代价：顶点空闲时多绕约 100px 也优先走顶点；但不值得为接顶点多拐两次弯（2×BEND），
-  // 顶点被占或要多拐弯时仍接斜边（如同一行的直线接入）。
+  const CROSS_PENALTY = 260; // cost of crossing an existing connection, about 260px of detour
+  // Cost of entering or leaving a diamond on a slanted edge: when a vertex is free, take a ~100px detour to use it,
+  // but not worth two extra bends (2*BEND); when the vertex is taken or would cost extra bends, still use the edge
+  // (e.g. a straight attachment on the same row).
   const DIAMOND_EDGE_PENALTY = 100;
   const REROUTE_PASSES = 3;
-  const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // 上、右、下、左
+  const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // up, right, down, left
   const OPP = [2, 3, 0, 1];
   const inner = {
     left: Math.round(outer.pos.x + MARGIN),
@@ -461,9 +540,10 @@ function routeSwimlaneOrthogonal(diagram) {
     right: Math.round(shape.pos.x + shape.width),
     bottom: Math.round(shape.pos.y + shape.height),
   });
-  // 泳道卡片对齐：
-  // 1) 同一泳道内的卡片垂直中心对齐到泳道中线（dagre 会因连线/标签把个别卡片顶偏，如热修复卡片）；
-  // 2) 跨泳道且水平投影明显重叠的卡片视为一列，尽量把这一列的卡片水平中心对齐到该列并集的中心。
+  // Swimlane card alignment:
+  // 1) Center cards vertically on the lane's midline (dagre can push a card off-center because of connections or labels).
+  // 2) Cards in different lanes whose horizontal projections clearly overlap form a column; center them horizontally
+  //    on the union of that column.
   const alignSwimlaneCards = () => {
     const laneOf = new Map();
     for (const lane of lanes) {
@@ -543,7 +623,7 @@ function routeSwimlaneOrthogonal(diagram) {
   };
   alignSwimlaneCards();
   const shapeById = new Map(leaves.map((shape) => [shape.id, shape]));
-  const usedPorts = new Map(); // 形状 id → 已被其它连线占用的端点坐标
+  const usedPorts = new Map(); // shape id -> endpoint coordinates already used by other connections
   const usedSegments = [];
   const isDiamondVertex = (shape, port) => {
     const r = rectOf(shape);
@@ -558,8 +638,9 @@ function routeSwimlaneOrthogonal(diagram) {
     const cy = Math.round((r.top + r.bottom) / 2);
     return [{ x: cx, y: r.top }, { x: r.right, y: cy }, { x: cx, y: r.bottom }, { x: r.left, y: cy }][dir];
   };
-  // dir 为端口所在一侧（0 上 1 右 2 下 3 左）。菱形斜边端口在同侧顶点还空着时再加两次拐弯的代价：
-  // 宁可绕成 Z 形去接顶点（随后由 straightenDetours 拉成斜直线），也不让箭头扎在斜边上。
+  // dir is the side the port sits on (0 top, 1 right, 2 bottom, 3 left). A diamond edge port whose side's vertex
+  // is still free pays two extra bends: take a Z-shaped detour to the vertex (later straightened by
+  // straightenDetours) rather than an arrow stuck on a slanted edge.
   const portCost = (shape, port, dir) => {
     let cost = crowdCost(shape, port);
     if (shape.type === 'diamond' && !isDiamondVertex(shape, port)) {
@@ -577,11 +658,12 @@ function routeSwimlaneOrthogonal(diagram) {
     }
     return cost;
   };
-  // 统计一步网格移动穿过了几条已布连线：交点落在本步终点（不含起点）才计数，连续走过网格节点时每个交点只算一次；
-  // 只碰到对方端点（共用端口、T 形接入）不算交叉。
+  // Count how many existing connections a grid step crosses: a crossing counts when it lands on the step's
+  // destination (not its start), so walking across a grid node counts each crossing once; touching another
+  // connection's endpoint (shared port, T-junction) does not count as a crossing.
   const crossings = (x1, y1, x2, y2) => {
     let count = 0;
-    // 从其它连线的端点（箭头尖 / 出发点）上经过，比交叉更难辨认，同样计一次
+    // Passing over another connection's endpoint (arrow tip / start point) is harder to read than a crossing, so count it too
     for (const ends of usedPorts.values()) {
       for (const p of ends) {
         const passes = x1 === x2
@@ -601,8 +683,9 @@ function routeSwimlaneOrthogonal(diagram) {
     }
     return count;
   };
-  // 与已布连线同向且贴得太近的长度代价：完全共线按 OVERLAP_PENALTY，间距不足 NEAR_GAP 的平行段按 NEAR_PENALTY，
-  // 否则两条线几像素间距并行时肉眼像一条粗线，标签也会叠在一起。
+  // Length cost for running in the same direction too close to an existing connection: collinear overlap pays
+  // OVERLAP_PENALTY, parallel segments closer than NEAR_GAP pay NEAR_PENALTY; otherwise two lines a few pixels
+  // apart read as one thick line and their labels stack.
   const overlapCost = (x1, y1, x2, y2) => {
     let total = 0;
     for (const seg of usedSegments) {
@@ -667,7 +750,7 @@ function routeSwimlaneOrthogonal(diagram) {
     }
     return ports;
   };
-  // 四边中点 / 菱形四顶点：只有一条可见连线时优先用这些居中锚点（矩形/页面=边中点，菱形=顶点，椭圆=上下左右极点）。
+  // Midpoints of the four sides / four diamond vertices: a card with a single visible connection prefers these centered anchors (rect/page = side midpoint, diamond = vertex, oval = top/bottom/left/right extreme).
   const centerPorts = (shape, rect) => {
     const cx = Math.round((rect.left + rect.right) / 2);
     const cy = Math.round((rect.top + rect.bottom) / 2);
@@ -693,8 +776,9 @@ function routeSwimlaneOrthogonal(diagram) {
     visibleDegree.set(c.src, (visibleDegree.get(c.src) || 0) + 1);
     visibleDegree.set(c.dst, (visibleDegree.get(c.dst) || 0) + 1);
   }
-  // 在当前 usedPorts / usedSegments（其它连线）条件下为一条连线求最优折线，求不出时返回 null。
-  // relaxed=false 时，只有一条可见连线的卡片只用四边中点/菱形顶点；走不通再 relaxed=true 放开全部边界端口。
+  // Find the best route for one connection given the current usedPorts / usedSegments (other connections); returns null if none.
+  // With relaxed=false, cards with a single visible connection only use side midpoints / diamond vertices; if that
+  // fails, relaxed=true opens up all boundary ports.
   const routeOne = (connection, relaxed = false) => {
     const src = shapeById.get(connection.src);
     const dst = shapeById.get(connection.dst);
@@ -706,7 +790,8 @@ function routeSwimlaneOrthogonal(diagram) {
     const dstBase = singleDst ? centerPorts(dst, dstRect) : portsOf(dst, dstRect);
     const srcPorts = srcBase.slice();
     const dstPorts = dstBase.slice();
-    // 端口沿形状边界分布（菱形/椭圆按实际轮廓计算），并可滑动到对方端口坐标，保证同轴对齐、避免几像素的微小折角。
+    // Ports lie along the shape boundary (computed from the real contour for diamonds/ovals) and can slide to the
+    // opposite port's coordinate, keeping them axis-aligned and avoiding tiny few-pixel jogs.
     if (!singleSrc) {
       for (const port of dstBase) {
         if (port.dir === 0 || port.dir === 2) {
@@ -735,15 +820,16 @@ function routeSwimlaneOrthogonal(diagram) {
     }
     const srcList = dedupePorts(srcPorts);
     const dstList = dedupePorts(dstPorts);
-    // 只避开其他卡片：源/目标形状内部由“第一步向外＋末步向内”约束，形状轮廓（菱形/椭圆）本身不按外接矩形阻挡。
+    // Only avoid other cards: the source/target interior is constrained by "first step outward, last step inward";
+    // their contours (diamond/oval) are not treated as blocking rectangles.
     const obstacles = leaves
       .filter((shape) => shape !== src && shape !== dst)
       .map((shape) => {
         const rect = rectOf(shape);
         return { left: rect.left - PAD, top: rect.top - PAD, right: rect.right + PAD, bottom: rect.bottom + PAD };
       });
-    // 源/目标形状按真实轮廓（菱形/椭圆/矩形）阻挡：端口在轮廓上，第一步向外、末步向内不受影响，
-    // 但不允许走出去再折回来穿过自身。
+    // Source/target shapes block by their real contour (diamond/oval/rect): ports sit on the contour so the
+    // first step outward and last step inward are unaffected, but a route may not leave and loop back through them.
     const own = [src, dst].map((shape) => ({ shape, rect: rectOf(shape) }));
     const throughOwn = (x1, y1, x2, y2) => own.some(({ shape, rect }) => {
       if (x1 === x2) {
@@ -774,9 +860,11 @@ function routeSwimlaneOrthogonal(diagram) {
       }
       return false;
     };
-    // 直线优先：两端口正对、能用一条水平/竖直线连上，且不压卡片、不交叉、不贴线、不挤端口时直接用直线，
-    // 不再为了接菱形顶点绕弯；多条可行时取最短，同长时优先菱形顶点。
-    // 例外：菱形这一侧的顶点还空着时不接斜边（箭头扎在斜边上别扭），交给折线 / 斜直线去接顶点。
+    // Straight lines first: when two ports face each other and a horizontal/vertical line connects them without
+    // crossing cards, other connections, running alongside them or crowding ports, use it directly instead of
+    // detouring to a diamond vertex; pick the shortest, preferring diamond vertices on ties.
+    // Exception: do not use a diamond's slanted edge while its vertex on that side is free (an arrow on a slant
+    // looks wrong); let the routed polyline / diagonal reach the vertex instead.
     const skipsFreeVertex = (shape, port) => shape.type === 'diamond' && !isDiamondVertex(shape, port)
       && crowdCost(shape, vertexOnSide(shape, port.dir)) === 0;
     let straight = null;
@@ -823,7 +911,7 @@ function routeSwimlaneOrthogonal(diagram) {
       addY(Math.round(v - PAD));
       addY(Math.round(v + PAD));
     }
-    // 把端口附近可转向的坐标补进网格（端口 ±PAD），保证第一步能沿外法线走出。
+    // Add turnable coordinates near each port (port +/- PAD) to the grid so the first step can leave along the outward normal.
     for (const port of [...srcList, ...dstList]) {
       addX(Math.round(port.x - PAD));
       addX(Math.round(port.x + PAD));
@@ -952,9 +1040,11 @@ function routeSwimlaneOrthogonal(diagram) {
     return points.length < 2 ? null : points;
   };
 
-  // 正交折线拐了两次以上（Z / U 形）而两形状之间能直接拉线时，改用一条直线：直线更直观，不必绕行。
-  // 端点只取外接框四边中点（即菱形顶点、矩形/椭圆边中点），直线须沿外法线一侧离开起点、从外侧进入终点；
-  // 不压其它卡片（含 PAD 间距）、不与其它连线相交、不与其它连线共用或贴近端点，多组可行时取最短。
+  // When an orthogonal route bends two or more times (Z / U shape) but a straight line fits between the shapes,
+  // switch to the straight line: it reads better than a detour. Endpoints use only the four side midpoints
+  // (diamond vertices, rectangle/oval side midpoints); the line must leave the start along its outward normal
+  // and enter the target from outside. It must not cross other cards (including PAD), cross other connections,
+  // or share / come close to their endpoints; among candidates pick the shortest.
   const segmentsCross = (a, b, c, d) => {
     const side = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
     const d1 = side(c, d, a);
@@ -963,7 +1053,7 @@ function routeSwimlaneOrthogonal(diagram) {
     const d4 = side(a, b, d);
     return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
   };
-  const hitsRect = (a, b, rect) => { // Liang–Barsky 裁剪：线段与矩形有正长度交集即算压到
+  const hitsRect = (a, b, rect) => { // Liang–Barsky clip: a positive-length intersection with the rect counts as hitting it
     let t0 = 0;
     let t1 = 1;
     const dx = b.x - a.x;
@@ -997,7 +1087,7 @@ function routeSwimlaneOrthogonal(diagram) {
   };
   const straightenDetours = (all) => {
     for (const [connection, points] of all) {
-      if (points.length < 4) continue; // 直线与 L 形已是最少拐弯
+      if (points.length < 4) continue; // straight lines and L shapes already have the fewest bends
       const src = shapeById.get(connection.src);
       const dst = shapeById.get(connection.dst);
       const others = [];
@@ -1019,7 +1109,7 @@ function routeSwimlaneOrthogonal(diagram) {
           const dx = b.x - a.x;
           const dy = b.y - a.y;
           if (dx * a.nx + dy * a.ny <= 0 || dx * b.nx + dy * b.ny >= 0) continue;
-          // 偏离水平/竖直不足 15° 的斜线像没画正，宁可保留折线
+          // A diagonal less than 15 degrees off horizontal/vertical looks crooked; prefer keeping the routed polyline
           const angle = Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI;
           if (angle < 15 || angle > 75) continue;
           if (crowded(b)) continue;
@@ -1047,8 +1137,8 @@ function routeSwimlaneOrthogonal(diagram) {
     usedSegments.length = 0;
     for (const [other, points] of all) if (other !== skip) occupy(other, points);
   };
-  // 按给定顺序贪心布一遍，再逐条拆掉重布（此时其它连线都已就位），先布的线也能避开后布的线，
-  // 直到一轮内没有变化或达到 REROUTE_PASSES 轮。
+  // Route greedily in the given order, then rip up and reroute one connection at a time (with all others in place)
+  // so early lines can also avoid later ones, until a pass changes nothing or REROUTE_PASSES passes are done.
   const samePath = (a, b) => a.length === b.length && a.every((p, i) => p.x === b[i].x && p.y === b[i].y);
   const solve = (order) => {
     const all = new Map();
@@ -1074,20 +1164,22 @@ function routeSwimlaneOrthogonal(diagram) {
     }
     return all;
   };
-  // 全图总代价：每条线在其它线都就位时的长度 + 拐弯 + 端口 + 交叉 + 贴线，与单条布线的代价函数一致；布不出的线重罚。
+  // Total diagram cost: each line's length + bends + ports + crossings + close-running cost with all other lines
+  // in place, matching the per-line cost function; unroutable lines get a large penalty.
   const MIN_LEG = 30;
   const legLength = (a, b) => Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
   const totalCost = (all) => {
     let total = (visible.length - all.size) * 1e6;
     for (const [connection, points] of all) {
       occupyOthers(all, connection);
-      // 出端口没走几步就拐弯的「短钩」像画错了，按两次拐弯计罚
+      // A short hook that bends right after leaving a port looks like a mistake; charge it as two bends
       const n = points.length;
       if (n > 2) {
         if (legLength(points[0], points[1]) < MIN_LEG) total += 2 * BEND;
         if (legLength(points[n - 2], points[n - 1]) < MIN_LEG) total += 2 * BEND;
       }
-      // 端口所在一侧由首段离开方向 / 末段到达方向推出（到达方向的反向即终点所在侧）
+      // The port's side follows from the first segment's leaving direction / the last segment's arriving direction
+      // (the reverse of the arriving direction is the destination side)
       const dirOf = (a, b) => (b.x > a.x ? 1 : b.x < a.x ? 3 : b.y > a.y ? 2 : 0);
       total += (points.length - 2) * BEND
         + portCost(shapeById.get(connection.src), points[0], dirOf(points[0], points[1]))
@@ -1100,8 +1192,8 @@ function routeSwimlaneOrthogonal(diagram) {
     }
     return total;
   };
-  // 拆线重布只能逐条调整，像「A 让出端点、B 换过去」这种要两条线配合的改动容易卡在局部最优：
-  // 换几种布线顺序各求一次，取全图总代价最低的一套。
+  // Rip-up and reroute adjusts one line at a time, so changes that need two lines to cooperate (A frees an
+  // endpoint, B moves onto it) get stuck in a local optimum; solve with several ordering strategies and keep the lowest total cost.
   const centerGap = (c) => {
     const a = rectOf(shapeById.get(c.src));
     const b = rectOf(shapeById.get(c.dst));
@@ -1137,9 +1229,10 @@ function routeSwimlaneOrthogonal(diagram) {
   placeSwimlaneLabels(lanes, leaves, routes);
 }
 
-// 泳道连线标签默认落在路径中点，左列的跨泳道竖线中点常好压在下一条泳道左上角的泳道名上。
-// 依次尝试沿路径的若干比例位置，取第一个不压泳道名、卡片与已放标签的位置（D2 的 UNLOCKED_MIDDLE + labelPercentage）；
-// 都有冲突时取重叠面积最小的位置。
+// Swimlane connection labels default to the path midpoint, which for a vertical line in the left column often
+// lands on the next lane's top-left name. Try several fractional positions along the path and take the first
+// that overlaps no lane name, card or already placed label (D2's UNLOCKED_MIDDLE + labelPercentage); if all
+// conflict, take the one with the smallest overlap area.
 function placeSwimlaneLabels(lanes, leaves, routes) {
   const CANDIDATES = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8];
   const blockers = [];
@@ -1192,8 +1285,9 @@ function placeSwimlaneLabels(lanes, leaves, routes) {
   }
 }
 
-// 左到右树形图：同一父节点的子节点在一组内等距重排（保持整组顶/底边界与中心不变）。
-// D2 dagre 在子节点数为偶数时，父卡片会落在中间空隙里，导致中间间距被撑大；这里按组内平均间距统一。
+// Left-to-right tree: space siblings under the same parent evenly, keeping the group's top/bottom bounds and center.
+// With an even number of children D2 dagre places the parent in the middle gap and stretches that gap;
+// this normalizes all gaps in the group to their average.
 function equalizeSiblingGaps(diagram) {
   const tree = leftToRightTree(diagram);
   if (!tree) return;
@@ -1210,7 +1304,7 @@ function equalizeSiblingGaps(diagram) {
     const last = kids[kids.length - 1];
     const bottom = last.pos.y + last.height;
     const totalHeight = kids.reduce((sum, kid) => sum + kid.height, 0);
-    // D2 渲染要求节点坐标为整数，向下取整保证组内间距完全相等，且不超出原组边界。
+    // D2 rendering requires integer node coordinates; flooring keeps every gap equal without exceeding the original bounds.
     const gap = Math.floor((bottom - top - totalHeight) / (kids.length - 1));
     if (!Number.isFinite(gap) || gap < 0) continue;
     let y = top;
@@ -1221,10 +1315,11 @@ function equalizeSiblingGaps(diagram) {
   }
 }
 
-// 横向铺开的画布过高（节点包围盒高度 > 2×宽度）时压缩纵向空白：把节点之间空出来的纵向带压到 MIN_TALL_GAP，
-// 卡片本身、字号与横向坐标保持不变；连线路径按同一分段映射同步平移，箭头仍贴合节点边缘。
-// 仅适用于各列从左到右排布、连线都指向右侧的画布（如思维导图）；纵向延伸的业务流程图/组织图等不压缩。
-// 含容器/表格/时序图等复杂结构时不做，避免破坏嵌套或生命线布局。
+// When a horizontally spread canvas is too tall (node bounding box height > 2x width), compact the vertical gaps
+// between nodes down to MIN_TALL_GAP while cards, font sizes and x coordinates stay unchanged; connection routes
+// shift with the same piecewise mapping so arrows stay on node edges.
+// Applies only to canvases with left-to-right columns and rightward connections (such as mind maps); tall
+// flowcharts / org charts are not compacted, nor are containers, tables or sequence diagrams.
 const MIN_TALL_GAP = 8;
 function compactTallDiagram(diagram) {
   const shapes = diagram.shapes || [];
@@ -1285,8 +1380,8 @@ function compactTallDiagram(diagram) {
   }
 }
 
-// 静态图：编译后关掉连线流动与图标传输，渲染出的 SVG 不含 CSS 关键帧与 SMIL。
-// iconShape 也要一起去掉，否则 D2 会在连线中间留一个孤立的静态图标。
+// Static diagram: turn off connection flow and icon transfer after compiling so the SVG has no CSS keyframes or SMIL.
+// Remove iconShape too, or D2 leaves an isolated static icon in the middle of the connection.
 function freeze(diagram) {
   const still = JSON.parse(JSON.stringify(diagram));
   for (const shape of still.shapes || []) shape.animated = false;
@@ -1299,7 +1394,7 @@ function freeze(diagram) {
   return still;
 }
 
-// 图内标题块：位于全部内容上方、不连线的顶层 markdown 文本（模板里 near: top-center 的 title / header）。
+// In-diagram title block: unconnected top-level markdown text above all content (the title / header near: top-center in templates).
 function titleShapes(diagram) {
   const shapes = diagram.shapes || [];
   const linked = new Set((diagram.connections || []).flatMap((c) => [c.src, c.dst]));
@@ -1310,8 +1405,8 @@ function titleShapes(diagram) {
   return candidates.filter((s) => s.pos.y + s.height <= contentTop);
 }
 
-// 页面可隐藏图内标题并裁掉它占的留白：去掉标题块再渲染一次，直接取 D2 自己算出的新 viewBox，
-// 与原 viewBox 的差值就是裁剪量（不自己推算包围盒，避免与 D2 的边界规则不一致）。
+// The page can hide the in-diagram title and trim its whitespace: render once without the title block and take
+// D2's own new viewBox; the difference from the original viewBox is the crop (no hand-rolled bounding box math).
 async function measureTitleBlock(still, renderSvg) {
   const shapes = titleShapes(still);
   if (!shapes.length) return null;
@@ -1325,8 +1420,8 @@ async function measureTitleBlock(still, renderSvg) {
   return { classes: [...ids].map((id) => Buffer.from(id).toString('base64')), dx, dy, dw, dh };
 }
 
-// 给画布底色矩形打上 data-canvas="1"，页面切换画布背景时靠它定位。
-// 只有尺寸接近整张画布的矩形才是画布底色，避免误伤表格、节点等形状。
+// Tag the canvas background rect with data-canvas="1" so the page can find it when switching canvas backgrounds.
+// Only rects close to the full canvas size count, so tables and nodes are not touched.
 function tagCanvas(svg) {
   const box = (svg.match(/<svg[^>]*viewBox="0 0 (\d+) (\d+)"/) || []).slice(1).map(Number);
   if (box.length !== 2) return svg;
@@ -1341,9 +1436,9 @@ function tagCanvas(svg) {
   });
 }
 
-// ER 图（sql-table）按参考样例重新上色：D2 原生 sql-table 会把 fill 当作表头/边框、stroke 当作表体，
-// 直接套用浅底 + 彩色描边的样式会得到高饱和表体。这里在渲染后统一改写：
-// 白底圆角表体 + 浅色表头 + 2px 彩色描边 + 浅灰分隔线 + 深色文字。
+// Recolor ER diagrams (sql-table) to the reference look: native D2 sql-table treats fill as header/border and
+// stroke as table body, so light fills with colored strokes produce saturated bodies. Rewrite after rendering:
+// white rounded table body + light header + 2px colored stroke + light grey divider lines + dark text.
 const ER_TABLE_STYLES = {
   tableBlue: { border: '#60A5FA', header: '#E5F3FD' },
   tableGreen: { border: '#34D399', header: '#E9F6EA' },
@@ -1356,12 +1451,12 @@ function styleErTables(svg) {
     const palette = cls.split(/\s+/).map((name) => ER_TABLE_STYLES[name]).find(Boolean);
     if (!palette) return match;
     let body = inner;
-    // 表体外框：白底、彩色 2px 描边、8px 圆角
+    // Table body frame: white fill, 2px colored stroke, 8px radius
     body = body.replace(
       /<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)" stroke="[^"]*" fill="[^"]*" class="shape" style="stroke-width:2;"\/>/g,
       (_, x, y, width, height) => `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="8" fill="#FFFFFF" stroke="${palette.border}" class="shape" style="stroke-width:2;"/>`,
     );
-    // 表头：浅色填充，只圆上两个角（向内缩 1px 以免盖住描边）
+    // Table header: light fill, top corners rounded only (inset 1px so it does not cover the stroke)
     body = body.replace(
       /<rect x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)" fill="[^"]*" class="class_header"\/>/g,
       (_, x, y, width, height) => {
@@ -1373,12 +1468,12 @@ function styleErTables(svg) {
         return `<path d="M ${X + R} ${Y} H ${X + W - R} Q ${X + W} ${Y} ${X + W} ${Y + R} V ${Y + H} H ${X} V ${Y + R} Q ${X} ${Y} ${X + R} ${Y} Z" fill="${palette.header}" class="class_header"/>`;
       },
     );
-    // 行分隔线：浅灰 1px，左右各缩 1px
+    // Row divider lines: light grey 1px, inset 1px on both sides
     body = body.replace(
       /<line x1="([^"]+)" x2="([^"]+)" y1="([^"]+)" y2="([^"]+)" stroke="[^"]*" style="stroke-width:2"\/>/g,
       (_, x1, x2, y1, y2) => `<line x1="${Number(x1) + 1}" x2="${Number(x2) - 1}" y1="${y1}" y2="${y2}" stroke="#E2E8F0" style="stroke-width:1"/>`,
     );
-    // 表内文字统一深色：表头标题、字段名、字段类型、主外键标记
+    // Table text is uniformly dark: header title, field names, field types, PK/FK markers
     body = body.replace(
       /<text ([^>]*?)fill="[^"]*" class="text" style="([^"]*)">/g,
       '<text $1fill="#000000" class="text" style="$2">',
@@ -1386,7 +1481,7 @@ function styleErTables(svg) {
     body = body.replace(/<text ([^>]*?)class="text fill-(?:B2|N2|AA2)"/g, '<text $1class="text" fill="#000000"');
     return `<g class="${cls}">${shapeOpen}${body}${close}`;
   });
-  // 连线标签：深灰蓝文字（参考样例的标签文字色），遮罩仍由 D2 生成
+  // Connection labels: dark slate text (the reference label color); masks are still generated by D2
   return out.replace(/class="text fill-N2"/g, 'class="text" fill="#475569"');
 }
 
@@ -1398,14 +1493,15 @@ try {
   for (const d of report.diagnostics || []) {
     console.log(`[${d.severity}] ${d.file}:${d.line}:${d.column} ${d.message}`);
   }
-  if (!report.valid) throw new Error('D2 源码校验未通过，先修复上面的错误');
+  if (!report.valid) throw new Error('D2 source validation failed; fix the errors above first');
 
-  // 过渡帧必须在 compile 阶段就带上 animate-duration 才会生成；页面要能切到动态，所以总是带上。
+  // Transition frames only exist when animate-duration is passed at compile time; the page can switch to
+  // animated mode, so always pass it.
   const root = await d2.compile(source, { layout, target: '*', animateInterval: interval, animateDuration: duration });
   const { diagram, renderOptions } = root;
   const stray = strayCommentNodes(diagram);
   if (stray.length) {
-    throw new Error(`检测到 ${stray.length} 个以 // 开头的形状：D2 注释只用 #，// 会被解析成游离节点（示例: ${stray[0]}）。请把这些行改成 # 注释或删除后重跑`);
+    throw new Error(`Found ${stray.length} shapes starting with //: D2 comments use # only, // becomes a stray node (example: ${stray[0]}). Change those lines to # comments or remove them and rerun`);
   }
   const crowded = crowdedLabels(diagram);
   alignLeftToRightLevels(diagram);
@@ -1417,10 +1513,11 @@ try {
   const boards = collectBoards(diagram, [], 'root', []);
   if (boards.length !== 1) {
     const extra = boards.slice(1).map((b) => b.path).join(', ');
-    throw new Error(`本 skill 每次只生成一张图，检测到 ${boards.length} 个画板（${extra}）。请删除 layers / scenarios / steps 声明，只保留 root。`);
+    throw new Error(`This skill produces one diagram per run, but found ${boards.length} boards (${extra}). Remove the layers / scenarios / steps declarations and keep only root.`);
   }
-  // 容器（有子节点的形状）在 SVG 里和普通节点是平铺的兄弟分组，单靠 CSS 分不出来；
-  // 分组 class 是形状 ID 的 base64，列出容器的分组 class，页面切换边框风格时给容器更轻的边框。
+  // Containers (shapes with children) are flat sibling groups in the SVG just like nodes and cannot be told
+  // apart with CSS; group classes are base64 of the shape ID, so list container group classes and give
+  // containers a lighter border when the border style changes.
   const shapeIds = (diagram.shapes || []).map((shape) => shape.id).filter(Boolean);
   const containers = shapeIds
     .filter((id) => shapeIds.some((other) => other.startsWith(`${id}.`)))
@@ -1432,7 +1529,7 @@ try {
   let titleBlock = null;
   for (const [index, board] of boards.entries()) {
     const cap = parseCaption(captions[board.path === '' ? 'root' : board.path]);
-    board.name = cap.name || board.rawName || (board.path === '' ? '总览' : board.path);
+    board.name = cap.name || board.rawName || (board.path === '' ? 'Overview' : board.path);
     board.caption = cap.caption;
     board.slug = slug(board.path, index);
 
@@ -1443,7 +1540,7 @@ try {
     rebuildLeftToRightRoutes(compiled.diagram);
     alignLayeredRows(compiled.diagram);
     routeSwimlaneOrthogonal(compiled.diagram);
-    // 导出的 SVG / PNG 始终是静态图；动画只存在于页面切到动态模式时与动画 SVG 里。
+    // Exported SVG / PNG are always static; animation exists only when the page switches to animated mode and in the animated SVG.
     const still = freeze(compiled.diagram);
     const base = {
       ...compiled.renderOptions,
@@ -1456,9 +1553,9 @@ try {
     };
     board.light = styleErTables(tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: null })));
     board.dark = styleErTables(tagCanvas(await d2.render(still, { ...base, themeID: darkTheme, darkThemeID: null })));
-    // 静态图直接嵌入页面：浅色与深色主题都在里面，跟随系统配色。
+    // The static diagram is embedded directly: both light and dark themes are included and follow the system theme.
     board.page = styleErTables(tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: darkTheme })));
-    // Sketch 渲染只影响笔画与填充画法，布局和画布尺寸不变；页面内切到 Sketch 时使用这些副本。
+    // Sketch rendering only changes stroke and fill style; layout and canvas size stay the same. The page uses these copies when switched to Sketch.
     board.sketchLight = styleErTables(tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: null, sketch: true })));
     board.sketchDark = styleErTables(tagCanvas(await d2.render(still, { ...base, themeID: darkTheme, darkThemeID: null, sketch: true })));
     board.sketchPage = styleErTables(tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: darkTheme, sketch: true })));
@@ -1468,13 +1565,13 @@ try {
     if (index === 0) titleBlock = await measureTitleBlock(still, (diagramOf) => d2.render(diagramOf, { ...base, themeID: theme, darkThemeID: null }));
 
     if (board.shapes > maxShapesPerBoard) {
-      console.log(`[warning] ${board.path || 'root'} 有 ${board.shapes} 个形状，超过建议上限 ${maxShapesPerBoard}，考虑拆成多个画板`);
+      console.log(`[warning] ${board.path || 'root'} has ${board.shapes} shapes, above the recommended limit of ${maxShapesPerBoard}; consider splitting into multiple diagrams`);
     }
     const external = [...board.light.matchAll(/(?:xlink:)?href="([^"]+)"/g)]
       .map((match) => match[1])
       .filter((value) => !value.startsWith('data:') && !value.startsWith('#'));
     if (external.length) {
-      console.log(`[warning] ${board.path || 'root'} 引用了非内嵌资源，页面离线会缺图，PNG 导出可能失败: ${[...new Set(external)].join(', ')}`);
+      console.log(`[warning] ${board.path || 'root'} references non-embedded resources; the offline page will miss them and PNG export may fail: ${[...new Set(external)].join(', ')}`);
     }
   }
 
@@ -1486,7 +1583,7 @@ try {
     pad,
     animateInterval: interval,
     animateDuration: duration,
-    // 单画板没有画板切换，D2 的时间轴进度线只是视觉噪声，关闭。
+    // A single board has no board switching, so D2's timeline progress line is visual noise; turn it off.
     animateProgress: boards.length > 1,
   };
   const animatedSvg = styleErTables(tagCanvas(await d2.render(diagram, { ...animatedBase, noXMLTag: true })));
@@ -1503,12 +1600,12 @@ try {
   const sketchStaticCanvas = canvasOf(sketchStaticSvg);
   const sketchAnimatedCanvas = canvasOf(sketchAnimatedSvg);
   if ([staticCanvas, animatedCanvas, sketchStaticCanvas, sketchAnimatedCanvas].some((box) => box.length !== 2)) {
-    throw new Error('无法读取画布尺寸');
+    throw new Error('Could not read the canvas size');
   }
   const canvas = animatedMode ? animatedCanvas : staticCanvas;
 
-  // D2 把所有画板放在一张共享画布的左上角。页面里把每个画板居中；
-  // 有过渡帧相连的画板必须用同一个偏移，否则过渡时内容会跳。
+  // D2 puts all boards in the top-left corner of one shared canvas. The page centers each board;
+  // boards connected by transition frames must share the same offset or the content jumps during transitions.
   const frames = parseTimeline(animatedSvg, boards.length, interval, duration);
   const frameCount = frames.length;
   const tweenFrames = frames.length - boards.length;
@@ -1532,12 +1629,26 @@ try {
 
   const d2Version = (animatedSvg.match(/d2Version="([^"]+)"/) || animatedSvg.match(/data-d2-version="([^"]+)"/) || [])[1] || 'unknown';
 
+  // Diagram language: explicit `--lang` / vars.d2-config.data.lang wins, otherwise detect from the diagram text.
+  // It is applied to the diagram frame and exported SVGs (so Han characters use the right regional glyph forms)
+  // while the page chrome keeps `<html lang="en">` because the toolbar / panels are English.
+  const requestedLang = String(typeof flags.lang === 'string' ? flags.lang : declaredLang(source) || '').trim();
+  if (requestedLang && !/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/.test(requestedLang)) {
+    throw new Error(`Invalid lang code "${requestedLang}": use a BCP 47-style tag such as en, zh-CN, zh-TW, ja, ko or fr`);
+  }
+  const explicitLang = requestedLang || null;
+  const diagramLang = explicitLang || detectLanguage(diagramText(diagram, title, description));
+  const now = new Date();
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const generatedAt = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+
   const payload = {
     mode: animatedMode ? 'animated' : 'static',
+    lang: diagramLang,
     title,
     description,
     fileName: path.basename(outputPath, path.extname(outputPath)),
-    generatedAt: new Date().toLocaleString('zh-CN', { hour12: false }),
+    generatedAt,
     d2Version,
     layout,
     interval,
@@ -1552,12 +1663,12 @@ try {
     })),
     groups,
     containers,
-    // 图内标题块的 class 与隐藏后 viewBox 的变化量；没有标题块时为 null，页面不显示开关。
+    // In-diagram title block classes and viewBox delta when hidden; null when there is no title block, and the page hides the toggle.
     titleBlock,
     staticSvg,
     animated: animatedSvg,
     animatedFile,
-    // 页面底部的「D2 源码」折叠面板用：只读展示 + 一键复制，不参与渲染。
+    // Used by the "D2 source" panel at the bottom of the page: read-only display + one-click copy; not rendered.
     source,
     sketch: {
       canvases: {
@@ -1574,7 +1685,7 @@ try {
   const json = JSON.stringify(payload)
     .replace(/</g, '\\u003c')
     .replace(/[\u2028\u2029]/g, (ch) => (ch === '\u2028' ? '\\u2028' : '\\u2029'));
-  if (!template.includes('__PAYLOAD__') || !template.includes('__TITLE__')) throw new Error('模板缺少 __TITLE__ / __PAYLOAD__ 占位符');
+  if (!template.includes('__PAYLOAD__') || !template.includes('__TITLE__')) throw new Error('Template is missing the __TITLE__ / __PAYLOAD__ placeholders');
   const html = template
     .replace('__TITLE__', () => title.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])))
     .replace('__PAYLOAD__', () => json);
@@ -1584,52 +1695,54 @@ try {
 
   const pageBytes = Buffer.byteLength(html);
   const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
-  console.log(`已生成 ${outputPath}`);
-  console.log(`  标题: ${title}`);
-  console.log(`  模式: 默认打开${animatedMode ? '动态（--animated）' : '静态（默认）'}，页面内可切换 静态 / 动态、SVG / Sketch 与画布背景`);
-  console.log(`  画板: ${boards.length} 个，布局 ${layout}，D2 ${d2Version}`);
-  if (titleBlock) console.log(`  图内标题: 可用工具栏「标题」按钮隐藏（隐藏后画布 ${staticCanvas[0] + titleBlock.dw}x${staticCanvas[1] + titleBlock.dh}）`);
+  console.log(`Generated ${outputPath}`);
+  console.log(`  Title: ${title}`);
+  console.log(`  Language: ${diagramLang}${explicitLang ? ' (explicit)' : ' (detected)'} — applied to the diagram frame and exported SVGs; page UI stays English`);
+  console.log(`  Mode: opens ${animatedMode ? 'animated (--animated)' : 'static (default)'} by default; the page can switch static / animated, SVG / Sketch and canvas background`);
+  console.log(`  Boards: ${boards.length}, layout ${layout}, D2 ${d2Version}`);
+  if (titleBlock) console.log(`  In-diagram title: hide it with the toolbar "Title" button (hidden canvas ${staticCanvas[0] + titleBlock.dw}x${staticCanvas[1] + titleBlock.dh})`);
   for (const b of boards) {
-    console.log(`    ${b.slug.padEnd(40)} ${b.width}x${b.height}  ${b.shapes} 形状 / ${b.connections} 连接  ${b.name}`);
+    console.log(`    ${b.slug.padEnd(40)} ${b.width}x${b.height}  ${b.shapes} shapes / ${b.connections} connections  ${b.name}`);
   }
-  console.log(`  画布: 静态 ${staticCanvas[0]}x${staticCanvas[1]}，动态 ${animatedCanvas[0]}x${animatedCanvas[1]}（SVG / Sketch 同尺寸）`);
-  console.log(`  动画: ${frameCount} 个画面（过渡帧 ${tweenFrames} 个），播放间隔 ${interval}ms，过渡 ${duration}ms，时间轴 ${(boards.length * interval) / 1000}s`);
-  console.log(`  过渡帧分布: ${framesPerSlot.join(' / ')}`);
-  console.log(`  页面: ${kb(pageBytes)}`);
+  console.log(`  Canvas: static ${staticCanvas[0]}x${staticCanvas[1]}, animated ${animatedCanvas[0]}x${animatedCanvas[1]} (SVG / Sketch same size)`);
+  console.log(`  Animation: ${frameCount} frames (${tweenFrames} transition frames), interval ${interval}ms, transition ${duration}ms, timeline ${(boards.length * interval) / 1000}s`);
+  console.log(`  Frames per slot: ${framesPerSlot.join(' / ')}`);
+  console.log(`  Page: ${kb(pageBytes)}`);
   const zoom = fillZoom(canvas[0]);
-  console.log(`  可读性: 默认铺满宽度时约缩放到 ${Math.round(zoom * 100)}%（参照 1440×900 视口）`);
+  console.log(`  Readability: about ${Math.round(zoom * 100)}% at default fit width (against a 1440x900 viewport)`);
   for (const issue of crowded.slice(0, 8)) {
-    console.log(`[warning] 连线标签「${issue.label}」所在连线只有 ${Math.round(issue.length)}px，标签需要约 ${Math.round(issue.need)}px：把 ${issue.src} → ${issue.dst} 之间的容器 vertical-gap / horizontal-gap 调大（无标签连线可保持较小间距），或缩短标签`); 
+    console.log(`[warning] Connection with label "${issue.label}" is only ${Math.round(issue.length)}px long but the label needs about ${Math.round(issue.need)}px: increase vertical-gap / horizontal-gap of the container between ${issue.src} -> ${issue.dst} (unlabeled connections can keep smaller gaps), or shorten the label`);
   }
-  if (crowded.length > 8) console.log(`[warning] 另有 ${crowded.length - 8} 条带标签的连线过短，同样需要加大容器间距`);
+  if (crowded.length > 8) console.log(`[warning] ${crowded.length - 8} more labeled connections are too short and need larger container gaps`);
 
-  // 人形（person）节点的头部是椭圆，宽度随标签伸缩：标签太宽会把人形压扁（缩小字号、指定宽高都无效）。
+  // A person node's head is an oval that stretches with its label: a wide label squashes the figure (font size and fixed width/height do not help).
   const widePersonNodes = [];
   for (const line of source.split(/\r?\n/)) {
     if (!/class:\s*actor\b|shape:\s*person\b/.test(line)) continue;
-    if (/shape:\s*rectangle\b/.test(line)) continue; // 节点级已覆盖成胶囊卡片
+    if (/shape:\s*rectangle\b/.test(line)) continue; // node-level override to a capsule card
     const match = line.match(/^\s*[\w.-]+\s*:\s*(.+?)\s*\{/);
-    if (!match || /[{}]/.test(match[1])) continue; // 跳过 classes 里的类定义行
+    if (!match || /[{}]/.test(match[1])) continue; // skip class definition lines in classes
     const label = match[1].trim().replace(/^["']|["']$/g, '');
     const width = Math.max(...label.split(/\\n/).map((part) => [...part].reduce(
-      (sum, ch) => sum + (/[\u2E80-\u9FFF\uFF00-\uFFEF]/.test(ch) ? 16 : 8), 0)));
+      (sum, ch) => sum + (/[\u2E80-\u9FFF\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F\uFF00-\uFFEF]/.test(ch) ? 16 : 8), 0)));
     if (width > 56) widePersonNodes.push({ label: label.replace(/\\n/g, ' '), width });
   }
   for (const node of widePersonNodes.slice(0, 6)) {
-    console.log(`[warning] 人形节点「${node.label}」标签约 ${node.width}px 宽，会把 person 形状压扁：把标签压到 3 个汉字以内，或在该节点上写 shape: rectangle 保留 actor 配色改成胶囊卡片`);
+    console.log(`[warning] Person node "${node.label}" has a label about ${node.width}px wide, which squashes the person shape: keep the label to about 3 CJK characters (about 7 Latin characters), or add shape: rectangle on the node to keep the actor colors as a capsule card`);
   }
 
-  // 圆柱（cylinder）标签全局规则（适用于所有模板，含自带 classes 的例外模板）：标签要落在直筒柱体上，不压顶部/底部椭圆。
-  // cylinder 顶、底各占固定 ry=24 的椭圆，直筒「肚子」只有 height-48；D2 又会把文字块整体下移约 13px，
-  // 写死小高度时文字会压到底部椭圆。实测单行需 ≥92、两行需 ≥112、之后每多一行 +37；不写 height 时 D2 自动定高（约 118 / 129）足够安全。
+  // Global cylinder label rules (all templates, including templates with their own classes): labels must sit
+  // on the straight barrel, not on the top/bottom ellipses. Each ellipse takes a fixed ry=24, so the barrel is
+  // height-48; D2 also shifts the text block down by about 13px. Measured minimums: 92 for one line, 112 for
+  // two lines, +37 per extra line; omitting height lets D2 auto-size (about 118 / 129), which is safe.
   const sourceLines = source.split(/\r?\n/);
   const braceDelta = (text) => {
     let n = 0;
     for (const ch of text) { if (ch === '{') n++; else if (ch === '}') n--; }
     return n;
   };
-  // 收集 classes 块中所有 shape: cylinder 的类（支持单行类和多行类，如 data-pipeline 的 db_node），记录类默认 height。
-  const cylinderClasses = new Map(); // 类名 -> height | null
+  // Collect every shape: cylinder class in the classes block (single-line and multi-line classes such as data-pipeline's db_node) and record its default height.
+  const cylinderClasses = new Map(); // class name -> height | null
   const classLines = new Array(sourceLines.length).fill(false);
   let classesStart = -1;
   let inClasses = false;
@@ -1653,14 +1766,14 @@ try {
       const name = entry[1];
       const delta = braceDelta(line);
       if (delta === 0) {
-        // 单行类定义（如 store: {shape: cylinder; ...}）
+        // Single-line class definition (e.g. store: {shape: cylinder; ...})
         const body = line.slice(line.indexOf('{') + 1);
         if (/\bshape:\s*cylinder\b/.test(body)) {
           const hm = body.match(/\bheight:\s*(\d+(?:\.\d+)?)/);
           cylinderClasses.set(name, hm ? Number(hm[1]) : null);
         }
       } else {
-        // 多行类定义：收集整块直到回到 classes 块内的深度
+        // Multi-line class definition: collect the whole block down to the classes block's inner depth
         let d = classesDepth + delta;
         const block = [line];
         let j = i + 1;
@@ -1689,7 +1802,7 @@ try {
   }
   const shortCylinderNodes = [];
   const inspectCylinderNode = (rawLabel, body) => {
-    if (/\bshape:\s*(?!cylinder\b)/.test(body)) return; // 节点级改成了别的形状
+    if (/\bshape:\s*(?!cylinder\b)/.test(body)) return; // node overrides the shape to something else
     const classNames = [...body.matchAll(/\bclass:\s*([\w-]+)\b/g)].map((m) => m[1]);
     const usesCylinder = /shape:\s*cylinder\b/.test(body)
       || classNames.some((name) => cylinderClasses.has(name));
@@ -1700,7 +1813,7 @@ try {
       const withHeight = classNames.find((name) => cylinderClasses.get(name) != null);
       if (withHeight) height = cylinderClasses.get(withHeight);
     }
-    if (height == null) return; // 没写 height（或类里也没写）：D2 自动定高，文字落在肚子里
+    if (height == null) return; // no height (nor on its class): D2 auto-sizes and text sits in the barrel
     const label = rawLabel.trim().replace(/^["']|["']$/g, '');
     const lineCount = label.split(/\\n/).length;
     const minHeight = lineCount === 1 ? 92 : 37 * lineCount + 38;
@@ -1717,13 +1830,13 @@ try {
   for (let i = 0; i < sourceLines.length; i++) {
     if (classLines[i]) continue;
     const line = sourceLines[i];
-    // 单行节点：key: "label" {class: ...}
+    // Single-line node: key: "label" {class: ...}
     const single = line.match(/^\s*[\w.-]+\s*:\s*(.+?)\s*\{([^}]*)\}/);
     if (single && !/[{}]/.test(single[1]) && !/\{\s*$/.test(line)) {
       inspectCylinderNode(single[1], single[2]);
       continue;
     }
-    // 多行节点：key: "label" { 换行后写 class / height / style ... }
+    // Multi-line node: key: "label" { newline then class / height / style ... }
     if (!/\{\s*$/.test(line)) continue;
     const open = line.match(/^\s*[\w.-]+\s*:\s*(.+?)\s*\{\s*$/);
     if (!open || /[{}]/.test(open[1])) continue;
@@ -1732,26 +1845,27 @@ try {
     let j = i + 1;
     while (j < sourceLines.length && d > 0) {
       const l = sourceLines[j];
-      if (d === 1 && !/[{}]/.test(l)) props.push(l); // 只取节点直属属性，排除 style 与子节点
+      if (d === 1 && !/[{}]/.test(l)) props.push(l); // direct node properties only, excluding style and children
       d += braceDelta(l);
       j++;
     }
     inspectCylinderNode(open[1], props.join('\n'));
   }
   for (const node of shortCylinderNodes.slice(0, 6)) {
-    console.log(`[warning] 圆柱节点「${node.label}」${node.lineCount} 行文案但 height 只有 ${node.height}，文字会压到圆柱底部椭圆：把 height 提到至少 ${node.minHeight}（推荐 ${node.recommended}），或删掉 height 让 D2 自动定高`);
+    console.log(`[warning] Cylinder node "${node.label}" has ${node.lineCount} line(s) of text but height only ${node.height}, so text overlaps the bottom ellipse: raise height to at least ${node.minHeight} (recommended ${node.recommended}), or remove height and let D2 auto-size`);
   }
-  if (shortCylinderNodes.length > 6) console.log(`[warning] 另有 ${shortCylinderNodes.length - 6} 个圆柱节点高度不足，同样需要加大 height`);
+  if (shortCylinderNodes.length > 6) console.log(`[warning] ${shortCylinderNodes.length - 6} more cylinder nodes are too short and also need a larger height`);
 
-  // 时序图参与方表头是生命线列名：统一用 seq_* 调色板类（templates/sequence.d2，参考 arka-diagram 风格：
-  // 浅色底 + 2px 同色系描边 + 同色系深色文字的方角卡片），只用颜色区分参与方、标签保持单行；
-  // 圆柱/人形/云等不同高度形状会让表头顶部基线错位。
+  // Sequence diagram participant headers are the lifeline column names: use the seq_* card classes
+  // (templates/sequence.d2: same-spec rounded rectangle cards with 2px border, 8px radius, 13px regular text and
+  // no shadow). Fill and font color alone distinguish participants and labels stay on one line; cylinders,
+  // people or clouds have different heights and knock the header baselines out of line.
   if (/\bshape:\s*sequence[-_]diagram\b/.test(source)) {
     const badSeqHeaders = [];
     for (const line of source.split(/\r?\n/)) {
-      if (!line || /^\s/.test(line) || /^\s*#/.test(line)) continue; // 只看顶层声明
-      if (/->|<->|<-|--/.test(line)) continue; // 跳过消息行
-      if (/^(vars|classes|style|shape|direction|grid|layers|scenarios)\b/.test(line)) continue;
+      if (!line || /^\s/.test(line) || /^\s*#/.test(line)) continue; // top-level declarations only
+      if (/->|<->|<-|--/.test(line)) continue; // skip message lines
+      if (/^(vars|classes|style|shape|direction|grid|layers|scenarios|title|header)\b/.test(line)) continue;
       const match = line.match(/^([\w.-]+)\s*:\s*(.+?)(?:\s*\{([^}]*)\})?\s*$/);
       if (!match || /[{}]/.test(match[2])) continue;
       const label = match[2].trim().replace(/^["']|["']$/g, '');
@@ -1767,22 +1881,24 @@ try {
     }
     for (const node of badSeqHeaders.slice(0, 6)) {
       const reason = !node.hasSeqCard
-        ? '表头未使用统一卡片：改为 class: seq_blue / seq_purple 等 seq_* 调色板类（同规格方角卡片：浅色底 + 2px 同色描边 + 同色深字）'
-        : '表头标签用了多行：改为单行标签';
-      console.log(`[warning] 时序图参与方「${node.label}」${reason}`);
+        ? 'header does not use the shared card style: use a seq_* card class such as class: seq_caller / seq_purple (same-spec rounded rectangle: 2px border, 8px radius, 13px regular text, no shadow)'
+        : 'header label wraps to multiple lines: use a single-line label';
+      console.log(`[warning] Sequence participant "${node.label}": ${reason}`);
     }
-    if (badSeqHeaders.length > 6) console.log(`[warning] 另有 ${badSeqHeaders.length - 6} 个时序图参与方表头不符合统一卡片规则`);
+    if (badSeqHeaders.length > 6) console.log(`[warning] ${badSeqHeaders.length - 6} more sequence participant headers do not follow the shared card rule`);
 
-    // 新时序图语法默认把连线标签放大到 18px（比表头 16px 还大）且不动画；seq_req / seq_res 负责把标签压回参考的 13px 并补流动动画。
+    // The newer sequence syntax enlarges connection labels to 18px by default (larger than the 16px headers) and
+    // has no per-connection styling; seq_req / seq_res / seq_self / seq_async bring labels back to 13px and give
+    // each message kind its color, dash and (for seq_async) flow animation. Messages may live inside edge-group phases.
     const rawSeqMessages = [];
     for (const line of source.split(/\r?\n/)) {
-      if (!line || /^\s/.test(line) || /^\s*#/.test(line)) continue;
+      if (!line || /^\s*#/.test(line)) continue;
       if (!/->|<->|<-|--/.test(line)) continue;
-      const match = line.match(/^(?:[\w.-]+\s*(?:->|<->|<-|--)\s*[\w.-]+\s*:\s*)(.+)$/);
+      const match = line.match(/^\s*(?:[\w.-]+\s*(?:->|<->|<-|--)\s*[\w.-]+\s*:\s*)(.+)$/);
       if (!match) continue;
       const body = match[1];
       const attrs = (body.match(/\{([^}]*)\}\s*$/) || [])[1] || '';
-      if (!/\bclass:\s*(?:seq_req|seq_res)\b/.test(attrs) && !/\bclass:\s*\[[^\]]*\bseq_(?:req|res)\b[^\]]*\]/.test(attrs)) {
+      if (!/\bclass:\s*(?:seq_req|seq_res|seq_self|seq_async)\b/.test(attrs) && !/\bclass:\s*\[[^\]]*\bseq_(?:req|res|self|async)\b[^\]]*\]/.test(attrs)) {
         const trimmed = body.trim();
         let label;
         if (trimmed.startsWith('"')) {
@@ -1795,18 +1911,18 @@ try {
       }
     }
     for (const label of rawSeqMessages.slice(0, 6)) {
-      console.log(`[warning] 时序图消息「${label}」未使用 class: seq_req / seq_res：新语法默认 18px 标签且动态模式无流动动画，请挂上这两个类（13px 标签、深蓝实线 / 虚线）`);
+      console.log(`[warning] Sequence message "${label}" does not use a seq_* message class: add class: seq_req (indigo solid), seq_res (teal dashed return), seq_self (orange self-call) or seq_async (indigo dashed async); these keep 13px labels and the template colors`);
     }
-    if (rawSeqMessages.length > 6) console.log(`[warning] 另有 ${rawSeqMessages.length - 6} 条时序图消息未使用 seq_req / seq_res`);
+    if (rawSeqMessages.length > 6) console.log(`[warning] ${rawSeqMessages.length - 6} more sequence messages do not use a seq_* message class`);
   }
   if (zoom < minReadableZoom) {
-    console.log(`[warning] 画布 ${canvas[0]}×${canvas[1]} 铺满宽度后文字难以阅读：缩短主链（合并同步步骤、去掉中转节点、把连线标签的说明移进节点），主链仍 ≥ 6 段时改用 direction: down；调整办法见 references/templates.md「可读性调整」`);
+    console.log(`[warning] Canvas ${canvas[0]}x${canvas[1]} becomes hard to read at fit width: shorten the main path (merge synchronous steps, drop relay nodes, move connection-label explanations into nodes), or use direction: down when the main path still has >= 6 segments; see "Readability tuning" in references/templates.md`);
   }
   if (pageBytes > maxPageBytes) {
-    console.log('[warning] 页面超过 4 MB，主要是过渡帧与 SVG / Sketch 内嵌图占体积；可减小 --duration，或减少会触发过渡的画板');
+    console.log('[warning] Page exceeds 4 MB; transition frames and embedded SVG / Sketch copies take the space. Reduce --duration or the boards that trigger transitions');
   }
 } catch (error) {
-  console.error(`构建失败: ${error.message}`);
+  console.error(`Build failed: ${error.message}`);
   exitCode = 1;
 } finally {
   await d2.dispose();

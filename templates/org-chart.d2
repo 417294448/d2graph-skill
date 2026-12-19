@@ -1,27 +1,27 @@
-# 模板: 组织架构 / 层级结构图 (org-chart)
-# 回答: 谁向谁汇报、团队如何划分、各团队负责什么
-# 适用: 公司/部门组织架构、项目团队分工、汇报关系、职能与团队划分
-# 预算: 4 层（CEO → 中心/参谋 → team_group 容器 → 团队卡片），CEO 下 2–6 个直属中心，每个中心 2–5 个团队；总计 ≤ 26（含标题块与分组容器）
-# 改写:
-#   - 保留 vars 的 layout-engine: tala、theme: 0、pad: 32 与 classes，只改 vars 的 title / description / data.root、顶部 title 标题块与正文
-#   - 固定 direction: down，自上而下；不要改回 dagre / elk（tala 保持模板的直角连线与参谋虚线）
-#   - 顶部保留 title 标题块（markdown，near: top-center，透明无边框）：一级标题写图名（可附英文名），下一行说明实线/虚线含义
-#   - 层级：ceo_node（深色主节点）→ vp_base（各中心，按业务用浅色底 + 同色系描边/文字）→ team_group 容器（浅色底 + 虚线描边，grid-columns: 1 让团队卡片竖排）→ team_card（白色圆角卡片）
-#   - 参谋 / PMO 等幕僚角色用 staff_node（浅灰底 + 虚线描边），用 dotted_line 从 CEO 连出并写关系说明；直线汇报用 direct_line
-#   - 每个中心用不同色系区分（蓝 / 紫 / 绿 / 琥珀），team_group 容器底色、描边与 team_card 描边保持同色系
-#   - vp_base 节点写两行：中心名（英文缩写）+ 负责人 · 核心职责；team_card 写两行：团队名 + 职责 / 人数
-#   - 连线只画汇报 / 从属关系：CEO → 各中心、各中心 → 所属 team_group；横向协作由参谋虚线表达，不手写协作连线
-#   - 本模板自带专属样式（ceo_node / staff_node / vp_base / team_group / team_card / direct_line / dotted_line），不套用其他模板的统一 classes / theme-overrides
+# Template: Organization / Hierarchy Chart (org-chart)
+# Answers: Who reports to whom, how teams are divided, and what each team is responsible for?
+# Use for: company/department org charts, project team responsibilities, reporting lines, function and team structure
+# Budget: 4 levels (CEO → centers/staff → team_group container → team cards), 2–6 direct-report centers under the CEO, 2–5 teams per center; ≤ 26 nodes total (including title block and group containers)
+# Adaptation rules:
+#   - Keep vars layout-engine: tala, theme: 0, pad: 32, and classes; only change vars title / description / data.root, the top title block, and the body
+#   - Direction is fixed to direction: down, top to bottom; do not switch back to dagre / elk (tala preserves the template's right-angle lines and dashed staff lines)
+#   - Keep the top title block (markdown, near: top-center, transparent borderless): the H1 is the diagram name (an English subtitle is optional), and the next line explains what solid/dashed lines mean
+#   - Levels: ceo_node (dark primary node) → vp_base (each center, light fill + same-hue stroke/text per business) → team_group container (light fill + dashed stroke, grid-columns: 1 stacks team cards vertically) → team_card (white rounded card)
+#   - Staff roles such as Strategy / PMO use staff_node (light gray fill + dashed stroke), connected from the CEO with dotted_line and a relationship label; direct reporting uses direct_line
+#   - Give each center a different color family (blue / purple / green / amber); team_group container fill and stroke stay in the same family as the team_card strokes
+#   - vp_base labels have two lines: center name (short acronym) + owner · core responsibilities; team_card labels have two lines: team name + responsibilities / headcount
+#   - Edges express reporting/ownership only: CEO → each center, each center → its team_group; horizontal collaboration is conveyed by the dashed staff line — do not hand-write collaboration edges
+#   - This template has its own dedicated styles (ceo_node / staff_node / vp_base / team_group / team_card / direct_line / dotted_line) and does not use the shared classes / theme-overrides of other templates
 
 vars: {
   d2-config: {
     layout-engine: tala
     theme: 0
     pad: 32
-    title: 企业标准组织架构图
-    description: CEO 直接管理技术研发、产品设计、商业运营与职能支撑四个中心，战略与 PMO 办公室作为参谋支持
+    title: Corporate Organization Chart
+    description: The CEO directly manages four centers — Engineering, Product Design, Commercial Operations, and Corporate Functions — with Strategy & PMO as staff support
     data: {
-      root: "企业标准组织架构图|CEO 直接管理四个中心，战略与 PMO 作为参谋支持；实线为直线汇报，虚线为参谋与跨部门协同"
+      root: "Corporate Organization Chart|The CEO directly manages four centers, with Strategy & PMO as staff support; solid lines are direct reporting, dashed lines are staff and cross-functional collaboration"
     }
   }
 }
@@ -29,8 +29,8 @@ vars: {
 direction: down
 
 title: ||md
-  # 企业标准组织架构图 (Corporate Organization Chart)
-  实线：直线汇报关系　|　虚线：参谋与跨部门协同
+  # Corporate Organization Chart (Corporate Org)
+  Solid lines: direct reporting  |  Dashed lines: staff & cross-functional collaboration
 || {
   near: top-center
   style: {
@@ -123,15 +123,15 @@ classes: {
   }
 }
 
-ceo: "首席执行官 (CEO)\n张明 · 全局战略与经营决策" {
+ceo: "Chief Executive Officer (CEO)\nAlex Chen · Global Strategy & Operations" {
   class: ceo_node
 }
 
-pmo: "战略与 PMO 办公室\n陈晨 · 跨部门协同 / 经营分析" {
+pmo: "Strategy & PMO Office\nJordan Lee · Cross-functional / Business Analysis" {
   class: staff_node
 }
 
-cto: "技术研发中心 (CTO)\n王磊 · 技术架构与研发交付" {
+cto: "Engineering Center (CTO)\nSam Wang · Architecture & R&D Delivery" {
   class: vp_base
   style: {
     fill: "#EFF6FF"
@@ -140,7 +140,7 @@ cto: "技术研发中心 (CTO)\n王磊 · 技术架构与研发交付" {
   }
 }
 
-cpo: "产品设计中心 (CPO)\n林静 · 产品规划与用户体验" {
+cpo: "Product Design Center (CPO)\nIris Lin · Product Planning & UX" {
   class: vp_base
   style: {
     fill: "#F5F3FF"
@@ -149,7 +149,7 @@ cpo: "产品设计中心 (CPO)\n林静 · 产品规划与用户体验" {
   }
 }
 
-coo: "商业运营中心 (COO)\n赵鹏 · 市场增长与客户成功" {
+coo: "Commercial Operations Center (COO)\nPeter Zhao · Growth & Customer Success" {
   class: vp_base
   style: {
     fill: "#ECFDF5"
@@ -158,7 +158,7 @@ coo: "商业运营中心 (COO)\n赵鹏 · 市场增长与客户成功" {
   }
 }
 
-cfo: "职能支撑中心 (CFO / CHO)\n刘敏 · 组织人才与财务合规" {
+cfo: "Corporate Functions Center (CFO / CHO)\nGrace Liu · People, Finance & Compliance" {
   class: vp_base
   style: {
     fill: "#FFFBEB"
@@ -172,10 +172,10 @@ tech_teams: {
   style.fill: "#F0F7FF"
   style.stroke: "#BFDBFE"
 
-  infra: "基础架构与运维部\nSRE / 云平台 · 12人" {class: team_card; style.stroke: "#93C5FD"}
-  backend: "核心业务研发部\n后端 / 微服务 · 28人" {class: team_card; style.stroke: "#93C5FD"}
-  frontend: "大前端与移动端部\nWeb / App · 18人" {class: team_card; style.stroke: "#93C5FD"}
-  qa: "质量保障部\n测试 / 自动化 · 10人" {class: team_card; style.stroke: "#93C5FD"}
+  infra: "Infrastructure & DevOps\nSRE / Cloud · 12 people" {class: team_card; style.stroke: "#93C5FD"}
+  backend: "Core Engineering\nBackend / Microservices · 28 people" {class: team_card; style.stroke: "#93C5FD"}
+  frontend: "Frontend & Mobile\nWeb / App · 18 people" {class: team_card; style.stroke: "#93C5FD"}
+  qa: "Quality Assurance\nTesting / Automation · 10 people" {class: team_card; style.stroke: "#93C5FD"}
 }
 
 product_teams: {
@@ -183,9 +183,9 @@ product_teams: {
   style.fill: "#FAF5FF"
   style.stroke: "#DDD6FE"
 
-  core_pm: "核心产品部\nB端 / 平台产品 · 10人" {class: team_card; style.stroke: "#C4B5FD"}
-  ux: "用户体验设计部\nUX / UI / 交互 · 8人" {class: team_card; style.stroke: "#C4B5FD"}
-  data: "数据智能部\nBI / 商业分析 · 9人" {class: team_card; style.stroke: "#C4B5FD"}
+  core_pm: "Core Product\nB2B / Platform · 10 people" {class: team_card; style.stroke: "#C4B5FD"}
+  ux: "UX Design\nUX / UI / Interaction · 8 people" {class: team_card; style.stroke: "#C4B5FD"}
+  data: "Data Intelligence\nBI / Business Analytics · 9 people" {class: team_card; style.stroke: "#C4B5FD"}
 }
 
 biz_teams: {
@@ -193,9 +193,9 @@ biz_teams: {
   style.fill: "#F0FDF4"
   style.stroke: "#A7F3D0"
 
-  mkt: "市场与品牌部\n公关 / 线索获客 · 12人" {class: team_card; style.stroke: "#6EE7B7"}
-  sales: "企业销售部\nKA / 渠道拓展 · 22人" {class: team_card; style.stroke: "#6EE7B7"}
-  cs: "客户成功部\n实施交付 / 售后 · 16人" {class: team_card; style.stroke: "#6EE7B7"}
+  mkt: "Marketing & Brand\nPR / Lead Generation · 12 people" {class: team_card; style.stroke: "#6EE7B7"}
+  sales: "Enterprise Sales\nKA / Channel Expansion · 22 people" {class: team_card; style.stroke: "#6EE7B7"}
+  cs: "Customer Success\nDelivery / After-sales · 16 people" {class: team_card; style.stroke: "#6EE7B7"}
 }
 
 corp_teams: {
@@ -203,12 +203,12 @@ corp_teams: {
   style.fill: "#FFFDF5"
   style.stroke: "#FDE68A"
 
-  hr: "人力资源部\n招聘 / HRBP / 薪酬 · 8人" {class: team_card; style.stroke: "#FCD34D"}
-  finance: "财务与法务部\n核算 / 合规风控 · 7人" {class: team_card; style.stroke: "#FCD34D"}
-  admin: "行政与采购部\n办公 / 资产管理 · 5人" {class: team_card; style.stroke: "#FCD34D"}
+  hr: "Human Resources\nRecruiting / HRBP / Comp · 8 people" {class: team_card; style.stroke: "#FCD34D"}
+  finance: "Finance & Legal\nAccounting / Risk & Compliance · 7 people" {class: team_card; style.stroke: "#FCD34D"}
+  admin: "Admin & Procurement\nOffice / Asset Management · 5 people" {class: team_card; style.stroke: "#FCD34D"}
 }
 
-ceo -> pmo: "参谋支持" {class: dotted_line}
+ceo -> pmo: "Staff support" {class: dotted_line}
 
 ceo -> cto: {class: direct_line}
 ceo -> cpo: {class: direct_line}

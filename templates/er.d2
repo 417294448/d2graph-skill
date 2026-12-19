@@ -1,30 +1,30 @@
-# 模板: 数据模型 / ER 图 (er)
-# 回答: 有哪些核心数据表、各表关键字段是什么、表与表之间如何关联
-# 适用: 数据库设计评审、ORM 模型梳理、从 schema/migration 反推数据模型、接口数据结构说明
-# 预算: 3–8 张表，每张表 3–8 个字段（只列主键、外键和最能说明含义的字段）
-# 改写:
-#   - 完全参照 arka ER 样例风格：不使用其他模板的统一风格块（无顶层 style / theme-overrides / 共用 classes）
-#   - 表用 shape: sql-table（新写法，旧的 sql_table 已废弃）；字段写成"字段名: 类型"
-#   - 约束用 {constraint: primary-key | foreign-key | unique}（新写法，下划线写法已废弃）
-#   - 每张表加 tableBlue / tableGreen / tablePurple 之一；构建会按参考样例重绘为：浅色表头 + 白色圆角表体 + 2px 彩色描边 + 浅灰分隔线 + 黑色文字
-#     按表的顺序（或业务链路顺序）依次循环蓝 → 绿 → 紫，相邻表不同色；只用参考样例里的这三色，不要新增橙/青等其他颜色
-#   - 表格必须保持浅色表体 + 深色文字：不要给表写深色 style.fill；页面边框预设（含霓虹深色卡）对表只重绘主外框描边，
-#     表头、分隔线与文字颜色保持原样，避免深底深字不可读（手绘模式同样成立）
-#   - 关联连线从外键字段指向被引用的主键字段：orders.user_id -> users.id
-#   - 连线保持 D2 默认：ELK 原生正交路由（圆角直角折线）、默认蓝色 1.5px 与三角箭头；不写 style / class / 虚线 / 动画
-#   - 连线标签写基数（1:N、N:1、1:1）或简短关系短语（如"归属""明细"）；不加动画；表名 key 用实际表名
-#   - 布局固定 layout-engine: elk、direction: right；不要改成 dagre（连线会变成平滑曲线）
-#   - 字段名若与保留字冲突（label、style、shape、width 等）用引号包住："label": varchar
+# Template: Data Model / ER Diagram (er)
+# Answers: What are the core data tables, what are the key fields of each table, and how are the tables related?
+# Use for: database design reviews, ORM model walkthroughs, reverse-engineering a data model from schema/migration, API data structure documentation
+# Budget: 3–8 tables, 3–8 fields per table (list only primary keys, foreign keys, and the most meaningful fields)
+# Adaptation rules:
+#   - Follow the arka ER sample style exactly: do not use the shared style block of other templates (no top-level style / theme-overrides / shared classes)
+#   - Use shape: sql-table for tables (new syntax; the old sql_table is deprecated); write fields as "field_name: type"
+#   - Use {constraint: primary-key | foreign-key | unique} (new syntax; underscore variants are deprecated)
+#   - Give each table one of tableBlue / tableGreen / tablePurple; the build restyles them after the reference sample: light header + white rounded body + 2px colored border + light gray dividers + black text
+#     Cycle blue → green → purple in table order (or business flow order) so adjacent tables differ in color; use only these three colors from the reference sample, do not add orange/cyan etc.
+#   - Tables must keep a light body + dark text: do not give tables a dark style.fill; page border presets (including the dark neon card) only redraw the outer border of tables,
+#     while header, divider, and text colors stay unchanged so dark-on-dark text never becomes unreadable (this also holds in sketch mode)
+#   - Relationship lines go from a foreign key field to the referenced primary key field: orders.user_id -> users.id
+#   - Keep lines at D2 defaults: ELK native orthogonal routing (rounded right-angle polylines), default blue 1.5px stroke, and triangle arrowheads; no style / class / dashed / animation
+#   - Edge labels use cardinality (1:N, N:1, 1:1) or a short relationship phrase (e.g. "owns", "line items"); no animation; table keys use the actual table name
+#   - Layout is fixed to layout-engine: elk, direction: right; do not switch to dagre (lines would become smooth curves)
+#   - If a field name conflicts with a reserved word (label, style, shape, width, etc.), wrap it in quotes: "label": varchar
 
 vars: {
   d2-config: {
     layout-engine: elk
     theme: 0
     dark-theme: 200
-    title: 电商核心数据模型
-    description: 用户、订单、订单明细与商品四张核心表的字段与关联
+    title: E-commerce Core Data Model
+    description: Fields and relationships of four core tables: users, orders, order items, and products
     data: {
-      root: "数据模型|一个用户多笔订单，一笔订单多条明细，每条明细关联一个商品"
+      root: "Data Model|One user has many orders, one order has many line items, and each line item references one product"
     }
   }
 }

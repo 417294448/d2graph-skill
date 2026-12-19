@@ -1,27 +1,27 @@
-# 模板: 数据管道 / 流批一体数据管道图 (data-pipeline)
-# 回答: 数据从哪来、实时与离线怎么处理、落到哪些层、服务哪些应用、如何治理
-# 适用: 企业级流批一体湖仓、ETL/ELT、实时+离线数仓、数据服务与治理架构
-# 预算: 6 列（数据源 → 采集同步 → 总线计算 → 分层湖仓 → 服务引擎 → 业务应用）+ 底部治理平面；每列 3 个节点
-# 改写:
-#   - 保留 vars 的 layout-engine: tala、theme: 0、pad: 32 与 classes，只改 vars 的 title / description / data.root、顶部 title 标题块与正文
-#   - 固定 direction: down；pipeline 外层 grid-rows: 1 / grid-columns: 6 / grid-gap: 52 把六列阶段横排；每列 col_base 用 grid-columns: 1 / grid-rows: 3 / grid-gap: 28 竖排三个节点；某列节点少于 3 个时同步改该列的 grid-rows
-#   - 颜色语义：橙虚线 stream_line 实时流式链路（秒级）；蓝实线 batch_line 离线批处理链路（T+1）；紫实线 serve_line 数据服务与消费；黄点线 gov_line 调度与数据治理；顶部 title 标题块两行说明这四种线
-#   - 节点形状：box_node 普通处理/应用矩形、db_node 数据库圆柱（height: 112，给两行标签留出柱体肚子，避免文字压到底部椭圆）、queue_node 消息队列（Kafka）、lake_bronze / lake_silver / lake_gold 分层湖仓节点、gov_node 治理平面卡片
-#   - 每列容器底色与描边用对应阶段色（数据源灰蓝、采集橙、计算蓝、湖仓绿、服务紫、应用紫），节点写两行「名称 + 技术栈/职责」
-#   - 分层湖仓节点 shape 用 stored-data（不要用已弃用的 stored_data）：Bronze 浅黄、Silver 浅灰、Gold 琥珀，体现 ODS → DWD → DWS 分层
-#   - 列内若给节点之间连边并带标签（如 compute 的 kafka -> spark / flink、lakehouse 的 bronze -> silver -> gold），在该列容器上把 grid-gap 调到 64，避免标签压线；无标签列保持 28
-#   - 底部 governance 容器 grid-rows: 1 / grid-columns: 3 / grid-gap: 20 横排三个治理节点，由 compute / lakehouse 用 gov_line 连入；连线用普通 -> 箭头，不要写 source-arrowhead.shape: triangle / target-arrowhead.shape: none（D2 会告警且方向不明确）
-#   - 本模板自带专属样式（col_base / box_node / db_node / queue_node / lake_bronze / lake_silver / lake_gold / gov_node / stream_line / batch_line / serve_line / gov_line），不套用其他模板的统一 classes / theme-overrides
+# Template: Data Pipeline / Unified Batch & Streaming Pipeline (data-pipeline)
+# Answers: Where does data come from, how is it processed in real time and in batches, which layers does it land in, which apps does it serve, and how is it governed?
+# Use for: enterprise unified batch/stream lakehouses, ETL/ELT, real-time + batch data warehouses, data serving and governance architectures
+# Budget: 6 columns (Sources → Ingestion & Sync → Bus Computing → Layered Lakehouse → Serving Engines → Business Apps) + bottom governance plane; 3 nodes per column
+# Adaptation rules:
+#   - Keep vars layout-engine: tala, theme: 0, pad: 32, and classes; only change vars title / description / data.root, the top title block, and the body
+#   - Direction is fixed to direction: down; the pipeline outer container uses grid-rows: 1 / grid-columns: 6 / grid-gap: 52 to line up the six stage columns horizontally; each column col_base uses grid-columns: 1 / grid-rows: 3 / grid-gap: 28 to stack three nodes vertically; when a column has fewer than 3 nodes, update that column's grid-rows accordingly
+#   - Color semantics: orange dashed stream_line real-time streaming link (seconds); blue solid batch_line offline batch link (T+1); purple solid serve_line data serving & consumption; amber dotted gov_line scheduling & data governance; the two-line top title block explains these four line types
+#   - Node shapes: box_node regular processing/app rectangle, db_node database cylinder (height: 112 to leave belly room for two-line labels so text does not press into the bottom ellipse), queue_node message queue (Kafka), lake_bronze / lake_silver / lake_gold layered lakehouse nodes, gov_node governance plane card
+#   - Each column container's fill and stroke use its stage color (sources slate blue, ingestion orange, compute blue, lakehouse green, serving purple, apps purple); node labels have two lines: "name + tech stack/responsibility"
+#   - Layered lakehouse nodes use shape: stored-data (not the deprecated stored_data): Bronze light yellow, Silver light gray, Gold amber, reflecting the ODS → DWD → DWS layering
+#   - If nodes within a column are linked with labeled edges (e.g. kafka -> spark / flink in compute, bronze -> silver -> gold in lakehouse), raise that column container's grid-gap to 64 so labels do not press on lines; keep unlabeled columns at 28
+#   - The bottom governance container uses grid-rows: 1 / grid-columns: 3 / grid-gap: 20 to line up three governance nodes, connected in from compute / lakehouse with gov_line; use plain -> arrows — do not write source-arrowhead.shape: triangle / target-arrowhead.shape: none (D2 warns and direction becomes ambiguous)
+#   - This template has dedicated styles (col_base / box_node / db_node / queue_node / lake_bronze / lake_silver / lake_gold / gov_node / stream_line / batch_line / serve_line / gov_line) and does not use the shared classes / theme-overrides of other templates
 
 vars: {
   d2-config: {
     layout-engine: tala
     theme: 0
     pad: 32
-    title: 企业级流批一体数据管道架构图
-    description: 实时流式链路、离线批处理链路、数据服务消费与调度治理平面的六列分层数据管道
+    title: Enterprise Real-Time & Batch Data Pipeline Architecture
+    description: A six-column layered data pipeline with real-time streaming, offline batch processing, data serving, and a scheduling and governance plane
     data: {
-      root: "流批一体数据管道|数据源 → 采集同步 → 总线计算 → 分层湖仓 → 服务引擎 → 业务应用；实时流与离线批处理并行，底部为调度与数据治理平面"
+      root: "Unified Data Pipeline|Sources → Ingestion & Sync → Bus Computing → Layered Lakehouse → Serving Engines → Business Apps; real-time streams and offline batches run in parallel, with a scheduling and data governance plane at the bottom"
     }
   }
 }
@@ -29,8 +29,8 @@ vars: {
 direction: down
 
 title: ||md
-  # 企业级流批一体数据管道架构图 (Real-Time & Batch Lakehouse Pipeline)
-  橙虚线：实时流式链路 (秒级)　|　蓝实线：离线批处理链路 (T+1)　|　紫实线：数据服务与消费　|　黄点线：调度与数据治理
+  # Enterprise Real-Time & Batch Data Pipeline (Lakehouse Pipeline)
+  Orange dashed: real-time streaming (seconds)  |  Blue solid: offline batch (T+1)  |  Purple solid: data serving & consumption  |  Amber dotted: scheduling & data governance
 || {
   near: top-center
   style: {
@@ -200,7 +200,7 @@ pipeline: {
     stroke-width: 0
   }
 
-  sources: "1. 数据源 (Sources)" {
+  sources: "1. Data Sources" {
     class: col_base
     style: {
       fill: "#F1F5F9"
@@ -210,12 +210,12 @@ pipeline: {
       font-color: "#334155"
     }
 
-    ext_api: "外部接口与文件\nOpenAPI / FTP / CSV" {class: box_node}
-    oltp_db: "核心业务数据库\nMySQL / PostgreSQL" {class: db_node}
-    app_logs: "客户端埋点日志\nWeb / App / IoT 事件" {class: box_node}
+    ext_api: "External APIs & Files\nOpenAPI / FTP / CSV" {class: box_node}
+    oltp_db: "Core Business DBs\nMySQL / PostgreSQL" {class: db_node}
+    app_logs: "Client Event Logs\nWeb / App / IoT Events" {class: box_node}
   }
 
-  ingestion: "2. 采集同步 (Ingestion)" {
+  ingestion: "2. Ingestion & Sync" {
     class: col_base
     style: {
       fill: "#FFF7ED"
@@ -224,12 +224,12 @@ pipeline: {
       font-color: "#9A3412"
     }
 
-    batch_sync: "离线数据同步\nSeaTunnel / DataX" {class: box_node; style.stroke: "#2563EB"}
-    cdc: "变更数据捕获\nDebezium / Flink CDC" {class: box_node; style.stroke: "#EA580C"}
-    log_agent: "日志采集代理\nVector / Filebeat" {class: box_node; style.stroke: "#EA580C"}
+    batch_sync: "Offline Data Sync\nSeaTunnel / DataX" {class: box_node; style.stroke: "#2563EB"}
+    cdc: "Change Data Capture\nDebezium / Flink CDC" {class: box_node; style.stroke: "#EA580C"}
+    log_agent: "Log Collection Agent\nVector / Filebeat" {class: box_node; style.stroke: "#EA580C"}
   }
 
-  compute: "3. 总线计算 (Compute)" {
+  compute: "3. Bus Computing" {
     class: col_base
     grid-gap: 64
     style: {
@@ -239,15 +239,15 @@ pipeline: {
       font-color: "#1E40AF"
     }
 
-    spark: "离线批计算引擎\nApache Spark" {class: box_node; style.stroke: "#2563EB"; style.bold: true}
-    kafka: "分布式消息总线\nApache Kafka" {class: queue_node}
-    flink: "实时流计算引擎\nApache Flink" {class: box_node; style.stroke: "#EA580C"; style.bold: true}
+    spark: "Batch Compute Engine\nApache Spark" {class: box_node; style.stroke: "#2563EB"; style.bold: true}
+    kafka: "Distributed Message Bus\nApache Kafka" {class: queue_node}
+    flink: "Stream Compute Engine\nApache Flink" {class: box_node; style.stroke: "#EA580C"; style.bold: true}
 
-    kafka -> spark: "微批" {class: batch_line}
-    kafka -> flink: "订阅" {class: stream_line}
+    kafka -> spark: "Batches" {class: batch_line}
+    kafka -> flink: "Consume" {class: stream_line}
   }
 
-  lakehouse: "4. 分层湖仓 (Lakehouse)" {
+  lakehouse: "4. Layered Lakehouse" {
     class: col_base
     grid-gap: 64
     style: {
@@ -258,15 +258,15 @@ pipeline: {
       font-color: "#065F46"
     }
 
-    bronze: "ODS / Bronze 贴源层\n原始数据归档" {class: lake_bronze}
-    silver: "DWD / Silver 明细层\n清洗校验与脱敏" {class: lake_silver}
-    gold: "DWS / Gold 集市层\n主题宽表与指标" {class: lake_gold}
+    bronze: "ODS / Bronze Raw\nRaw Data Archive" {class: lake_bronze}
+    silver: "DWD / Silver Detail\nCleanse & Mask" {class: lake_silver}
+    gold: "DWS / Gold Marts\nWide Tables & Metrics" {class: lake_gold}
 
-    bronze -> silver: "清洗" {class: batch_line}
-    silver -> gold: "聚合" {class: batch_line}
+    bronze -> silver: "Cleanse" {class: batch_line}
+    silver -> gold: "Roll-up" {class: batch_line}
   }
 
-  serving: "5. 服务引擎 (Serving)" {
+  serving: "5. Serving Engines" {
     class: col_base
     style: {
       fill: "#F5F3FF"
@@ -275,12 +275,12 @@ pipeline: {
       font-color: "#5B21B6"
     }
 
-    olap: "极速分析引擎\nStarRocks / ClickHouse" {class: db_node; style.stroke: "#7C3AED"; style.bold: true}
-    feature_db: "特征与向量库\nRedis / Milvus" {class: db_node; style.stroke: "#7C3AED"}
-    data_api: "统一数据服务\nData API / Reverse ETL" {class: box_node; style.stroke: "#7C3AED"}
+    olap: "OLAP Analytics Engine\nStarRocks / ClickHouse" {class: db_node; style.stroke: "#7C3AED"; style.bold: true}
+    feature_db: "Feature & Vector Store\nRedis / Milvus" {class: db_node; style.stroke: "#7C3AED"}
+    data_api: "Unified Data Service\nData API / Reverse ETL" {class: box_node; style.stroke: "#7C3AED"}
   }
 
-  apps: "6. 业务应用 (Apps)" {
+  apps: "6. Business Apps" {
     class: col_base
     style: {
       fill: "#FAF5FF"
@@ -289,33 +289,33 @@ pipeline: {
       font-color: "#6B21A8"
     }
 
-    bi_app: "BI 看板与大屏\nSuperset / 驾驶舱" {class: box_node; style.stroke: "#9333EA"}
-    ai_app: "AI 与风控推理\nRAG / 在线预测" {class: box_node; style.stroke: "#9333EA"}
-    biz_push: "业务触达与运营\n人群包 / 精准营销" {class: box_node; style.stroke: "#9333EA"}
+    bi_app: "BI Dashboards & Screens\nSuperset / Command Center" {class: box_node; style.stroke: "#9333EA"}
+    ai_app: "AI & Risk Inference\nRAG / Online Prediction" {class: box_node; style.stroke: "#9333EA"}
+    biz_push: "Engagement & Operations\nAudiences / Targeted Offers" {class: box_node; style.stroke: "#9333EA"}
   }
 
-  sources.ext_api -> ingestion.batch_sync: "定时" {class: batch_line}
+  sources.ext_api -> ingestion.batch_sync: "Cron" {class: batch_line}
   sources.oltp_db -> ingestion.cdc: "Binlog" {class: stream_line}
   sources.app_logs -> ingestion.log_agent: "SDK" {class: stream_line}
 
-  ingestion.batch_sync -> compute.spark: "批同步" {class: batch_line}
-  ingestion.cdc -> compute.kafka: "实时流" {class: stream_line}
-  ingestion.log_agent -> compute.kafka: "日志流" {class: stream_line}
+  ingestion.batch_sync -> compute.spark: "Batch" {class: batch_line}
+  ingestion.cdc -> compute.kafka: "Stream" {class: stream_line}
+  ingestion.log_agent -> compute.kafka: "Logs" {class: stream_line}
 
-  compute.spark -> lakehouse.bronze: "落盘" {class: batch_line}
+  compute.spark -> lakehouse.bronze: "Write" {class: batch_line}
   compute.flink -> lakehouse.silver: "Upsert" {class: stream_line}
-  compute.flink -> lakehouse.gold: "流式指标" {class: stream_line}
+  compute.flink -> lakehouse.gold: "Metrics" {class: stream_line}
 
-  lakehouse.gold -> serving.olap: "物化" {class: serve_line}
-  lakehouse.gold -> serving.feature_db: "特征" {class: serve_line}
-  lakehouse.gold -> serving.data_api: "开放" {class: serve_line}
+  lakehouse.gold -> serving.olap: "Load" {class: serve_line}
+  lakehouse.gold -> serving.feature_db: "Feature" {class: serve_line}
+  lakehouse.gold -> serving.data_api: "Expose" {class: serve_line}
 
-  serving.olap -> apps.bi_app: "查询" {class: serve_line}
-  serving.feature_db -> apps.ai_app: "召回" {class: serve_line}
-  serving.data_api -> apps.biz_push: "回流" {class: serve_line}
+  serving.olap -> apps.bi_app: "Query" {class: serve_line}
+  serving.feature_db -> apps.ai_app: "Recall" {class: serve_line}
+  serving.data_api -> apps.biz_push: "Feedback" {class: serve_line}
 }
 
-governance: "7. 调度与数据治理平面 (Governance)" {
+governance: "7. Scheduling & Data Governance Plane" {
   grid-rows: 1
   grid-columns: 3
   grid-gap: 20
@@ -330,12 +330,12 @@ governance: "7. 调度与数据治理平面 (Governance)" {
     bold: true
   }
 
-  airflow: "任务编排调度\nAirflow / DolphinScheduler" {class: gov_node}
-  catalog: "元数据与血缘中心\nDataHub / OpenMetadata" {class: gov_node}
-  dq: "数据质量与 SLA 告警\nGreat Expectations" {class: gov_node}
+  airflow: "Task Orchestration\nAirflow / DolphinScheduler" {class: gov_node}
+  catalog: "Metadata & Lineage\nDataHub / OpenMetadata" {class: gov_node}
+  dq: "Data Quality & SLA Alerts\nGreat Expectations" {class: gov_node}
 }
 
-pipeline.compute -> governance.airflow: "DAG 触发" {class: gov_line}
-pipeline.lakehouse -> governance.airflow: "分层调度" {class: gov_line}
-pipeline.lakehouse -> governance.catalog: "血缘上报" {class: gov_line}
-pipeline.lakehouse -> governance.dq: "质量稽核" {class: gov_line}
+pipeline.compute -> governance.airflow: "DAG trigger" {class: gov_line}
+pipeline.lakehouse -> governance.airflow: "Layered schedule" {class: gov_line}
+pipeline.lakehouse -> governance.catalog: "Lineage report" {class: gov_line}
+pipeline.lakehouse -> governance.dq: "Quality audit" {class: gov_line}

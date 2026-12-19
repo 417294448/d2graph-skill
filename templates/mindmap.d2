@@ -1,26 +1,26 @@
-# 模板: 思维导图 / 主题地图 (mindmap)
-# 回答: 一个主题包含哪些方面、每个方面下有哪些要点
-# 适用: 文档/方案/会议纪要的结构梳理、知识点整理、需求拆解、技术选型维度、学习笔记
-# 预算: 1 个中心主题，3–6 个分支，每个分支 2–5 个要点；总计 ≤ 30
-# 改写:
-#   - 完全参照样例风格：中心为深色实心圆角块（rootTopic），每个分支一套彩色浅底 + 同色描边 + 深色文字，
-#     分支节点与它下面的要点都用同一个分支 class（如 branchBlue），不要混用其他 class
-#   - 保留 vars 与 classes 块，只改 vars 与正文；样例给蓝/绿/紫三套，另备 branchAmber / branchTeal 供第 4–6 个分支使用
-#   - 连线用箭头 ->（中心指向分支、分支指向要点），不加边样式 class、颜色、虚线或动画，保持 D2 原生蓝色细线与三角箭头（#0D32B2 / 1.5px）
-#   - 不要引入其他模板的顶层 style、theme-overrides 或 main/back 等连线 class；画布保持默认浅色底 #F6F9FC
-#   - 方向固定 direction: right，布局固定 layout-engine: dagre（与样例默认 D2 布局一致，连线为平滑弧线，改回 elk 会变成直角折线）
-#   - 同一层级卡片左对齐、过高画布纵向压缩、同一父节点下的子节点等距重排、以及按 D2 原生 dagre 风格重算连线曲线均由 build.mjs 自动完成，不要在 .d2 里手写坐标或连线样式
-#   - 规则：同一父节点下所有子节点的上下间距必须保持一致；偶数个子节点时 D2 会把中间间距撑大，build.mjs 会按组内平均间距取整重排（D2 要求整数坐标），不要依赖原始间距
-#   - 层级 ≤ 3（中心 → 分支 → 要点），更深的内容合并进要点标签或另出一张图
-#   - 中心主题 ≤ 14 字；分支与要点标签 ≤ 12 字，需要两行时用 \n 手动换行
+# Template: Mind Map / Topic Map (mindmap)
+# Answers: What aspects does a topic cover, and what key points fall under each aspect?
+# Use for: structuring docs/proposals/meeting notes, organizing knowledge points, breaking down requirements, technology selection criteria, study notes
+# Budget: 1 central topic, 3–6 branches, 2–5 key points per branch; ≤ 30 nodes total
+# Adaptation rules:
+#   - Follow the sample style exactly: the center is a dark solid rounded block (rootTopic); each branch gets a light colored fill + matching stroke + dark text,
+#     and both the branch node and its key points use the same branch class (e.g. branchBlue); do not mix other classes
+#   - Keep the vars and classes blocks; only change vars and the body. Three palettes (blue/green/purple) are provided, plus branchAmber / branchTeal for the 4th–6th branches
+#   - Use arrow edges -> (center to branch, branch to key points) without edge style classes, colors, dashes, or animation; keep D2's native blue thin line and triangle arrowhead (#0D32B2 / 1.5px)
+#   - Do not introduce other templates' top-level style, theme-overrides, or main/back edge classes; keep the canvas on the default light background #F6F9FC
+#   - Direction is fixed to direction: right and layout is fixed to layout-engine: dagre (matches the sample's default D2 layout, where edges are smooth arcs; switching back to elk turns them into right-angle polylines)
+#   - Left-aligning cards on the same level, vertical compression of overly tall canvases, even re-spacing of siblings under the same parent, and recomputing edge curves in native D2 dagre style are all handled automatically by build.mjs; do not hand-write coordinates or edge styles in the .d2
+#   - Rule: vertical spacing between siblings under the same parent must be even; with an even number of children D2 widens the middle gap, and build.mjs re-spaces them to the rounded group-average gap (D2 requires integer coordinates), so do not rely on the original spacing
+#   - Depth ≤ 3 (center → branch → key points); merge deeper content into key point labels or produce another diagram
+#   - Central topic ≤ 14 CJK (about 28 Latin) characters; branch and key point labels ≤ 12 CJK (about 24 Latin) characters; use \n for manual line breaks when a second line is needed
 
 vars: {
   d2-config: {
     layout-engine: dagre
-    title: 新人入职指南
-    description: 新员工第一周需要了解的五个方面
+    title: New Hire Onboarding Guide
+    description: Five areas new employees need to learn in their first week
     data: {
-      root: "入职指南|从账号权限、开发环境、代码规范、业务知识到团队协作，按顺序完成即可上手"
+      root: "Onboarding Guide|Complete accounts and access, dev environment, coding standards, business knowledge, and team collaboration in order to get up to speed"
     }
   }
 }
@@ -36,20 +36,20 @@ classes: {
 
 direction: right
 
-root: "新人入职指南" { class: rootTopic }
+root: "New Hire Onboarding Guide" { class: rootTopic }
 
-account: "账号权限" { class: branchBlue }
-a1: "企业邮箱 / IM" { class: branchBlue }
-a2: "Git 与 CI 权限" { class: branchBlue }
-a3: "VPN 与堡垒机" { class: branchBlue }
+account: "Accounts & Access" { class: branchBlue }
+a1: "Email / IM" { class: branchBlue }
+a2: "Git & CI Access" { class: branchBlue }
+a3: "VPN & Bastion Host" { class: branchBlue }
 
-env: "开发环境" { class: branchGreen }
-e1: "本地一键启动脚本" { class: branchGreen }
-e2: "测试环境地址" { class: branchGreen }
+env: "Dev Environment" { class: branchGreen }
+e1: "One-click Local Setup" { class: branchGreen }
+e2: "Test Environment URLs" { class: branchGreen }
 
-team: "团队协作" { class: branchPurple }
-t1: "周会与站会" { class: branchPurple }
-t2: "值班与故障响应" { class: branchPurple }
+team: "Team Collaboration" { class: branchPurple }
+t1: "Weekly & Standup Meetings" { class: branchPurple }
+t2: "On-call & Incident Response" { class: branchPurple }
 
 root -> account
 account -> a1

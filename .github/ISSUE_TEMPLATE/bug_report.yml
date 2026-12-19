@@ -1,0 +1,53 @@
+name: Bug report
+description: Something does not build, render or export as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please search existing issues first.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: The template name or the `.d2` source (as small as possible), the command you ran, and the build receipt.
+      render: shell
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Build (scripts/build.mjs)
+        - Page UI (assets/page.template.html)
+        - Export (SVG / PNG / WebP / JPG / GIF / ZIP)
+        - Template
+        - Self-test (scripts/check.mjs)
+        - Multilingual text / fonts
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: language
+    attributes:
+      label: Diagram language
+      description: The language of the diagram text, if relevant (for example Japanese, Korean, Arabic).
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Node.js version, browser and version.
+      placeholder: Windows 11, Node 22.11, Edge 131
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots or extra context

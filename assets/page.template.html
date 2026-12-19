@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,7 +10,7 @@
     color-scheme: light dark;
     --paper: #f5f5f7;
     --surface: #ffffff;
-    /* 三级文字色在纸面、白色面板、默认画布上都 ≥ 4.5:1（WCAG AA），小字也清晰。 */
+    /* All three text colors meet ≥ 4.5:1 (WCAG AA) on the paper, white panel, and default canvas, so small text stays legible. */
     --ink: #1d1d1f;
     --ink-2: #515154;
     --ink-3: #6e6e73;
@@ -24,8 +24,9 @@
     --glass-edge: rgba(255, 255, 255, .6);
     --dock-shadow: 0 10px 40px rgba(0, 0, 0, .12), 0 1px 2px rgba(0, 0, 0, .06);
     --tick: rgba(29, 29, 31, .38);
-    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB",
-            "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans",
+            "Hiragino Sans GB", "Yu Gothic", "Malgun Gothic", "Apple SD Gothic Neo", "Segoe UI", "Microsoft YaHei UI",
+            "Microsoft YaHei", sans-serif;
     --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", "Cascadia Mono", Consolas, monospace;
     --ease: cubic-bezier(.2, .8, .2, 1);
     --gutter: clamp(20px, 4vw, 56px);
@@ -65,7 +66,7 @@
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
 
-  /* ---------- 顶栏 ---------- */
+  /* ---------- Top bar ---------- */
   .bar {
     position: sticky; top: 0; z-index: 10;
     display: flex; align-items: center; justify-content: space-between; gap: 24px;
@@ -78,7 +79,7 @@
   .file { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--ink-2); font-size: 13px; }
   .file svg { flex: none; color: var(--ink); }
   .file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* 顶栏只留一个快捷键入口，完整列表在速查卡里（英文等长标签也不会把顶栏挤爆）。 */
+  /* Only one shortcut entry stays in the top bar; the full list lives in the shortcut sheet (so long English-style labels cannot crowd the bar). */
   .keys-btn {
     display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0;
     color: var(--ink-2); background: transparent; border: 0; border-radius: 8px; cursor: pointer;
@@ -91,20 +92,20 @@
     background: var(--surface); border: 1px solid var(--hair-strong); border-bottom-width: 2px; border-radius: 5px;
   }
 
-  /* ---------- 标题 ---------- */
+  /* ---------- Title ---------- */
   .page { max-width: 1480px; margin: 0 auto; padding: 0 var(--gutter) 72px; }
-  /* 标题是这张图的名称，不是首屏主角：比区块标题 h2（21px）高一档（×1.333 ≈ 28px），
-     不压过画布里的图；中文字面饱满，字距只轻微收紧。 */
+  /* The title names this diagram rather than taking over the first screen: one step above the section h2
+     (21px; ×1.333 ≈ 28px) so it never overpowers the canvas; tracking is only slightly tightened. */
   .hero { padding: clamp(18px, 2.4vw, 28px) 0 clamp(12px, 1.6vw, 16px); }
   h1 {
     margin: 0; max-width: 32em;
     font-size: clamp(24px, 1.95vw, 28px); line-height: 1.25; font-weight: 600; letter-spacing: -.01em;
     text-wrap: balance;
-    /* 中文标题只在空格处换行，避免把"报案"这类词拆到两行；没有空格的超长标题再任意断开。 */
+    /* Break titles mainly at spaces to keep words together; only break anywhere for very long titles without spaces. */
     word-break: keep-all; overflow-wrap: anywhere;
   }
 
-  /* ---------- 画布 ---------- */
+  /* ---------- Canvas ---------- */
   .stage {
     position: relative;
     background-color: var(--surface);
@@ -144,16 +145,16 @@
       linear-gradient(var(--tick), var(--tick)) bottom right / 1px var(--l) no-repeat;
   }
   .frame svg { display: block; max-width: 100%; width: auto; height: auto; }
-  /* 铺满宽度（默认）：图按画布可用宽度等比缩放，纵向超出时随页面滚动；最多放大到 2 倍，避免小图被吹得过大 */
+  /* Fit width (default): scale the diagram to the available canvas width, scrolling with the page if taller; cap at 2x so small diagrams are not blown up */
   .stage[data-zoom="fill"] .frame { width: min(100%, calc(var(--canvas-w) * 2)); }
   .stage[data-zoom="fill"] .frame svg { width: 100%; height: auto; max-height: none; }
-  /* 适应窗口：整张图在一屏内可见 */
+  /* Fit window: the whole diagram fits in one screen */
   .stage[data-zoom="fit"] .frame svg { max-height: min(70vh, 860px); }
-  /* 竖长图（流程图、状态机）自上而下阅读，允许更高、随页面滚动，避免缩得过小 */
+  /* Tall diagrams (flowcharts, state machines) read top to bottom; allow more height and page scroll instead of shrinking too far */
   .stage[data-shape="tall"][data-zoom="fit"] .frame svg { max-height: max(70vh, 1100px); }
   .stage:fullscreen[data-zoom] .frame svg { max-height: calc(100vh - 200px); }
 
-  /* 原始尺寸：可滚动、可拖拽平移 */
+  /* Actual size: scrollable and draggable to pan */
   .stage[data-zoom="actual"] .viewport { display: block; overflow: auto; max-height: 78vh; cursor: grab; text-align: center; }
   .stage[data-zoom="actual"] .viewport.dragging { cursor: grabbing; user-select: none; }
   .stage[data-zoom="actual"] .frame { display: inline-block; max-width: none; margin: 12px; text-align: left; }
@@ -168,7 +169,7 @@
     }
   }
 
-  /* ---------- 悬浮控制坞 ---------- */
+  /* ---------- Floating dock ---------- */
   .dock {
     position: absolute; left: 50%; bottom: 22px; z-index: 3; transform: translateX(-50%);
     display: flex; align-items: center; gap: 4px; padding: 5px;
@@ -196,16 +197,16 @@
   .play:hover { background: var(--accent); filter: brightness(1.08); }
   .play .i-pause, .play[aria-pressed="true"] .i-play { display: none; }
   .play[aria-pressed="true"] .i-pause { display: block; }
-  /* 控制条上每个按钮都显示"当前状态"，点击切到下一档；缩放图标同样表示当前档位。 */
+  /* Each dock button shows its current state and cycles to the next on click; the zoom icon also reflects the current mode. */
   .zoom svg { display: none; }
   .stage[data-zoom="fill"] .zoom .i-fill,
   .stage[data-zoom="fit"] .zoom .i-fit,
   .stage[data-zoom="actual"] .zoom .i-actual { display: block; }
-  .zoom .chev { display: block; opacity: .55; margin-left: -2px; } /* .zoom svg 默认隐藏（只显示当前缩放图标），箭头要单独放出来 */
+  .zoom .chev { display: block; opacity: .55; margin-left: -2px; } /* .zoom svg is hidden by default (only the current zoom icon shows), so the chevron is shown explicitly */
   .tool[aria-expanded="true"] { background: var(--accent-wash); }
   .tool[aria-expanded="true"] .chev { transform: rotate(180deg); }
 
-  /* 分段控件：一眼看清当前选项（静态/动态、SVG/手绘、缩放三档）。 */
+  /* Segmented control: shows the current option at a glance (static/animated, SVG/Sketch, three zoom modes). */
   .seg { display: inline-flex; align-items: center; gap: 2px; height: 32px; padding: 2px; border-radius: 999px; background: var(--hair); }
   .seg button {
     height: 28px; padding: 0 12px; font-size: 13px; font-weight: 500; white-space: nowrap;
@@ -217,7 +218,7 @@
   .seg-wide { display: flex; width: 100%; }
   .seg-wide button { flex: 1; }
 
-  /* 浮层：从控制条上方弹出，与控制条同一种毛玻璃材质；手机上改为底部面板。 */
+  /* Popover: opens above the dock with the same frosted-glass material; becomes a bottom sheet on phones. */
   .pop {
     position: absolute; bottom: 74px; left: 50%; z-index: 4; transform: translateX(-50%);
     width: min(372px, calc(100% - 24px)); max-height: calc(100% - 96px); overflow: auto;
@@ -262,14 +263,14 @@
   }
   .opt:hover { background: var(--accent-wash); }
   .opt[aria-checked="true"] { box-shadow: 0 0 0 2px var(--accent); }
-  /* 背景色块 */
+  /* Background swatch */
   .opt .chip { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .12); }
   .opt .chip.transparent, .tool-prev.chip.transparent {
     background-color: #fff;
     background-image: linear-gradient(45deg, #d9dde3 25%, transparent 25%, transparent 75%, #d9dde3 75%), linear-gradient(45deg, #d9dde3 25%, transparent 25%, transparent 75%, #d9dde3 75%);
     background-size: 8px 8px; background-position: 0 0, 4px 4px;
   }
-  /* 边框迷你卡片：按各风格实际观感绘制 */
+  /* Border mini card: drawn to match each style's actual look */
   .mini { width: 26px; height: 18px; border-radius: 4px; background: #fff; border: 1.5px solid #6772E5; }
   .tool-prev.mini { width: 18px; height: 12px; border-radius: 3px; }
   .mini[data-b="card"], .mini[data-b="white"] { border-color: transparent; box-shadow: 0 1px 3px rgba(15, 23, 42, .28); }
@@ -279,10 +280,10 @@
   .mini[data-b="mono"] { border: 1px solid #111827; }
   .mini[data-b="blueprint"] { border-width: 1px; border-radius: 0; }
   .mini[data-b="draft"] { border-style: dashed; }
-  /* 连线样本 */
+  /* Line sample */
   .opt svg { overflow: visible; }
 
-  /* 一级菜单直出外观四项：按钮直接显示当前状态预览；窄屏收为单个「外观」入口。 */
+  /* Appearance shortcuts in the first-level dock: buttons preview the current state; narrow screens collapse to a single "Appearance" entry. */
   .look-tools { display: inline-flex; align-items: center; gap: 4px; }
   .look-fallback { display: none; }
   .look-sub { padding: 0 11px; gap: 6px; }
@@ -290,7 +291,7 @@
   .tool-prev.chip { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14); background: #F6F9FC; }
   .tool-prev svg { display: block; overflow: visible; }
   .look-val { font-size: 12px; font-weight: 500; color: var(--ink-2); }
-  /* 二级菜单只显示当前子项一行，宽度随选项数量收紧；极窄时保持单行可横向滑动。 */
+  /* The second-level popover shows only the active row and tightens to the option count; on very narrow screens it stays one row and scrolls horizontally. */
   .pop-look[data-mode="single"] {
     width: max-content; max-width: calc(100% - 24px);
     padding: 12px 14px 14px; overflow-x: auto; overflow-y: hidden;
@@ -306,7 +307,7 @@
   .pop-look[data-mode="single"][data-group="line"] .pop-row[data-group="line"],
   .pop-look[data-mode="single"][data-group="renderer"] .pop-row[data-group="renderer"] { display: block; }
 
-  /* 标识（Logo / 签名）浮层 */
+  /* Branding (Logo / signature) popover */
   .tool[data-on="1"] { color: var(--accent); }
   .tool[hidden] { display: none; }
   #title-btn .strike { opacity: 0; }
@@ -330,7 +331,7 @@
   .brand-note { margin: 12px 0 0; font-size: 12px; line-height: 1.5; color: var(--ink-3); }
   .brand-note[data-error="1"] { color: #C2410C; }
 
-  /* 快捷键速查卡 */
+  /* Keyboard shortcut sheet */
   .sheet-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, .28); }
   .sheet-backdrop[hidden] { display: none; }
   .sheet {
@@ -350,7 +351,7 @@
   .progress { width: 72px; height: 3px; margin: 0 6px; border-radius: 2px; background: var(--hair-strong); overflow: hidden; }
   .progress i { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
 
-  /* 多画板标签（本 skill 默认单画板时隐藏） */
+  /* Multi-board tabs (hidden when this skill's default single board is used) */
   .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 0; padding: 0; list-style: none; }
   .tab {
     display: flex; align-items: baseline; gap: 8px; padding: 6px 12px; font-size: 13px;
@@ -360,7 +361,7 @@
   .tab .no { font-family: var(--mono); }
   .tab[aria-current="true"] { color: var(--accent); background: var(--accent-wash); border-color: transparent; }
 
-  /* ---------- 导出 ---------- */
+  /* ---------- Export ---------- */
   h2 { margin: 0 0 14px; font-size: 21px; line-height: 1.25; font-weight: 600; letter-spacing: -.01em; }
   .downloads { margin-top: clamp(24px, 3vw, 36px); max-width: 860px; }
   .downloads-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 20px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -392,7 +393,7 @@
 
   footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--hair); color: var(--ink-3); font-size: 12px; }
 
-  /* 工具栏空间有限：1120px 以下外观四项只留当前状态预览，1024px 以下回退为单个「外观」入口。 */
+  /* Limited dock space: below 1120px the four appearance buttons keep only the current-state preview; below 1024px they fall back to a single "Appearance" entry. */
   @media (max-width: 1120px) {
     .look-sub .lbl { display: none; }
     .look-sub, #title-btn { width: 36px; padding: 0; justify-content: center; }
@@ -403,7 +404,7 @@
     .look-fallback { display: inline-flex; }
   }
   @media (max-width: 860px) {
-    .keys-btn { display: none; } /* 触屏没有键盘，快捷键入口不显示 */
+    .keys-btn { display: none; } /* Touch screens have no keyboard, so hide the shortcut entry */
     .zoom .chev, .sep-tools { display: none; }
     .pop {
       position: fixed; left: 0; right: 0; bottom: 0; top: auto; transform: none;
@@ -439,29 +440,29 @@
     </svg>
     <span class="mono" id="file"></span>
   </div>
-  <button class="keys-btn" id="keys-btn" type="button" aria-haspopup="dialog" aria-controls="keys-sheet" title="快捷键（?）" aria-label="快捷键">
+  <button class="keys-btn" id="keys-btn" type="button" aria-haspopup="dialog" aria-controls="keys-sheet" title="Shortcuts (?)" aria-label="Shortcuts">
     <kbd>?</kbd>
   </button>
 </header>
 
 <div class="sheet-backdrop" id="keys-sheet" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="keys-title">
-    <h2 id="keys-title">快捷键</h2>
+    <h2 id="keys-title">Keyboard shortcuts</h2>
     <dl class="keys-list">
-      <div id="key-play"><dt><kbd>Space</kbd></dt><dd>播放 / 暂停</dd></div>
-      <div><dt><kbd>M</kbd></dt><dd>静态 / 动态</dd></div>
-      <div><dt><kbd>B</kbd></dt><dd>背景</dd></div>
-      <div><dt><kbd>E</kbd></dt><dd>边框</dd></div>
-      <div><dt><kbd>L</kbd></dt><dd>连线</dd></div>
-      <div><dt><kbd>R</kbd></dt><dd>SVG / 手绘</dd></div>
-      <div><dt><kbd>T</kbd></dt><dd>改字</dd></div>
-      <div id="key-title"><dt><kbd>H</kbd></dt><dd>图内标题</dd></div>
-      <div><dt><kbd>0</kbd></dt><dd>缩放</dd></div>
-      <div><dt><kbd>F</kbd></dt><dd>全屏</dd></div>
-      <div class="multi"><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>上一张 / 下一张</dd></div>
-      <div><dt><kbd>Esc</kbd></dt><dd>关闭</dd></div>
+      <div id="key-play"><dt><kbd>Space</kbd></dt><dd>Play / Pause</dd></div>
+      <div><dt><kbd>M</kbd></dt><dd>Static / Animated</dd></div>
+      <div><dt><kbd>B</kbd></dt><dd>Background</dd></div>
+      <div><dt><kbd>E</kbd></dt><dd>Border</dd></div>
+      <div><dt><kbd>L</kbd></dt><dd>Lines</dd></div>
+      <div><dt><kbd>R</kbd></dt><dd>SVG / Sketch</dd></div>
+      <div><dt><kbd>T</kbd></dt><dd>Edit text</dd></div>
+      <div id="key-title"><dt><kbd>H</kbd></dt><dd>In-diagram title</dd></div>
+      <div><dt><kbd>0</kbd></dt><dd>Zoom</dd></div>
+      <div><dt><kbd>F</kbd></dt><dd>Fullscreen</dd></div>
+      <div class="multi"><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Previous / Next</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>Close</dd></div>
     </dl>
-    <button class="sheet-done" id="keys-close" type="button">完成</button>
+    <button class="sheet-done" id="keys-close" type="button">Done</button>
   </div>
 </div>
 
@@ -471,160 +472,160 @@
   </section>
 
   <main>
-    <section class="stage" id="stage" data-zoom="fill" aria-label="架构图">
+    <section class="stage" id="stage" data-zoom="fill" aria-label="Architecture diagram">
       <dl class="readout">
-        <div><dt>画布</dt><dd class="mono" id="r-size"></dd></div>
-        <div><dt>缩放</dt><dd class="mono" id="r-zoom"></dd></div>
+        <div><dt>Canvas</dt><dd class="mono" id="r-size"></dd></div>
+        <div><dt>Zoom</dt><dd class="mono" id="r-zoom"></dd></div>
       </dl>
       <div class="viewport" id="viewport">
         <div class="frame" id="frame"><span class="crop" aria-hidden="true"></span></div>
       </div>
-      <div class="dock" role="toolbar" aria-label="播放与视图">
-        <button class="tool round" id="prev" type="button" aria-label="上一画板">
+      <div class="dock" role="toolbar" aria-label="Playback and view">
+        <button class="tool round" id="prev" type="button" aria-label="Previous board">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <button class="tool play" id="play" type="button" aria-pressed="false">
           <svg class="i-play" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 2.2v9.6a.6.6 0 0 0 .9.5l7.6-4.8a.6.6 0 0 0 0-1L4.4 1.7a.6.6 0 0 0-.9.5Z" fill="currentColor"/></svg>
           <svg class="i-pause" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="2" width="2.8" height="10" rx=".9" fill="currentColor"/><rect x="8.2" y="2" width="2.8" height="10" rx=".9" fill="currentColor"/></svg>
-          <span id="play-label">播放</span>
+          <span id="play-label">Play</span>
         </button>
-        <button class="tool round" id="next" type="button" aria-label="下一画板">
+        <button class="tool round" id="next" type="button" aria-label="Next board">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <div class="progress" aria-hidden="true"><i id="bar"></i></div>
         <span class="counter mono" id="counter"></span>
         <span class="sep" aria-hidden="true"></span>
-        <div class="seg" id="mode-seg" role="radiogroup" aria-label="显示模式" title="静态 / 动态（M）">
-          <button type="button" role="radio" data-value="static" aria-checked="true">静态</button>
-          <button type="button" role="radio" data-value="animated" aria-checked="false">动态</button>
+        <div class="seg" id="mode-seg" role="radiogroup" aria-label="Display mode" title="Static / Animated (M)">
+          <button type="button" role="radio" data-value="static" aria-checked="true">Static</button>
+          <button type="button" role="radio" data-value="animated" aria-checked="false">Animated</button>
         </div>
         <span class="sep sep-tools" aria-hidden="true"></span>
-        <div class="look-tools" aria-label="外观">
-          <button class="tool look-sub" id="look-bg" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="背景（B）">
+        <div class="look-tools" aria-label="Appearance">
+          <button class="tool look-sub" id="look-bg" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="Background (B)">
             <span class="tool-prev chip" id="look-bg-prev" aria-hidden="true"></span>
-            <span class="lbl">背景</span>
+            <span class="lbl">Background</span>
           </button>
-          <button class="tool look-sub" id="look-border" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="边框（E）">
+          <button class="tool look-sub" id="look-border" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="Border (E)">
             <span class="tool-prev mini" id="look-border-prev" data-b="card" aria-hidden="true"></span>
-            <span class="lbl">边框</span>
+            <span class="lbl">Border</span>
           </button>
-          <button class="tool look-sub" id="look-line" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="连线（L）">
+          <button class="tool look-sub" id="look-line" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="Lines (L)">
             <span class="tool-prev line-prev" id="look-line-prev" aria-hidden="true"></span>
-            <span class="lbl">连线</span>
+            <span class="lbl">Lines</span>
           </button>
-          <button class="tool look-sub look-render" id="look-renderer" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="渲染（R）">
-            <span class="lbl">渲染</span>
+          <button class="tool look-sub look-render" id="look-renderer" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="Renderer (R)">
+            <span class="lbl">Renderer</span>
             <span class="look-val" id="look-renderer-prev">SVG</span>
           </button>
         </div>
-        <button class="tool look-fallback" id="look" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="外观：背景 B · 边框 E · 连线 L · 渲染 R">
+        <button class="tool look-fallback" id="look" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="Appearance: Background B · Border E · Lines L · Renderer R">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.5"/><path d="M8 2.4a5.6 5.6 0 0 1 0 11.2Z" fill="currentColor"/></svg>
-          <span class="lbl">外观</span>
+          <span class="lbl">Appearance</span>
         </button>
-        <button class="tool" id="edit" type="button" aria-pressed="false" title="改字（T）：单击标签直接改文字，刷新后失效">
+        <button class="tool" id="edit" type="button" aria-pressed="false" title="Edit text (T): click a label to edit its text directly; changes are lost on reload">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 3.5h7M6 3.5v9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.5 5.5v6M11.3 5.5h2.4M11.3 11.5h2.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-          <span class="lbl" id="edit-label">改字</span>
+          <span class="lbl" id="edit-label">Edit text</span>
         </button>
-        <button class="tool" id="title-btn" type="button" aria-pressed="false" title="标题（H）：隐藏图内标题与图例，导出的图片同步" hidden>
+        <button class="tool" id="title-btn" type="button" aria-pressed="false" title="Title (H): hide the in-diagram title and legend; exported images follow" hidden>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M5 5.8h6M5 8.8h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path class="strike" d="M2.5 13.5 13.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-          <span class="lbl">标题</span>
+          <span class="lbl">Title</span>
         </button>
-        <button class="tool" id="brand-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="brand-panel" title="标识：在四角加 Logo / 签名，导出的图片会带上">
+        <button class="tool" id="brand-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="brand-panel" title="Branding: add a Logo / signature in the corners; exported images include it">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="9" width="3.2" height="2.6" rx=".6" fill="currentColor"/></svg>
-          <span class="lbl">标识</span>
+          <span class="lbl">Branding</span>
         </button>
         <span class="sep sep-tools" aria-hidden="true"></span>
-        <button class="tool zoom" id="view" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="view-panel" title="视图：缩放 0 · 全屏 F">
+        <button class="tool zoom" id="view" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="view-panel" title="View: zoom 0 · Fullscreen F">
           <svg class="i-actual" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <svg class="i-fit" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5l4-4M6.5 9.5l-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <svg class="i-fill" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8h11M2.5 8 5 5.5M2.5 8 5 10.5M13.5 8 11 5.5M13.5 8 11 10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <span class="lbl" id="zoom-label">铺满宽度</span>
+          <span class="lbl" id="zoom-label">Fit width</span>
           <svg class="chev" width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2.5 6.2 5 3.8l2.5 2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
       </div>
 
-      <!-- 外观浮层：桌面由工具栏四个子项分别打开单行二级菜单；窄屏回退为单个「外观」入口并显示全部四行。放在画布内，全屏时同样可用。 -->
-      <div class="pop pop-look" id="look-panel" role="dialog" aria-label="外观" data-mode="all" data-group="" hidden>
+      <!-- Appearance popover: on desktop each of the four dock items opens a single-row submenu; narrow screens fall back to a single "Appearance" entry showing all four rows. Kept inside the stage so it also works in fullscreen. -->
+      <div class="pop pop-look" id="look-panel" role="dialog" aria-label="Appearance" data-mode="all" data-group="" hidden>
         <div class="pop-head">
-          <span class="pop-title" id="look-title">外观</span>
-          <button class="link" id="look-reset" type="button">恢复默认</button>
+          <span class="pop-title" id="look-title">Appearance</span>
+          <button class="link" id="look-reset" type="button">Reset to defaults</button>
         </div>
         <div class="pop-row" data-group="bg">
-          <div class="pop-label"><span id="lbl-bg">背景</span><span class="pop-cur" id="cur-bg"></span></div>
+          <div class="pop-label"><span id="lbl-bg">Background</span><span class="pop-cur" id="cur-bg"></span></div>
           <div class="opts opts-bg" id="opt-bg" role="radiogroup" aria-labelledby="lbl-bg"></div>
         </div>
         <div class="pop-row" data-group="border">
-          <div class="pop-label"><span id="lbl-border">边框</span><span class="pop-cur" id="cur-border"></span></div>
+          <div class="pop-label"><span id="lbl-border">Border</span><span class="pop-cur" id="cur-border"></span></div>
           <div class="opts opts-border" id="opt-border" role="radiogroup" aria-labelledby="lbl-border"></div>
         </div>
         <div class="pop-row" data-group="line">
-          <div class="pop-label"><span id="lbl-line">连线</span><span class="pop-cur" id="cur-line"></span></div>
+          <div class="pop-label"><span id="lbl-line">Lines</span><span class="pop-cur" id="cur-line"></span></div>
           <div class="opts opts-line" id="opt-line" role="radiogroup" aria-labelledby="lbl-line"></div>
         </div>
         <div class="pop-row pop-row-inline" data-group="renderer">
-          <div class="pop-label"><span id="lbl-renderer">渲染</span></div>
+          <div class="pop-label"><span id="lbl-renderer">Renderer</span></div>
           <div class="seg seg-wide" id="opt-renderer" role="radiogroup" aria-labelledby="lbl-renderer">
             <button type="button" role="radio" data-value="svg" aria-checked="true">SVG</button>
-            <button type="button" role="radio" data-value="sketch" aria-checked="false">手绘</button>
+            <button type="button" role="radio" data-value="sketch" aria-checked="false">Sketch</button>
           </div>
         </div>
       </div>
 
-      <!-- 标识浮层：上传 Logo、填写签名，各自选择四角之一；导出的 SVG / PNG / 动画 SVG / GIF 都会带上。 -->
-      <div class="pop pop-brand" id="brand-panel" role="dialog" aria-label="标识" hidden>
+      <!-- Branding popover: upload a Logo and type a signature, each pinned to one of four corners; exported SVG / PNG / animated SVG / GIF all include them. -->
+      <div class="pop pop-brand" id="brand-panel" role="dialog" aria-label="Branding" hidden>
         <div class="pop-head">
-          <span class="pop-title">标识</span>
-          <button class="link" id="brand-clear" type="button">清除</button>
+          <span class="pop-title">Branding</span>
+          <button class="link" id="brand-clear" type="button">Clear</button>
         </div>
         <div class="pop-row pop-row-inline">
           <div class="pop-label"><span>Logo</span></div>
           <div class="brand-file">
-            <button class="brand-pick" id="brand-pick" type="button">上传图片</button>
-            <span class="brand-name" id="brand-name">未上传</span>
+            <button class="brand-pick" id="brand-pick" type="button">Upload image</button>
+            <span class="brand-name" id="brand-name">Not uploaded</span>
             <input id="brand-file" type="file" accept="image/*" hidden>
           </div>
         </div>
         <div class="pop-row pop-row-inline">
-          <div class="pop-label"><span id="lbl-logo-pos">位置</span></div>
+          <div class="pop-label"><span id="lbl-logo-pos">Position</span></div>
           <div class="seg" id="brand-logo-pos" role="radiogroup" aria-labelledby="lbl-logo-pos">
-            <button type="button" role="radio" data-value="tl" aria-checked="true">左上</button>
-            <button type="button" role="radio" data-value="tr" aria-checked="false">右上</button>
-            <button type="button" role="radio" data-value="bl" aria-checked="false">左下</button>
-            <button type="button" role="radio" data-value="br" aria-checked="false">右下</button>
+            <button type="button" role="radio" data-value="tl" aria-checked="true">Top left</button>
+            <button type="button" role="radio" data-value="tr" aria-checked="false">Top right</button>
+            <button type="button" role="radio" data-value="bl" aria-checked="false">Bottom left</button>
+            <button type="button" role="radio" data-value="br" aria-checked="false">Bottom right</button>
           </div>
         </div>
         <div class="pop-row pop-row-inline">
-          <div class="pop-label"><span>签名</span></div>
-          <input class="brand-input" id="brand-sign" type="text" maxlength="40" placeholder="公司或个人名称" autocomplete="off" spellcheck="false" aria-label="签名文字">
+          <div class="pop-label"><span>Signature</span></div>
+          <input class="brand-input" id="brand-sign" type="text" maxlength="40" placeholder="Company or personal name" autocomplete="off" spellcheck="false" aria-label="Signature text">
         </div>
         <div class="pop-row pop-row-inline">
-          <div class="pop-label"><span>字体</span></div>
-          <select class="brand-input" id="brand-sign-font" aria-label="签名字体"></select>
+          <div class="pop-label"><span>Font</span></div>
+          <select class="brand-input" id="brand-sign-font" aria-label="Signature font"></select>
         </div>
         <div class="pop-row pop-row-inline">
-          <div class="pop-label"><span id="lbl-sign-pos">位置</span></div>
+          <div class="pop-label"><span id="lbl-sign-pos">Position</span></div>
           <div class="seg" id="brand-sign-pos" role="radiogroup" aria-labelledby="lbl-sign-pos">
-            <button type="button" role="radio" data-value="tl" aria-checked="false">左上</button>
-            <button type="button" role="radio" data-value="tr" aria-checked="false">右上</button>
-            <button type="button" role="radio" data-value="bl" aria-checked="false">左下</button>
-            <button type="button" role="radio" data-value="br" aria-checked="true">右下</button>
+            <button type="button" role="radio" data-value="tl" aria-checked="false">Top left</button>
+            <button type="button" role="radio" data-value="tr" aria-checked="false">Top right</button>
+            <button type="button" role="radio" data-value="bl" aria-checked="false">Bottom left</button>
+            <button type="button" role="radio" data-value="br" aria-checked="true">Bottom right</button>
           </div>
         </div>
-        <p class="brand-note" id="brand-note">Logo 限 150×40，签名 20px；数据仅保存在本机，签名字体取自系统字体。</p>
+        <p class="brand-note" id="brand-note">Logo up to 150×40, signature 20px; data stays on this device only, and signature fonts come from the system.</p>
       </div>
 
-      <!-- 视图浮层：缩放三档 + 全屏，单行排列 -->
-      <div class="pop pop-view" id="view-panel" role="dialog" aria-label="视图" hidden>
+      <!-- View popover: three zoom modes + fullscreen in a single row -->
+      <div class="pop pop-view" id="view-panel" role="dialog" aria-label="View" hidden>
         <div class="view-row">
-          <div class="seg seg-zoom" id="opt-zoom" role="radiogroup" aria-label="缩放">
-            <button type="button" role="radio" data-value="fill" aria-checked="true">铺满宽度</button>
-            <button type="button" role="radio" data-value="fit" aria-checked="false">适应窗口</button>
-            <button type="button" role="radio" data-value="actual" aria-checked="false">实际尺寸</button>
+          <div class="seg seg-zoom" id="opt-zoom" role="radiogroup" aria-label="Zoom">
+            <button type="button" role="radio" data-value="fill" aria-checked="true">Fit width</button>
+            <button type="button" role="radio" data-value="fit" aria-checked="false">Fit window</button>
+            <button type="button" role="radio" data-value="actual" aria-checked="false">Actual size</button>
           </div>
           <span class="view-sep" aria-hidden="true"></span>
-          <button class="view-full" id="full" type="button" title="全屏（F）">
+          <button class="view-full" id="full" type="button" title="Fullscreen (F)">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 6V3.5a1 1 0 0 1 1-1H6M10 2.5h2.5a1 1 0 0 1 1 1V6M13.5 10v2.5a1 1 0 0 1-1 1H10M6 13.5H3.5a1 1 0 0 1-1-1V10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-            <span id="full-label">全屏</span><kbd>F</kbd>
+            <span id="full-label">Fullscreen</span><kbd>F</kbd>
           </button>
         </div>
       </div>
@@ -633,18 +634,18 @@
 
     <section class="downloads" aria-labelledby="dl-title">
       <div class="downloads-head">
-        <h2 id="dl-title">导出</h2>
+        <h2 id="dl-title">Export</h2>
         <p class="hint" id="hint" role="status"></p>
       </div>
       <div class="export-groups">
         <div class="export-group">
-          <span class="group-label">矢量</span>
+          <span class="group-label">Vector</span>
           <ul class="exports">
             <li><button class="exp" type="button" data-act="svg"><b>SVG</b><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
           </ul>
         </div>
         <div class="export-group">
-          <span class="group-label">位图</span>
+          <span class="group-label">Raster</span>
           <ul class="exports">
             <li><button class="exp" type="button" data-act="png1"><b>PNG @1x</b><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
             <li><button class="exp" type="button" data-act="png2"><b>PNG @2x</b><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
@@ -654,26 +655,26 @@
           </ul>
         </div>
         <div class="export-group anim-only">
-          <span class="group-label">动图</span>
+          <span class="group-label">Animated</span>
           <ul class="exports">
-            <li><button class="exp" type="button" data-act="anim"><b>动画 SVG</b><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
-            <li><button class="exp" type="button" data-act="gif"><b>GIF 动图</b><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+            <li><button class="exp" type="button" data-act="anim"><b>Animated SVG</b><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
+            <li><button class="exp" type="button" data-act="gif"><b>GIF</b><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.5v8m0 0L4.8 7.3M8 10.5l3.2-3.2M3 13.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></li>
           </ul>
         </div>
       </div>
       <p class="bundle">
-        <span>打包下载</span>
-        <button class="link" type="button" data-act="zip-png">全部 PNG（ZIP）</button>
-        <button class="link" type="button" data-act="zip-svg">全部 SVG（ZIP）</button>
+        <span>Download bundle</span>
+        <button class="link" type="button" data-act="zip-png">All PNGs (ZIP)</button>
+        <button class="link" type="button" data-act="zip-svg">All SVGs (ZIP)</button>
       </p>
     </section>
 
     <section class="source" id="source-panel" hidden>
       <details id="source-details">
-        <summary>D2 源码</summary>
+        <summary>D2 source</summary>
         <p class="source-bar">
-          <button class="link" type="button" id="copy-source">复制</button>
-          <button class="link" type="button" id="download-source">下载 .d2</button>
+          <button class="link" type="button" id="copy-source">Copy</button>
+          <button class="link" type="button" id="download-source">Download .d2</button>
           <span class="hint" id="source-hint" role="status"></span>
         </p>
         <pre class="mono" id="source-text"></pre>
@@ -688,7 +689,7 @@
   .source { margin-top: 16px; width: 100%; }
   .source summary { cursor: pointer; font-weight: 600; }
   .source-bar { display: flex; align-items: center; gap: 12px; margin: 8px 0; flex-wrap: wrap; }
-  /* 源码框与画布同宽：与 .stage 共享同一个容器宽度，宽度取 100%。 */
+  /* The source box matches the canvas width: it shares the .stage container and takes 100% width. */
   #source-text { width: 100%; box-sizing: border-box; max-height: 320px; overflow: auto; padding: 12px; border-radius: 8px; background: rgba(127, 127, 127, .12); white-space: pre; font-size: 12px; line-height: 1.5; }
   .stage.editing svg text { cursor: text; }
   .stage.editing svg text:hover { text-decoration: underline dotted; }
@@ -701,53 +702,56 @@
   const $ = (id) => document.getElementById(id);
   const boards = data.boards;
   const total = boards.length * data.interval;
-  const KIND = { root: '总览', layers: '下钻', scenarios: '视角', steps: '步骤' };
+  const KIND = { root: 'Overview', layers: 'Drill-down', scenarios: 'Views', steps: 'Steps' };
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const size = (w, h) => `${w} × ${h}`;
 
   $('title').textContent = data.title;
+  $('title').lang = data.lang || 'en';
   document.title = data.title;
   $('file').textContent = `${data.fileName}.html`;
   $('r-size').textContent = size(data.canvas.width, data.canvas.height);
   $('foot').textContent = `${data.generatedAt} · D2 ${data.d2Version} · ${data.layout}`;
 
-  // 本 skill 每次只出一张图：单画板时隐藏画板切换控件，只保留播放/暂停（控制连线流动等动画）。
+  // This skill outputs one diagram at a time: with a single board, hide board navigation and keep only play/pause (for connection flow and other animations).
   const single = boards.length === 1;
   if (single) {
     for (const id of ['prev', 'next', 'counter', 'tabs']) $(id).style.display = 'none';
-    // 单画板时"打包下载"只会打出一个文件，与上面的单项导出重复，一并隐藏。
+    // With a single board, "download bundle" would contain a single file and duplicate the per-item exports above, so hide it too.
     for (const el of document.querySelectorAll('.progress, .multi, .bundle')) el.style.display = 'none';
   }
 
-  // 页面同时内嵌静态与动态两份图：初始模式由构建时的 --animated 决定，默认静态；
-  // 页面内可随时切换两种模式，以及画布背景预设。
+  // The page embeds both static and animated diagrams: the initial mode comes from the build-time --animated flag, static by default;
+  // both modes and canvas background presets can be switched at any time.
   const initialMode = data.mode === 'animated' ? 'animated' : 'static';
   const PRESETS = [
-    { id: 'mist', name: '浅灰蓝', fill: '#F6F9FC', stroke: '#CBD6E0' },
-    { id: 'white', name: '纯白', fill: '#FFFFFF', stroke: '#E3E8EE' },
-    { id: 'sand', name: '暖米', fill: '#FBF7F0', stroke: '#E6DCCB' },
-    { id: 'mint', name: '淡青', fill: '#F1F8F6', stroke: '#CFE3DD' },
-    { id: 'night', name: '夜间', fill: '#0B1220', stroke: '#1E293B', night: true },
-    { id: 'dots', name: '点阵', fill: '#FFFFFF', stroke: '#DCE3EB', pattern: 'dots' },
-    { id: 'blueprint', name: '蓝图', fill: '#EEF4FF', stroke: '#C7D7F5', pattern: 'grid' },
-    { id: 'gradient', name: '渐变', fill: '#F6F9FC', stroke: '#CBD6E0', gradient: ['#F6F9FC', '#E3ECF9'] },
-    { id: 'transparent', name: '透明', fill: 'none', stroke: 'none', transparent: true },
+    { id: 'mist', name: 'Mist', fill: '#F6F9FC', stroke: '#CBD6E0' },
+    { id: 'white', name: 'White', fill: '#FFFFFF', stroke: '#E3E8EE' },
+    { id: 'sand', name: 'Sand', fill: '#FBF7F0', stroke: '#E6DCCB' },
+    { id: 'mint', name: 'Mint', fill: '#F1F8F6', stroke: '#CFE3DD' },
+    { id: 'night', name: 'Night', fill: '#0B1220', stroke: '#1E293B', night: true },
+    { id: 'dots', name: 'Dots', fill: '#FFFFFF', stroke: '#DCE3EB', pattern: 'dots' },
+    { id: 'blueprint', name: 'Blueprint', fill: '#EEF4FF', stroke: '#C7D7F5', pattern: 'grid' },
+    { id: 'gradient', name: 'Gradient', fill: '#F6F9FC', stroke: '#CBD6E0', gradient: ['#F6F9FC', '#E3ECF9'] },
+    { id: 'transparent', name: 'Transparent', fill: 'none', stroke: 'none', transparent: true },
   ];
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const stage = $('stage');
   const viewport = $('viewport');
   const frame = $('frame');
+  // The page chrome stays English (<html lang="en">); only the diagram inherits the detected / configured language.
+  frame.lang = data.lang || 'en';
 
   let mode = initialMode;
   let renderer = 'svg';
-  // 系统深色时默认用"夜间"画布（图内文字与连线提亮、卡片压暗），避免黑色页面里嵌一块浅色大白板；
-  // 跟随系统深浅色实时切换，用户手动选过背景后就不再自动跟随。
+  // In system dark mode, default to the "Night" canvas (lighter text and lines, darker card fills) so the black page does not hold a big light slab;
+  // follow system light/dark changes live, until the user manually picks a background.
   const darkQuery = matchMedia('(prefers-color-scheme: dark)');
   const NIGHT_INDEX = PRESETS.findIndex((preset) => preset.night);
   let presetIndex = darkQuery.matches && NIGHT_INDEX >= 0 ? NIGHT_INDEX : 0;
   let presetChosen = false;
   const RENDERER_LABEL = { svg: 'SVG', sketch: 'Sketch' };
-  // SVG 与 Sketch 各自内嵌静态/动态两份图；切换渲染模式时整张换图并沿用当前 静态/动态 与背景/边框状态。
+  // SVG and Sketch each embed static/animated diagrams; switching renderer swaps the diagram and keeps the current static/animated, background, and border state.
   const variant = () => (renderer === 'sketch' ? data.sketch : {
     canvases: data.canvases,
     groups: data.groups,
@@ -755,8 +759,8 @@
     animated: data.animated,
     animatedFile: data.animatedFile,
   });
-  // 图内标题块（模板顶部的 markdown 标题 + 图例）：工具栏「标题」按钮可隐藏，隐藏时连同它占的留白一起裁掉，
-  // 裁剪量由构建时去掉标题块重渲染得到；页面与所有导出共用 cropTitle。没有标题块的图不显示开关。
+  // In-diagram title block (markdown title + legend at the top of the template): the dock "Title" button can hide it, cropping its reserved whitespace too,
+  // using the crop measured at build time by re-rendering without the block; the page and all exports share cropTitle. Diagrams without a title block do not show the switch.
   const titleBlock = data.titleBlock;
   let titleHidden = false;
   const box = () => {
@@ -777,7 +781,7 @@
       if (vb.length === 4 && !vb.some(Number.isNaN)) el.setAttribute('viewBox', vb.map((v, i) => v + deltas[i]).join(' '));
       shift(el, ['width', 'height'], [dw, dh]);
     };
-    // 最外层画布原点不动只缩尺寸；内层 d2-svg 的视口随内容平移；画布底色矩形同步平移并缩小。
+    // The outer canvas keeps its origin and only shrinks in size; the inner d2-svg viewport shifts with the content; the canvas background rect shifts and shrinks too.
     shiftBox(root, [0, 0, dw, dh]);
     for (const inner of root.getElementsByTagName('svg')) {
       if (inner.classList.contains('d2-svg')) shiftBox(inner, [dx, dy, dw, dh]);
@@ -795,31 +799,35 @@
     return declaration ? `${declaration}\n${out}` : out;
   }
 
-  // ---------- 标识：Logo / 签名 ----------
-  // 画在最外层 SVG（坐标 0..W × 0..H）的最后一层，页面与所有导出共用 paintBrand；
-  // Logo 在固定的 BRAND.boxW × BRAND.boxH 内等比缩放，签名字号固定，位置只能选四角之一。
+  // ---------- Branding: Logo / signature ----------
+  // Drawn as the last layer of the outer SVG (coordinates 0..W × 0..H); the page and all exports share paintBrand;
+  // the Logo scales proportionally inside the fixed BRAND.boxW × BRAND.boxH, the signature font size is fixed, and each can only sit in one of the four corners.
   const BRAND = { boxW: 150, boxH: 40, inset: 12, gap: 10, font: 20, rasterW: 600, rasterH: 160 };
   const BRAND_CORNERS = ['tl', 'tr', 'bl', 'br'];
   const BRAND_KEY = 'd2-arch-brand';
-  // 不内嵌字体文件（中文字体太大），每个风格一条同时覆盖 Windows 与 macOS 的系统字体栈：
-  // Windows 自带的放在 Office 附带的前面，macOS 的楷 / 行楷 / 隶变 / 手札需在「字体册」下载后才可用。
-  // 手写类字体没有粗体，字重用 400；本机是否装了栈里的字体由 detectSignFonts 实测后标在下拉框里。
+  // No embedded font files (CJK fonts are too large); each style uses one system font stack covering both Windows and macOS:
+  // Windows built-in fonts come before Office-bundled ones; macOS Kai / Xingkai / Libian / Hannotate must be downloaded in Font Book first.
+  // Handwriting-style fonts have no bold, so weight stays 400; detectSignFonts measures which fonts in the stack are installed and marks them in the dropdown.
   const SIGN_FONTS = {
-    sans: { group: 'zh', label: '黑体', weight: '600', family: "'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',system-ui,sans-serif" },
-    serif: { group: 'zh', label: '宋体', weight: '600', family: "'Songti SC','STSong','SimSun','Noto Serif SC',Georgia,serif" },
-    kai: { group: 'zh', label: '楷体', weight: '400', family: "'Kaiti SC','STKaiti','KaiTi','DFKai-SB',serif" },
-    xing: { group: 'zh', label: '行楷', weight: '400', family: "'Xingkai SC','STXingkai',cursive" },
-    li: { group: 'zh', label: '隶书', weight: '400', family: "'Libian SC','STLiti','LiSu',serif" },
-    shou: { group: 'zh', label: '手写', weight: '400', family: "'Hannotate SC','HanziPen SC','FZShuTi',cursive" },
-    formal: { group: 'en', label: '优雅花体', weight: '400', family: "'Snell Roundhand','Savoye LET','Edwardian Script ITC','Kunstler Script','Palace Script MT',cursive" },
-    chancery: { group: 'en', label: '书法斜体', weight: '400', family: "'Apple Chancery','Gabriola','Monotype Corsiva',cursive" },
-    hand: { group: 'en', label: '手写签名', weight: '400', family: "'Segoe Script','Bradley Hand','Bradley Hand ITC','Lucida Handwriting',cursive" },
-    brush: { group: 'en', label: '笔刷', weight: '400', family: "'Brush Script MT','Freestyle Script','Mistral',cursive" },
-    marker: { group: 'en', label: '随手写', weight: '400', family: "'Ink Free','Segoe Print','Noteworthy','Marker Felt',cursive" },
+    sans: { group: 'zh', label: 'Sans', weight: '600', family: "'PingFang SC','Microsoft YaHei','Noto Sans SC','Segoe UI',system-ui,sans-serif" },
+    serif: { group: 'zh', label: 'Serif', weight: '600', family: "'Songti SC','STSong','SimSun','Noto Serif SC',Georgia,serif" },
+    kai: { group: 'zh', label: 'Kai', weight: '400', family: "'Kaiti SC','STKaiti','KaiTi','DFKai-SB',serif" },
+    xing: { group: 'zh', label: 'Xingkai', weight: '400', family: "'Xingkai SC','STXingkai',cursive" },
+    li: { group: 'zh', label: 'Li', weight: '400', family: "'Libian SC','STLiti','LiSu',serif" },
+    shou: { group: 'zh', label: 'Handwritten', weight: '400', family: "'Hannotate SC','HanziPen SC','FZShuTi',cursive" },
+    jp_gothic: { group: 'ja', label: 'Gothic', weight: '600', family: "'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic','Yu Gothic UI','Meiryo','Noto Sans JP',sans-serif" },
+    jp_mincho: { group: 'ja', label: 'Mincho', weight: '600', family: "'Hiragino Mincho ProN','Yu Mincho','YuMincho','MS PMincho','Noto Serif JP',serif" },
+    kr_gothic: { group: 'ko', label: 'Gothic', weight: '600', family: "'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif" },
+    kr_myeongjo: { group: 'ko', label: 'Myeongjo', weight: '600', family: "'AppleMyungjo','Batang','BatangChe','Nanum Myeongjo','Noto Serif KR',serif" },
+    formal: { group: 'en', label: 'Formal script', weight: '400', family: "'Snell Roundhand','Savoye LET','Edwardian Script ITC','Kunstler Script','Palace Script MT',cursive" },
+    chancery: { group: 'en', label: 'Chancery', weight: '400', family: "'Apple Chancery','Gabriola','Monotype Corsiva',cursive" },
+    hand: { group: 'en', label: 'Handwriting', weight: '400', family: "'Segoe Script','Bradley Hand','Bradley Hand ITC','Lucida Handwriting',cursive" },
+    brush: { group: 'en', label: 'Brush', weight: '400', family: "'Brush Script MT','Freestyle Script','Mistral',cursive" },
+    marker: { group: 'en', label: 'Marker', weight: '400', family: "'Ink Free','Segoe Print','Noteworthy','Marker Felt',cursive" },
   };
-  // 早期版本的预设 key，读取旧设置时换成现在的等价风格。
+  // Preset keys from earlier versions: old saved settings map to the current equivalent style.
   const SIGN_FONT_ALIASES = { script: 'hand' };
-  const SIGN_FONT_GROUPS = { zh: '中文', en: '英文' };
+  const SIGN_FONT_GROUPS = { zh: 'Chinese', en: 'English', ja: 'Japanese', ko: 'Korean' };
   const brand = { logo: null, logoName: '', logoPos: 'tl', sign: '', signPos: 'br', signFont: 'sans' };
   const selftestRun = /(^|[?&#])selftest=1/.test(location.search + location.hash);
   const brandActive = () => Boolean(brand.logo || brand.sign.trim());
@@ -839,14 +847,14 @@
       const signFont = SIGN_FONT_ALIASES[saved.signFont] || saved.signFont;
       if (Object.hasOwn(SIGN_FONTS, signFont)) brand.signFont = signFont;
       if (typeof saved.sign === 'string') brand.sign = saved.sign.slice(0, 40);
-    } catch (error) { /* 无法读取本地存储时按未设置处理 */ }
+    } catch (error) { /* Treat unreadable local storage as unset */ }
   }
   function saveBrand() {
     if (selftestRun) return;
     try {
       if (brandActive()) localStorage.setItem(BRAND_KEY, JSON.stringify(brand));
       else localStorage.removeItem(BRAND_KEY);
-    } catch (error) { /* 存储已满或被禁用时只在本次页面内生效 */ }
+    } catch (error) { /* If storage is full or disabled, keep changes for this page load only */ }
   }
   loadBrand();
 
@@ -898,7 +906,7 @@
     root.append(group);
   }
 
-  // 导出的 SVG / PNG / 动画 SVG 带上标识：解析一份副本后叠加再序列化。
+  // Exported SVG / PNG / animated SVG include branding: parse a copy, overlay, and serialize.
   function brandText(text) {
     if (!brandActive()) return text;
     const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
@@ -909,16 +917,16 @@
     return declaration ? `${declaration}\n${out}` : out;
   }
 
-  // 上传的图片统一栅格化成不超过 600×160 的 PNG（保留透明），内嵌为 data URI，SVG 导出保持自包含。
+  // Uploaded images are rasterized to a PNG of at most 600×160 (keeping transparency) and embedded as a data URI so SVG exports stay self-contained.
   async function readLogo(file) {
-    if (!file || !/^image\//.test(file.type)) throw new Error('请选择图片文件（PNG / JPG / SVG / WebP）');
-    if (file.size > 8 * 1024 * 1024) throw new Error('图片超过 8 MB，请换一张小一些的');
+    if (!file || !/^image\//.test(file.type)) throw new Error('Please choose an image file (PNG / JPG / SVG / WebP)');
+    if (file.size > 8 * 1024 * 1024) throw new Error('Image is larger than 8 MB; please choose a smaller one');
     const url = URL.createObjectURL(file);
     try {
       const img = await new Promise((resolve, reject) => {
         const el = new Image();
         el.onload = () => resolve(el);
-        el.onerror = () => reject(new Error('图片无法读取'));
+        el.onerror = () => reject(new Error('Unable to read the image'));
         el.src = url;
       });
       const iw = img.naturalWidth || 300;
@@ -948,20 +956,20 @@
   let current = 0;
   let playing = false;
 
-  // 时间轴动画（画板切换、过渡帧、进度线）统一 seek；
-  // 连线流动、图标传输这类循环动画独立运行，只跟随暂停和播放。
+  // Timeline animations (board switches, transition frames, progress line) are seeked together;
+  // looping animations such as connection flow and icon travel run independently and only follow play/pause.
   const isTimeline = (a) => /^d2(Transition|Progress|Motion)/.test(a.animationName || '');
   const collect = () => {
     const all = svg.getAnimations({ subtree: true });
     return { timeline: all.filter(isTimeline), free: all.filter((a) => !isTimeline(a)) };
   };
-  // 图标沿线传输（icon.style.animated）是 SMIL <animateMotion>，不在 getAnimations() 里；
-  // 它们挂在内层 svg.d2-svg 自己的时钟上，所以外层和内层 <svg> 都要一起暂停/恢复。
+  // Icon travel (icon.style.animated) is SMIL <animateMotion>, which is not in getAnimations();
+  // it runs on the inner svg.d2-svg clock, so both outer and inner <svg> elements must pause/resume together.
   const runSmil = (run) => smilClocks.forEach((s) => (run ? s.unpauseAnimations() : s.pauseAnimations()));
   const clock = () => timeline.find((a) => /^d2Transition/.test(a.animationName || ''));
   const hold = (data.duration + data.interval) / 2;
 
-  // 夜间：把图内颜色统一换到暗色（文字与连线提亮，卡片填充压暗），画布与标签遮罩由预设负责。
+  // Night: remap all diagram colors to dark tones (lighter text and lines, darker card fills); the canvas and label masks are handled by the preset.
   const parseColor = (value) => {
     const v = (value || '').trim().toLowerCase();
     let m = /^#([0-9a-f]{3})$/.exec(v);
@@ -1005,8 +1013,8 @@
     else rgb = [c, 0, x];
     return `rgb(${rgb.map((v) => Math.round((v + m) * 255)).join(',')})`;
   };
-  // 夜间配色：无彩色（白、灰）向画布的藏青色相靠拢，避免灰块与深蓝画布打架；
-  // 卡片填充比容器亮一档，保留"画布 < 容器 < 嵌套容器 < 卡片"的层次。
+  // Night palette: neutral colors (white, grey) shift toward the canvas navy hue so grey blocks do not clash with the deep blue canvas;
+  // card fills are one step brighter than containers, preserving the "canvas < container < nested container < card" hierarchy.
   const NIGHT_HUE = 220;
   const nightTint = (h, s, cap) => (s < 0.12 ? [NIGHT_HUE, 0.28] : [h, Math.min(s, cap)]);
   const nightColor = (value, role) => {
@@ -1018,7 +1026,7 @@
     const [th, ts] = nightTint(h, s, 0.5);
     return fromHsl(th, ts, 0.17 + l * 0.15);
   };
-  // 主题表面色（容器底色）按嵌套层级逐级提亮：B4 外层容器、B5 嵌套、B6 更深一层。
+  // Theme surface colors (container fills) brighten with nesting depth: B4 outer container, B5 nested, B6 one level deeper.
   const SURFACE_DEPTH = { B4: 0, B5: 1, B6: 2 };
   const nightSurface = (value, depth) => {
     const rgb = parseColor(value);
@@ -1043,16 +1051,16 @@
     }
   }
 
-  // 夜间还要覆盖 D2 主题色 class（容器与节点的白底 fill-B4/B5、默认文字 fill-N1/N2、线条 stroke-B1…）：
-  // 这些颜色写在 D2 的 <style> 里而不是属性上，paintNight 改不到，容器会在夜间画布上留成大白块。
-  // 浅色填充压暗、深色填充（文字）提亮、描边按线条色处理；规则注入画布样式，切走夜间即自动失效，导出同样生效。
+  // Night mode must also override D2 theme color classes (white fills fill-B4/B5 for containers and nodes, default text fill-N1/N2, line strokes stroke-B1...):
+  // those colors live in D2's <style> rather than attributes, so paintNight cannot reach them and containers stay as bright blocks on the night canvas.
+  // Light fills darken, dark fills (text) lighten, strokes use the line color; rules are injected into the canvas style and disappear when leaving Night, and exports get them too.
   function nightClassRules(root) {
     const seen = new Set();
     let css = '';
     for (const style of root.querySelectorAll('style:not([data-canvas-style])')) {
       for (const m of style.textContent.matchAll(/\.(fill|stroke)-([A-Z]+\d*)\{(?:fill|stroke):(#[0-9A-Fa-f]{3,8})/g)) {
         const name = `${m[1]}-${m[2]}`;
-        if (seen.has(name) || name === 'fill-N7') continue; // N7 是画布 / 标签底色，已按预设处理
+        if (seen.has(name) || name === 'fill-N7') continue; // N7 is the canvas / label background, already handled by the preset
         seen.add(name);
         const rgb = parseColor(m[3]);
         if (!rgb) continue;
@@ -1076,7 +1084,7 @@
     }
   }
 
-  // 点阵 / 蓝图网格 / 渐变画布：注入 pattern 或 gradient，画布矩形引用它（导出副本同样注入）。
+  // Dots / blueprint grid / gradient canvases: inject a pattern or gradient referenced by the canvas rect (export copies get it too).
   function backgroundDefs(root, preset) {
     if (!preset.pattern && !preset.gradient) return null;
     const doc = root.ownerDocument || root;
@@ -1131,7 +1139,7 @@
     if (rect) {
       const id = backgroundDefs(root, preset);
       rect.setAttribute('fill', id ? `url(#${id})` : preset.fill);
-      // 页面里画布已有舞台圆角与裁切角标两层框，底色矩形不再描边（否则三层框）；导出副本保留描边作为图片外框。
+      // On the page the canvas already has the stage's rounded corners and crop ticks, so the background rect is not stroked (would be a third frame); export copies keep the stroke as the image border.
       rect.setAttribute('stroke', record ? 'none' : preset.stroke);
     }
     let style = root.querySelector('style[data-canvas-style]');
@@ -1145,7 +1153,7 @@
     else if (record) restoreNight(root);
   }
 
-  // 画布背景预设：改画布底色矩形、连线标签遮罩（.fill-N7）与画布容器的底色。
+  // Canvas background preset: updates the canvas background rect, connection label masks (.fill-N7), and the stage container background.
   function applyPreset() {
     const preset = PRESETS[presetIndex];
     stage.style.backgroundColor = preset.transparent ? 'transparent' : preset.fill;
@@ -1161,7 +1169,7 @@
     syncLook();
   }
 
-  // 导出的 SVG / PNG 同样跟随当前背景预设（解析副本后重画，支持 pattern / 渐变 / 夜间换色）。
+  // Exported SVG / PNG follow the current background preset too (parse a copy and repaint; supports pattern / gradient / night recoloring).
   function paintText(text) {
     const preset = PRESETS[presetIndex];
     const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
@@ -1172,30 +1180,30 @@
     return declaration ? `${declaration}\n${out}` : out;
   }
 
-  // 边框风格预设。页面与导出共用 paintBorders：直接改属性和行内样式、不靠 CSS，
-  // 导出的 SVG 在 Figma / Illustrator 里也一样。边框颜色取节点自己的文字色，保留模板的语义配色；
-  // 容器（data.containers）用更细更淡的边框，层次不被压平。卡片 = 模板原样，不做任何改动。
+  // Border style presets. The page and exports share paintBorders: attributes and inline styles are changed directly, not via CSS,
+  // so exported SVGs look the same in Figma / Illustrator. Border color comes from the node's own text color, preserving the template's semantic palette;
+  // containers (data.containers) get thinner, lighter borders so hierarchy is not flattened. Card = template as-is, no changes.
   const BORDERS = [
-    { id: 'card', name: '卡片' },
-    // 白卡：把每个节点统一成白底、无描边、圆角 6、带阴影、靛蓝文字的卡片（等同模板 core/entry 的观感）。
-    { id: 'white', name: '白卡', node: { width: 0, radius: 6, fill: '#FFFFFF', fontColor: '#6772E5', shadow: true }, container: { width: 0 } },
-    // 霓虹：深色卡 + 青色描边 + 发光；导出时发光自动降级为更粗的描边。
-    { id: 'neon', name: '霓虹', node: { width: 1.2, radius: 10, fill: '#0F172A', darkFill: true, fontColor: '#67E8F9', glow: true, exportWidth: 1.6 }, container: { width: 0 } },
-    // 极简：保留语义色，去描边、去阴影、统一圆角，适合打印与文档。
-    { id: 'flat', name: '极简', node: { width: 0, radius: 8 }, container: { width: 0 } },
-    // 线稿：白底、黑字、1px 黑边，去色，适合打印 / 论文 / 文档嵌入。
-    { id: 'mono', name: '线稿', node: { width: 1, radius: 6, fill: '#FFFFFF', strokeColor: '#111827', fontColor: '#111827' }, container: { width: 1, strokeColor: '#111827', opacity: 0.55 } },
-    // 叠层：在卡片背后垫一层错位副本，表达"多份 / 集合 / 备份"。
-    { id: 'stacked', name: '叠层', node: { width: 1.2, radius: 8, stacked: true }, container: { width: 1, opacity: 0.5 } },
-    { id: 'line', name: '线框', node: { width: 1.5 }, container: { width: 1, opacity: 0.55 } },
-    { id: 'blueprint', name: '工程', node: { width: 1, radius: 0 }, container: { width: 1, radius: 0, opacity: 0.6 } },
-    { id: 'draft', name: '草稿', node: { width: 1.5, dash: '5 4', radius: 6 }, container: { width: 1, dash: '3 4', opacity: 0.5 } },
+    { id: 'card', name: 'Card' },
+    // White card: every node becomes a white card with no border, radius 6, shadow, and indigo text (matching template core/entry look).
+    { id: 'white', name: 'White card', node: { width: 0, radius: 6, fill: '#FFFFFF', fontColor: '#6772E5', shadow: true }, container: { width: 0 } },
+    // Neon: dark card + cyan stroke + glow; glow degrades to a thicker stroke on export.
+    { id: 'neon', name: 'Neon', node: { width: 1.2, radius: 10, fill: '#0F172A', darkFill: true, fontColor: '#67E8F9', glow: true, exportWidth: 1.6 }, container: { width: 0 } },
+    // Flat: keeps semantic colors, removes strokes and shadows, unifies corner radius; good for print and docs.
+    { id: 'flat', name: 'Flat', node: { width: 0, radius: 8 }, container: { width: 0 } },
+    // Outline: white fill, black text, 1px black border, desaturated; good for print / papers / documents.
+    { id: 'mono', name: 'Outline', node: { width: 1, radius: 6, fill: '#FFFFFF', strokeColor: '#111827', fontColor: '#111827' }, container: { width: 1, strokeColor: '#111827', opacity: 0.55 } },
+    // Stacked: an offset copy behind the card to suggest "multiple / set / backup".
+    { id: 'stacked', name: 'Stacked', node: { width: 1.2, radius: 8, stacked: true }, container: { width: 1, opacity: 0.5 } },
+    { id: 'line', name: 'Wireframe', node: { width: 1.5 }, container: { width: 1, opacity: 0.55 } },
+    { id: 'blueprint', name: 'Blueprint', node: { width: 1, radius: 0 }, container: { width: 1, radius: 0, opacity: 0.6 } },
+    { id: 'draft', name: 'Draft', node: { width: 1.5, dash: '5 4', radius: 6 }, container: { width: 1, dash: '3 4', opacity: 0.5 } },
   ];
   const BORDER_INK = '#8A94A6';
   const containerSet = new Set(data.containers || []);
   let borderIndex = 0;
 
-  // record=true 用于页面：改之前把原值存进 data-b-*，切回卡片时原样恢复；导出每次都从原始文本重画，不需要记录。
+  // record=true is used on the page: original values are saved in data-b-* before editing and restored on switching back to Card; exports always repaint from the original text and need no record.
   function ensureDefs(root) {
     let defs = root.querySelector('defs');
     if (!defs) {
@@ -1206,7 +1214,7 @@
     return defs;
   }
 
-  // 白卡的阴影需要 filter：优先复用文档里已有的 shadow filter，没有就补一个（导出时同样补进副本）。
+  // White card shadows need a filter: reuse an existing shadow filter in the document, or add one (export copies get it too).
   function ensureShadowFilter(root) {
     const existing = [...root.querySelectorAll('filter[id]')].find((el) => el.id.includes('shadow'))
       || root.querySelector('filter[id]');
@@ -1229,7 +1237,7 @@
     return 'd2-card-shadow';
   }
 
-  // 霓虹：深色卡外圈加一层青色柔光；只用于页面显示，导出时降级为更粗描边。
+  // Neon: add a soft cyan glow around dark cards; only for on-page display, degraded to a thicker stroke on export.
   function ensureGlowFilter(root) {
     if (root.querySelector('filter[id="d2-card-glow"]')) return 'd2-card-glow';
     const doc = root.ownerDocument || root;
@@ -1288,10 +1296,10 @@
         if (record) shape.setAttribute('data-b-filter', shape.getAttribute('filter'));
         shape.removeAttribute('filter');
       }
-      // ER 表（sql-table）保持浅色表体与深色文字：不套预设填充与字色，只描主外框，
-      // 否则深底深字（手绘模式下表内文字全是 class 着色）完全不可读。
-      // 普通节点把字色同时写成行内样式：sketch 模式与 theme-overrides 下文字颜色挂在 class 上，
-      // 只改 fill 属性会被 class CSS 盖掉，霓虹深色卡上文字就会保持深色看不清。
+      // ER tables (sql-table) keep a light body and dark text: do not apply preset fill or font color, only stroke the main outer frame,
+      // otherwise dark fill with dark text (in Sketch mode table text is colored by class) becomes unreadable.
+      // Normal nodes also get the font color as an inline style: in Sketch mode and theme-overrides, color lives on classes,
+      // so changing only the fill attribute would be overridden by class CSS and text on Neon dark cards would stay dark.
       const isTable = Boolean(shape.querySelector('.class_header'));
       const label = group.querySelector('text');
       if (spec.fontColor && label && !isTable) {
@@ -1303,10 +1311,10 @@
       let seenHeader = false;
       for (const el of shape.children) {
         if (!['rect', 'path', 'ellipse', 'polygon', 'circle'].includes(el.localName)) continue;
-        if (el.classList.contains('class_header')) { seenHeader = true; continue; } // ER 表头是填充块，不画边
-        if (el.hasAttribute('data-b-extra')) continue; // 叠层的错位副本已单独上色
-        if (/sketch-overlay/.test(el.getAttribute('class') || '')) continue; // 手绘覆盖层保持原样
-        // ER 表只描主外框（表头之前的底色块与手绘描边线），行分隔线保持原样
+        if (el.classList.contains('class_header')) { seenHeader = true; continue; } // ER table headers are fill blocks, not stroked
+        if (el.hasAttribute('data-b-extra')) continue; // The stacked offset copy is colored separately
+        if (/sketch-overlay/.test(el.getAttribute('class') || '')) continue; // Sketch overlay stays as-is
+        // ER tables only stroke the main outer frame (fill block before header and sketch outline); row separators stay as-is
         if (isTable && seenHeader) continue;
         if (record) {
           el.setAttribute('data-b-style', el.getAttribute('style') || '');
@@ -1363,16 +1371,16 @@
     syncLook();
   }
 
-  // 连线划线风格预设：原样保留模板语义（主线实线、异步/事件虚线），其余档位统一改写连线虚线。
-  // 页面与导出共用 paintLines：只改 connection 路径的 stroke-dasharray，不动颜色、线宽、箭头与标签；
-  // 动画流动线（animated-connection）的虚线属于流动动画本身，保持原样。
+  // Line dash style presets: Original keeps template semantics (solid main lines, dashed async/event lines); other modes rewrite all connection dashes.
+  // The page and exports share paintLines: only change connection path stroke-dasharray, not colors, widths, arrows, or labels;
+  // the dash of animated flowing lines (animated-connection) belongs to the flow animation itself and stays as-is.
   const LINES = [
-    { id: 'native', name: '原样', glyph: '6 2 1.5 2' },
-    { id: 'solid', name: '实线' },
-    { id: 'dashed', name: '虚线', dash: '10 8', glyph: '4 3' },
-    { id: 'dotted', name: '点线', dash: '1.5 4', glyph: '1 3' },
-    { id: 'emphasis', name: '主链强调', emphasis: true, glyph: '6 2 1.5 2' },
-    { id: 'round', name: '圆头', round: true, glyph: '6 2 1.5 2' },
+    { id: 'native', name: 'Original', glyph: '6 2 1.5 2' },
+    { id: 'solid', name: 'Solid' },
+    { id: 'dashed', name: 'Dashed', dash: '10 8', glyph: '4 3' },
+    { id: 'dotted', name: 'Dotted', dash: '1.5 4', glyph: '1 3' },
+    { id: 'emphasis', name: 'Main path', emphasis: true, glyph: '6 2 1.5 2' },
+    { id: 'round', name: 'Round', round: true, glyph: '6 2 1.5 2' },
   ];
   let lineIndex = 0;
 
@@ -1417,7 +1425,7 @@
     syncLook();
   }
 
-  // 导出的 SVG / PNG / 动画 SVG 跟随当前划线风格：解析一份副本重画后再序列化。
+  // Exported SVG / PNG / animated SVG follow the current line style: parse a copy, repaint, and serialize.
   function lineText(text) {
     const preset = LINES[lineIndex];
     if (preset.id === 'native') return text;
@@ -1429,7 +1437,7 @@
     return declaration ? `${declaration}\n${out}` : out;
   }
 
-  // 导出的 SVG / PNG / 动画 SVG 跟随当前边框风格：解析一份副本重画后再序列化。
+  // Exported SVG / PNG / animated SVG follow the current border style: parse a copy, repaint, and serialize.
   function borderText(text) {
     const preset = BORDERS[borderIndex];
     if (!preset.node) return text;
@@ -1441,8 +1449,8 @@
     return declaration ? `${declaration}\n${out}` : out;
   }
 
-  // ---------- 外观浮层与分段控件 ----------
-  // 所有单选组统一用 role="radio" + aria-checked，选中项 tabindex=0，其余 -1（方向键在组内移动）。
+  // ---------- Appearance popover and segmented controls ----------
+  // All radio groups use role="radio" + aria-checked; the selected item has tabindex=0 and the rest -1 (arrow keys move within the group).
   function markRadios(group, isChecked) {
     for (const btn of group.querySelectorAll('[role="radio"]')) {
       const checked = isChecked(btn.dataset.value);
@@ -1464,7 +1472,7 @@
     $(groupId).append(btn);
   }
 
-  // 背景色块按预设真实观感绘制：纯色、点阵、网格、渐变、透明（棋盘格）。
+  // Background swatches are drawn to match each preset's real look: solid, dots, grid, gradient, transparent (checkerboard).
   function chipStyle(preset) {
     if (preset.transparent) return '';
     if (preset.pattern === 'dots') return `background:${preset.fill} radial-gradient(${preset.stroke} 1.1px, transparent 1.2px) 0 0 / 6px 6px`;
@@ -1475,7 +1483,7 @@
     return `background:${preset.fill}`;
   }
 
-  // 连线样本：原样 = 实线 + 虚线混排（模板语义），主链强调 = 粗线 + 淡细线，圆头 = 粗圆端。
+  // Line samples: Original = solid + dashed mix (template semantics), Main path = thick line + faint thin line, Round = thick round cap.
   function lineSample(preset) {
     const seg = (y, extra) => `<path d="M2 ${y}h26" stroke="currentColor" fill="none" ${extra}/>`;
     const body = {
@@ -1510,7 +1518,7 @@
   }
   buildLook();
 
-  // 浮层里的选中态、当前项名称、工具栏四项预览与参数表统一从这里刷新。
+  // Selected state, current item names, the four dock previews, and the parameter readout are all refreshed here.
   function syncLook() {
     markRadios($('opt-bg'), (v) => Number(v) === presetIndex);
     markRadios($('opt-border'), (v) => Number(v) === borderIndex);
@@ -1519,11 +1527,11 @@
     const bg = PRESETS[presetIndex];
     const border = BORDERS[borderIndex];
     const line = LINES[lineIndex];
-    const rendererText = renderer === 'sketch' ? '手绘' : 'SVG';
+    const rendererText = renderer === 'sketch' ? 'Sketch' : 'SVG';
     $('cur-bg').textContent = bg.name;
     $('cur-border').textContent = border.name;
     $('cur-line').textContent = line.name;
-    // 一级菜单四项按钮直接预览当前状态（按 B / E / L / R 循环切换时也会同步）。
+    // The four first-level dock buttons preview the current state directly (also synced when cycling with B / E / L / R).
     const bgPrev = $('look-bg-prev');
     bgPrev.classList.toggle('transparent', Boolean(bg.transparent));
     bgPrev.style.cssText = chipStyle(bg);
@@ -1536,14 +1544,14 @@
       sample.setAttribute('height', '11');
     }
     $('look-renderer-prev').textContent = rendererText;
-    $('look-bg').title = `背景：${bg.name}（B）`;
-    $('look-bg').setAttribute('aria-label', `背景：${bg.name}`);
-    $('look-border').title = `边框：${border.name}（E）`;
-    $('look-border').setAttribute('aria-label', `边框：${border.name}`);
-    $('look-line').title = `连线：${line.name}（L）`;
-    $('look-line').setAttribute('aria-label', `连线：${line.name}`);
-    $('look-renderer').title = `渲染：${rendererText}（R）`;
-    $('look-renderer').setAttribute('aria-label', `渲染：${rendererText}`);
+    $('look-bg').title = `Background: ${bg.name} (B)`;
+    $('look-bg').setAttribute('aria-label', `Background: ${bg.name}`);
+    $('look-border').title = `Border: ${border.name} (E)`;
+    $('look-border').setAttribute('aria-label', `Border: ${border.name}`);
+    $('look-line').title = `Lines: ${line.name} (L)`;
+    $('look-line').setAttribute('aria-label', `Lines: ${line.name}`);
+    $('look-renderer').title = `Renderer: ${rendererText} (R)`;
+    $('look-renderer').setAttribute('aria-label', `Renderer: ${rendererText}`);
   }
 
   const autoPlay = () => { if (playerReady && !reducedMotion && !params.has('selftest')) setPlaying(true); };
@@ -1574,7 +1582,7 @@
     autoPlay();
   }
 
-  // 单选组键盘：方向键 / Home / End 在组内移动并立即选中（WAI-ARIA radio group 模式）。
+  // Radio group keyboard: arrows / Home / End move and select immediately (WAI-ARIA radio group pattern).
   function radioKeys(event) {
     const radio = event.target.closest && event.target.closest('[role="radio"]');
     const group = radio && radio.closest('[role="radiogroup"]');
@@ -1589,7 +1597,7 @@
     return true;
   }
 
-  // 换图并重绑所有状态：动画、缩放、播放控件都按新模式重置。
+  // Swap the diagram and rebind all state: animations, zoom, and playback controls reset for the new mode.
   function mount(next) {
     mode = next;
     const source = variant();
@@ -1598,14 +1606,14 @@
     svg = frame.querySelector('svg');
     applyTextEdits(svg);
     cropTitle(svg);
-    // 给外层 SVG 写入固有尺寸，CSS 才能在"适应窗口"时等比缩小、在"实际尺寸"时按 1:1 显示。
+    // Write intrinsic dimensions on the outer SVG so CSS can scale it down in "Fit window" and show it 1:1 in "Actual size".
     const dims = box();
     svg.setAttribute('width', String(dims.width));
     svg.setAttribute('height', String(dims.height));
     canvas = svg.viewBox.baseVal;
     ({ timeline, free } = collect());
     smilClocks = [...frame.querySelectorAll('svg')];
-    // D2 把所有画板放在一张共享画布的左上角，这里按构建时算好的偏移把每个画面居中。
+    // D2 places all boards at the top-left of one shared canvas; center each frame using the offsets computed at build time.
     frameEls = [...svg.querySelectorAll('g[style*="d2Transition"]')]
       .sort((a, b) => Number((a.getAttribute('style').match(/d2Transition-\S+?-(\d+)/) || [])[1]) - Number((b.getAttribute('style').match(/d2Transition-\S+?-(\d+)/) || [])[1]));
     frameEls.forEach((el, index) => {
@@ -1622,15 +1630,15 @@
     $('r-size').textContent = size(dims.width, dims.height);
     syncSeg('mode-seg', mode);
     for (const id of ['play', 'key-play']) $(id).style.display = animated ? '' : 'none';
-    // 分隔线隔开"播放/画板切换"与"视图工具"；静态单画板时前一组全部隐藏，分隔线也不留。
+    // The separator divides "play / board navigation" from "view tools"; with a static single board the first group is fully hidden, along with the separator.
     document.querySelector('.dock .sep').style.display = animated || !single ? '' : 'none';
     for (const li of document.querySelectorAll('.anim-only')) li.style.display = animated ? '' : 'none';
 
     playing = false;
-    $('play-label').textContent = '播放';
+    $('play-label').textContent = 'Play';
     $('play').setAttribute('aria-pressed', 'false');
     if (animated) seek(current * data.interval + hold);
-    // 铺满宽度模式按这张图的固有宽度封顶（最多 2 倍），两种模式各自的画布尺寸可能不同。
+    // Fit width caps at this diagram's intrinsic width (at most 2x); the two modes may have different canvas sizes.
     frame.style.setProperty('--canvas-w', `${dims.width}px`);
     viewport.scrollLeft = 0;
     viewport.scrollTop = 0;
@@ -1695,7 +1703,7 @@
     } else {
       seek(current * data.interval + hold);
     }
-    $('play-label').textContent = playing ? '暂停' : '播放';
+    $('play-label').textContent = playing ? 'Pause' : 'Play';
     $('play').setAttribute('aria-pressed', String(playing));
   }
 
@@ -1713,19 +1721,19 @@
     requestAnimationFrame(tick);
   }
 
-  // ---------- 视图：适应窗口 / 实际尺寸 / 全屏 ----------
+  // ---------- View: fit window / actual size / fullscreen ----------
   function updateZoom() {
     const shown = svg ? svg.getBoundingClientRect().width : 0;
     $('r-zoom').textContent = shown ? `${Math.round((shown / canvas.width) * 100)}%` : '';
   }
-  // 缩放三档：铺满宽度（默认）→ 适应窗口 → 实际尺寸。按钮与其它控件一致，显示当前档位，点击切到下一档。
+  // Three zoom modes: Fit width (default) → Fit window → Actual size. Like other controls, the button shows the current mode and click cycles to the next.
   const ZOOM_MODES = ['fill', 'fit', 'actual'];
-  const ZOOM_LABEL = { fill: '铺满宽度', fit: '适应窗口', actual: '实际尺寸' };
+  const ZOOM_LABEL = { fill: 'Fit width', fit: 'Fit window', actual: 'Actual size' };
   function setZoom(mode) {
     stage.dataset.zoom = mode;
     const next = ZOOM_MODES[(ZOOM_MODES.indexOf(mode) + 1) % ZOOM_MODES.length];
     $('zoom-label').textContent = ZOOM_LABEL[mode];
-    $('view').setAttribute('aria-label', `视图：${ZOOM_LABEL[mode]}，按 0 切换到${ZOOM_LABEL[next]}`);
+    $('view').setAttribute('aria-label', `View: ${ZOOM_LABEL[mode]}, press 0 to switch to ${ZOOM_LABEL[next]}`);
     syncSeg('opt-zoom', mode);
     updateZoom();
   }
@@ -1735,12 +1743,12 @@
     else stage.requestFullscreen?.();
   }
   document.addEventListener('fullscreenchange', () => {
-    $('full-label').textContent = document.fullscreenElement ? '退出全屏' : '全屏';
+    $('full-label').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
     updateZoom();
   });
   new ResizeObserver(updateZoom).observe(viewport);
 
-  // 实际尺寸下按住拖拽平移
+  // Hold and drag to pan in actual size
   let drag = null;
   viewport.addEventListener('pointerdown', (event) => {
     if (stage.dataset.zoom !== 'actual' || event.button !== 0) return;
@@ -1767,7 +1775,7 @@
     applyPreset();
   });
 
-  // 单选组：点击即生效
+  // Radio groups: click applies immediately
   const onRadio = (id, handler) => $(id).addEventListener('click', (event) => {
     const btn = event.target.closest('[role="radio"]');
     if (btn) handler(btn.dataset.value);
@@ -1794,9 +1802,9 @@
     }
   });
 
-  // 浮层开合：同一时间只开一个；点外面或按 Esc 关闭，Esc 时焦点回到触发按钮。
-  // 一级菜单直出外观四项：桌面每个子项各开单行二级菜单；≤1024px 回退为单个「外观」入口显示全部四行。
-  const LOOK_GROUPS = { bg: '背景', border: '边框', line: '连线', renderer: '渲染' };
+  // Popover open/close: only one open at a time; click outside or press Esc to close, and Esc returns focus to the trigger.
+  // First-level dock exposes the four appearance groups: on desktop each opens a single-row submenu; ≤1024px falls back to one "Appearance" entry showing all four rows.
+  const LOOK_GROUPS = { bg: 'Background', border: 'Border', line: 'Lines', renderer: 'Renderer' };
   const compactLook = matchMedia('(max-width: 1024px)');
   const POP_TRIGGERS = { look: 'look', bg: 'look-bg', border: 'look-border', line: 'look-line', renderer: 'look-renderer', view: 'view', brand: 'brand-btn' };
   const POPS = { look: 'look-panel', bg: 'look-panel', border: 'look-panel', line: 'look-panel', renderer: 'look-panel', view: 'view-panel', brand: 'brand-panel' };
@@ -1819,12 +1827,12 @@
       single = name in LOOK_GROUPS && !compactLook.matches;
       panel.dataset.mode = single ? 'single' : 'all';
       panel.dataset.group = single ? name : '';
-      $('look-title').textContent = single ? LOOK_GROUPS[name] : '外观';
+      $('look-title').textContent = single ? LOOK_GROUPS[name] : 'Appearance';
     }
     panel.hidden = false;
     trigger.setAttribute('aria-expanded', 'true');
     openPop = name;
-    // 桌面：浮层水平对齐触发按钮并夹在画布内；手机：样式里改为底部面板，不需要定位。
+    // Desktop: align the popover horizontally with the trigger and clamp it inside the stage; phone: CSS turns it into a bottom sheet, no positioning needed.
     if (matchMedia('(min-width: 861px)').matches) {
       const box = stage.getBoundingClientRect();
       const rect = trigger.getBoundingClientRect();
@@ -1844,20 +1852,20 @@
   $('view').addEventListener('click', () => togglePop('view'));
   $('brand-btn').addEventListener('click', () => togglePop('brand'));
 
-  // 标识：上传 Logo、填写签名、各选一个角；页面立即预览，导出自动带上。
+  // Branding: upload a Logo, type a signature, pick a corner for each; preview immediately on the page, included in exports automatically.
   const brandNote = $('brand-note');
   const BRAND_NOTE = brandNote.textContent;
   function syncBrand() {
     markRadios($('brand-logo-pos'), (v) => v === brand.logoPos);
     markRadios($('brand-sign-pos'), (v) => v === brand.signPos);
     $('brand-sign-font').value = brand.signFont;
-    $('brand-name').textContent = brand.logo ? (brand.logoName || '已上传') : '未上传';
-    $('brand-pick').textContent = brand.logo ? '更换' : '上传图片';
+    $('brand-name').textContent = brand.logo ? (brand.logoName || 'Uploaded') : 'Not uploaded';
+    $('brand-pick').textContent = brand.logo ? 'Replace' : 'Upload image';
     if ($('brand-sign').value !== brand.sign) $('brand-sign').value = brand.sign;
     $('brand-btn').dataset.on = brandActive() ? '1' : '';
     $('brand-clear').hidden = !brandActive();
   }
-  // 隐藏 / 显示图内标题：画布尺寸会变，整张重新挂载，沿用当前模式、画板与外观设置。
+  // Hide / show the in-diagram title: canvas dimensions change, so remount the whole diagram while keeping the current mode, board, and appearance.
   function setTitleHidden(next) {
     if (!titleBlock || next === titleHidden) return;
     titleHidden = next;
@@ -1870,7 +1878,7 @@
     const btn = $('title-btn');
     btn.setAttribute('aria-pressed', String(titleHidden));
     btn.dataset.on = titleHidden ? '1' : '';
-    btn.title = titleHidden ? '标题（H）：已隐藏，点击显示图内标题' : '标题（H）：隐藏图内标题与图例，导出的图片同步';
+    btn.title = titleHidden ? 'Title (H): hidden, click to show the in-diagram title' : 'Title (H): hide the in-diagram title and legend; exported images follow';
   }
   $('title-btn').hidden = !titleBlock;
   $('key-title').style.display = titleBlock ? '' : 'none';
@@ -1901,11 +1909,11 @@
     brand.sign = event.target.value;
     applyBrand();
   });
-  // 用 canvas 量宽度判断本机装了栈里的哪个字体：和两种兜底字体各比一次，任一不同即命中；
-  // 返回每个预设实际会用到的字体名，一个都没有时为空串（只会落到 cursive / serif 等通用族）。
+  // Measure text width on a canvas to detect which stack fonts are installed locally: compare against two fallback fonts, any difference is a hit;
+  // returns the font name each preset will actually use, or an empty string if none (falls back to generic cursive / serif families).
   function detectSignFonts() {
     const ctx = document.createElement('canvas').getContext('2d');
-    const sample = '签名永和 Signature Wg';
+    const sample = '签名永和 かな 한글 Signature Wg';
     const width = (font) => { ctx.font = font; return ctx.measureText(sample).width; };
     const bases = ['monospace', 'serif'].map((base) => [base, width(`40px ${base}`)]);
     const has = (name) => bases.some(([base, w]) => width(`40px ${name}, ${base}`) !== w);
@@ -1926,9 +1934,9 @@
   }
   for (const [key, { group, label, family }] of Object.entries(SIGN_FONTS)) {
     const found = signFontFound[key];
-    const option = new Option(`${label} · ${found || '本机缺失'}`, key);
+    const option = new Option(`${label} · ${found || 'Not installed'}`, key);
     option.style.fontFamily = family;
-    // 缺失的风格选了也只会回退成通用字体，直接禁用；之前存下的选择保持可见。
+    // A missing style would only fall back to a generic font, so disable it; a previously saved choice stays visible.
     option.disabled = !found && key !== brand.signFont;
     signFontGroups[group].append(option);
   }
@@ -1954,7 +1962,7 @@
     if (openPop && !event.target.closest('.pop, .look-tools, #look, #view, #brand-btn')) closePop(false);
   });
 
-  // 快捷键速查卡
+  // Keyboard shortcut sheet
   let sheetReturn = null;
   function openSheet() {
     closePop(false);
@@ -1980,7 +1988,7 @@
       if (openPop) { closePop(true); return; }
     }
     if (!$('keys-sheet').hidden) {
-      if (event.key === 'Tab') { event.preventDefault(); $('keys-close').focus(); } // 速查卡只有一个按钮，焦点留在卡内
+      if (event.key === 'Tab') { event.preventDefault(); $('keys-close').focus(); } // The sheet has a single button, so keep focus inside it
       return;
     }
     if (radioKeys(event)) return;
@@ -1998,18 +2006,18 @@
     else if (key === 'r') setRenderer(renderer === 'sketch' ? 'svg' : 'sketch');
     else if (key === 't') $('edit').click();
     else if (key === 'h') setTitleHidden(!titleHidden);
-    // 按物理键位判断数字 0：法语 AZERTY 等键盘上 0 需要 Shift，event.key 不是 '0'
+    // Use the physical key for digit 0: on AZERTY and similar layouts, 0 needs Shift so event.key is not '0'
     else if (key === '0' || event.code === 'Digit0' || event.code === 'Numpad0') cycleZoom();
   });
 
   const params = new URLSearchParams(location.search || location.hash.replace(/^#/, '?'));
-  // ?title=0 打开即隐藏图内标题，便于直接分享无标题版本。
+  // ?title=0 hides the in-diagram title on open, for sharing a title-less version directly.
   if (titleBlock && params.get('title') === '0') {
     titleHidden = true;
     syncTitleBtn();
   }
-  // ---------- 改字（临时预览，不落盘）----------
-  // 改动按「原标签文本 → 新文本」记在内存里：切模式 / 渲染器 / 风格后重放，刷新即失效。
+  // ---------- Edit text (temporary preview, not persisted) ----------
+  // Edits are kept in memory as "original label text → new text": replayed after switching mode / renderer / style, lost on reload.
   const textEdits = new Map();
   let editMode = false;
   let editor = null;
@@ -2050,7 +2058,7 @@
     }
   }
 
-  // 导出的 SVG / PNG / 动画 SVG / GIF 也要带上改字结果。
+  // Exported SVG / PNG / animated SVG / GIF include text edits too.
   function editsText(text) {
     if (!textEdits.size) return text;
     const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
@@ -2061,7 +2069,7 @@
     return declaration ? `${declaration}\n${out}` : out;
   }
 
-  // 把改字写回源码：按源码里的字面形式（换行是 \n）做整串替换。
+  // Write text edits back into the source: whole-string replacement using the literal form in source (newlines are \n).
   function sourceWithEdits() {
     let out = data.source || '';
     for (const [from, to] of textEdits) {
@@ -2077,7 +2085,7 @@
     const hint = $('source-hint');
     if (!hint) return;
     const count = textEdits.size;
-    hint.textContent = extra || (count ? `已改 ${count} 处，刷新后失效；可复制或下载带改动的 .d2` : '');
+    hint.textContent = extra || (count ? `Edited ${count} label(s), lost on reload; copy or download the .d2 with edits` : '');
   }
 
   function closeEditor(commit = true) {
@@ -2149,7 +2157,7 @@
     openEditor(text);
   }, true);
 
-  // D2 源码面板：只读展示原文，可复制 / 下载（下载与复制都会带上当前改字）。
+  // D2 source panel: read-only original text, copy / download (both include current text edits).
   if (data.source) {
     $('source-panel').hidden = false;
     $('source-text').textContent = data.source;
@@ -2157,7 +2165,7 @@
       const content = sourceWithEdits();
       try {
         await navigator.clipboard.writeText(content);
-        updateSourceHint('已复制（含当前改字）');
+        updateSourceHint('Copied (with current text edits)');
       } catch (error) {
         const area = document.createElement('textarea');
         area.value = content;
@@ -2165,7 +2173,7 @@
         area.select();
         const copied = document.execCommand('copy');
         area.remove();
-        updateSourceHint(copied ? '已复制（含当前改字）' : `复制失败：${error.message}`);
+        updateSourceHint(copied ? 'Copied (with current text edits)' : `Copy failed: ${error.message}`);
       }
       setTimeout(() => updateSourceHint(), 2000);
     });
@@ -2178,7 +2186,7 @@
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-      updateSourceHint('已下载 .d2（含当前改字）');
+      updateSourceHint('Downloaded .d2 (with current text edits)');
       setTimeout(() => updateSourceHint(), 2000);
     });
   }
@@ -2191,14 +2199,19 @@
   setZoom('fill');
   requestAnimationFrame(tick);
 
-  // ---------- 下载 ----------
+  // ---------- Download ----------
   const encoder = new TextEncoder();
   const isDark = () => matchMedia('(prefers-color-scheme: dark)').matches;
+  // Exported SVG files carry the diagram language on their root <svg> so standalone viewers pick the right glyphs.
+  const withSvgLang = (text) => {
+    if (/\blang=/.test((text.match(/<svg\b[^>]*>/) || [''])[0])) return text;
+    return text.replace(/<svg\b/i, `<svg lang="${data.lang || 'en'}"`);
+  };
   const svgOf = (board) => {
     const source = renderer === 'sketch'
       ? (isDark() ? board.sketchDark : board.sketchLight)
       : (isDark() ? board.dark : board.light);
-    return brandText(lineText(borderText(paintText(titleText(editsText(source))))));
+    return withSvgLang(brandText(lineText(borderText(paintText(titleText(editsText(source)))))));
   };
   const hint = $('hint');
 
@@ -2219,7 +2232,7 @@
       const img = await new Promise((resolve, reject) => {
         const el = new Image();
         el.onload = () => resolve(el);
-        el.onerror = () => reject(new Error('SVG 无法加载为图片'));
+        el.onerror = () => reject(new Error('SVG could not be loaded as an image'));
         el.src = url;
       });
       const canvas = document.createElement('canvas');
@@ -2227,14 +2240,14 @@
       canvas.height = Math.round(img.naturalHeight * scale);
       const ctx = canvas.getContext('2d');
       const preset = PRESETS[presetIndex];
-      // PNG / WebP 保留透明背景；JPG 不支持透明，强制铺底（透明预设用白色）。
+      // PNG / WebP keep transparent backgrounds; JPG does not support transparency, so force a backdrop (white for the transparent preset).
       if (opaque || !preset.transparent) {
         ctx.fillStyle = preset.transparent ? '#FFFFFF' : getComputedStyle(stage).backgroundColor;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       return await new Promise((resolve, reject) => {
-        const done = (blob) => (blob ? resolve(blob) : reject(new Error('画布导出失败')));
+        const done = (blob) => (blob ? resolve(blob) : reject(new Error('Canvas export failed')));
         if (quality === undefined) canvas.toBlob(done, type);
         else canvas.toBlob(done, type, quality);
       });
@@ -2244,13 +2257,13 @@
   }
   const toPng = (svgText, scale) => toRaster(svgText, scale, 'image/png');
 
-  // ---------- GIF 导出：逐帧冻结动画 → canvas → 中位切分调色板 + LZW 编码 ----------
-  // D2 WASM 只输出 SVG，浏览器没有原生 GIF 编码器，这里在页面内完成逐帧快照与编码，保持离线单文件。
+  // ---------- GIF export: freeze animation frame by frame → canvas → median-cut palette + LZW encoding ----------
+  // D2 WASM only outputs SVG and browsers have no native GIF encoder, so frames are snapshotted and encoded in-page to keep the single offline file.
   const GIF_FPS = 8;
   const GIF_MAX_SIDE = 2400;
 
-  // 把动画停在 t 毫秒并克隆出一份静态 SVG：CSS 动画（虚线流动、过渡透明度）与 SMIL（图标位移、显隐）
-  // 都烘焙成静态属性，再去掉动画声明，这样 <img> 加载时每一帧画面都是确定的。
+  // Freeze the animation at t ms and clone a static SVG: CSS animations (dash flow, transition opacity) and SMIL (icon motion, visibility)
+  // are baked into static attributes and animation declarations removed, so each frame is deterministic when loaded by <img>.
   function bakeFrame(t) {
     for (const a of timeline) { a.pause(); a.currentTime = t; }
     for (const a of free) { a.pause(); a.currentTime = t; }
@@ -2343,8 +2356,8 @@
     });
   }
 
-  // 用 21 位 RGB（每通道 7 位）懒惰查找表把像素映射到调色板：首帧按需建表、后续帧只做位运算，
-  // 误差 ≤1/通道，避免 5 位查表造成的文字边缘偏色。
+  // Lazily map pixels to the palette with a 21-bit RGB (7 bits per channel) lookup table: built on demand on the first frame, bit ops on later frames,
+  // error ≤1/channel, avoiding color fringing on text edges caused by 5-bit tables.
   function paletteLookup(palette) {
     const lut = new Uint16Array(1 << 21).fill(0xffff);
     return lut;
@@ -2401,7 +2414,7 @@
       if (next < 4096) {
         table[key] = next + 1;
         next += 1;
-        // 解码器的字典比编码器晚一步建表，码宽要在 next 超过 2^codeSize 之后才加。
+        // The decoder builds its dictionary one step behind the encoder, so widen codes only after next exceeds 2^codeSize.
         if (next > (1 << codeSize) && codeSize < 12) codeSize += 1;
       } else {
         emit(clear);
@@ -2432,7 +2445,7 @@
   }
 
   async function makeGif({ maxSide = GIF_MAX_SIDE, frames: frameOverride, fps = GIF_FPS, onProgress } = {}) {
-    if (mode !== 'animated') throw new Error('请先切到动态模式');
+    if (mode !== 'animated') throw new Error('Switch to Animated mode first');
     const totalFrames = frameOverride || Math.max(2, Math.round((data.interval / 1000) * fps));
     const wasPlaying = playing;
     const scale = Math.min(1, maxSide / Math.max(canvas.width, canvas.height));
@@ -2449,7 +2462,7 @@
         const img = await new Promise((resolve, reject) => {
           const el = new Image();
           el.onload = () => resolve(el);
-          el.onerror = () => reject(new Error('GIF 帧无法加载为图片'));
+          el.onerror = () => reject(new Error('GIF frame could not be loaded as an image'));
           el.src = url;
         });
         if (!PRESETS[presetIndex].transparent) {
@@ -2573,48 +2586,48 @@
     const buttons = [...document.querySelectorAll('[data-act]')];
     buttons.forEach((b) => { b.disabled = true; });
     hint.classList.remove('ok');
-    hint.textContent = '正在导出…';
+    hint.textContent = 'Exporting…';
     const sfx = renderer === 'sketch' ? '-sketch' : '';
     try {
       if (action === 'svg') {
         save(new Blob([svgOf(board)], { type: 'image/svg+xml;charset=utf-8' }), `${board.slug}${sfx}.svg`);
-        hint.textContent = `已保存 ${board.slug}${sfx}.svg`;
+        hint.textContent = `Saved ${board.slug}${sfx}.svg`;
       } else if (action.startsWith('png')) {
         const scale = Number(action.slice(3));
         const blob = await toPng(svgOf(board), scale);
         save(blob, `${board.slug}${sfx}@${scale}x.png`);
-        hint.textContent = `已保存 ${board.slug}${sfx}@${scale}x.png（${board.width * scale}×${board.height * scale}）`;
+        hint.textContent = `Saved ${board.slug}${sfx}@${scale}x.png (${board.width * scale}×${board.height * scale})`;
       } else if (action === 'webp' || action === 'jpg') {
         const isJpg = action === 'jpg';
         const ext = isJpg ? 'jpg' : 'webp';
         const type = isJpg ? 'image/jpeg' : 'image/webp';
         const blob = await toRaster(svgOf(board), 2, type, 0.92, isJpg);
-        if (blob.type !== type) throw new Error(`当前浏览器不支持导出 ${ext.toUpperCase()}`);
+        if (blob.type !== type) throw new Error(`This browser does not support exporting ${ext.toUpperCase()}`);
         save(blob, `${board.slug}${sfx}@2x.${ext}`);
-        hint.textContent = `已保存 ${board.slug}${sfx}@2x.${ext}（${board.width * 2}×${board.height * 2}）`;
+        hint.textContent = `Saved ${board.slug}${sfx}@2x.${ext} (${board.width * 2}×${board.height * 2})`;
       } else if (action === 'zip-svg') {
         const blob = zip(boards.map((b) => ({ name: `${b.slug}${sfx}.svg`, data: encoder.encode(svgOf(b)) })));
         save(blob, `${data.fileName}${sfx}-svg.zip`);
-        hint.textContent = `已保存 ${boards.length} 个 SVG`;
+        hint.textContent = `Saved ${boards.length} SVG file(s)`;
       } else if (action === 'zip-png') {
         const files = await Promise.all(boards.map(async (b) => ({
           name: `${b.slug}${sfx}@2x.png`,
           data: new Uint8Array(await (await toPng(svgOf(b), 2)).arrayBuffer()),
         })));
         save(zip(files), `${data.fileName}${sfx}-png.zip`);
-        hint.textContent = `已保存 ${boards.length} 个 PNG`;
+        hint.textContent = `Saved ${boards.length} PNG file(s)`;
       } else if (action === 'anim') {
-        save(new Blob([brandText(lineText(borderText(paintText(titleText(variant().animatedFile)))))], { type: 'image/svg+xml;charset=utf-8' }), `${data.fileName}${sfx}-animated.svg`);
-        hint.textContent = '已保存动画 SVG';
+        save(new Blob([withSvgLang(brandText(lineText(borderText(paintText(titleText(variant().animatedFile))))))], { type: 'image/svg+xml;charset=utf-8' }), `${data.fileName}${sfx}-animated.svg`);
+        hint.textContent = 'Saved animated SVG';
       } else if (action === 'gif') {
-        hint.textContent = '正在生成 GIF…';
-        const blob = await makeGif({ onProgress: (done, sum) => { hint.textContent = `正在生成 GIF… ${done}/${sum}`; } });
+        hint.textContent = 'Generating GIF…';
+        const blob = await makeGif({ onProgress: (done, sum) => { hint.textContent = `Generating GIF… ${done}/${sum}`; } });
         save(blob, `${data.fileName}${sfx}.gif`);
-        hint.textContent = `已保存 ${data.fileName}${sfx}.gif（${Math.round(blob.size / 1024)} KB）`;
+        hint.textContent = `Saved ${data.fileName}${sfx}.gif (${Math.round(blob.size / 1024)} KB)`;
       }
       hint.classList.add('ok');
     } catch (error) {
-      hint.textContent = `导出失败：${error.message}`;
+      hint.textContent = `Export failed: ${error.message}`;
     } finally {
       buttons.forEach((b) => { b.disabled = false; });
     }
@@ -2625,7 +2638,7 @@
     if (btn) run(btn.dataset.act);
   });
 
-  // ---------- 自检（?selftest=1），由 scripts/check.mjs 调用 ----------
+  // ---------- Self-test (?selftest=1), invoked by scripts/check.mjs ----------
   if (params.has('selftest')) {
     (async () => {
       const lines = [];
@@ -2633,7 +2646,7 @@
       const pngLines = [];
       lines.push(`initial:${initialMode}`);
 
-      // 动态模式：播放推进，暂停后所有动画（含 SMIL 图标传输）停止。
+      // Animated mode: playback advances, and all animations (including SMIL icon travel) stop after pausing.
       mount('animated');
       show(0);
       const ready = playerReady;
@@ -2646,7 +2659,7 @@
         await new Promise((resolve) => setTimeout(resolve, 3500));
         const endedAt = Number(clock()?.currentTime || 0);
         lines.push(`play:${Math.round(startedAt)}->${Math.round(endedAt)}@board${current + 1}@playing${playing}`);
-        // 暂停后：SMIL 时钟（图标沿线传输）不再前进，Web Animations（连线流动等）没有仍在运行的。
+        // After pausing: SMIL clocks (icon travel) no longer advance and no Web Animations (connection flow etc.) remain running.
         setPlaying(false);
         const clockBefore = smilClocks.map((s) => s.getCurrentTime());
         await new Promise((resolve) => setTimeout(resolve, 400));
@@ -2657,13 +2670,17 @@
         lines.push('play:skipped');
       }
 
-      // 静态模式：换图后不应残留任何动画。
+      // Static mode: no animations may remain after swapping the diagram.
       mount('static');
       show(0);
       const staticAnims = svg.getAnimations({ subtree: true }).length;
       lines.push(`static:${staticAnims === 0 ? 'ok' : 'fail'}(anims=${staticAnims})`);
+      // Diagram language lives on the diagram frame (the page chrome stays English) and must be carried by exports.
+      const langOk = frame.getAttribute('lang') === (data.lang || 'en')
+        && svgOf(boards[0]).includes(`lang="${data.lang || 'en'}"`);
+      lines.push(`lang:${langOk ? 'ok' : 'fail'}(${data.lang || 'en'})`);
 
-      // 画布背景预设：逐个切换，读取画布底色矩形的填充色。
+      // Canvas background presets: cycle through each and read the fill of the canvas background rect.
       const fills = [];
       for (let i = 0; i < PRESETS.length; i += 1) {
         presetIndex = i;
@@ -2679,10 +2696,10 @@
       applyPreset();
       lines.push(`bg:[${fills.join(' ')}]`);
 
-      // 边框风格：逐个切换，取一个普通节点（非容器）看描边与阴影；导出跟随当前风格；切回卡片后原样恢复。
-      // ER 图里探针是 sql-table：表格保持浅底深字，深色填充预设不得套上表体，字色不得被改写。
+      // Border styles: cycle through each and inspect a normal node (non-container) for stroke and shadow; exports follow; switching back to Card restores everything.
+      // In ER diagrams the probe is a sql-table: tables keep a light body and dark text; dark-fill presets must not apply to the table body and font color must not be rewritten.
       const isPrim = (el) => ['rect', 'path', 'ellipse', 'polygon', 'circle'].includes(el.localName) && !el.classList.contains('class_header');
-      // markdown / text 形状（如画布内标题块）的 g.shape 是空的，没有可描边的图元，跳过它们找真正的卡片。
+      // markdown / text shapes (such as an in-canvas title block) have an empty g.shape with no primitives to stroke; skip them when looking for a real card.
       const probeShape = [...svg.querySelectorAll('g.shape')]
         .find((s) => ![...s.parentNode.classList].some((c) => containerSet.has(c)) && [...s.children].some(isPrim));
       const probeEl = probeShape && [...probeShape.children].find(isPrim);
@@ -2715,7 +2732,7 @@
           const expected = rgbOf(want.fill);
           if (expected) {
             if (probeIsTable) {
-              // 表格保持浅底：深色填充（霓虹）不允许套上表体
+              // Tables keep a light body: dark fills (Neon) must not apply to the table body
               if (want.darkFill && fill === expected) borderProblems.push(`${BORDERS[i].id}:tablefill=${fill}`);
             } else if (fill !== expected) {
               borderProblems.push(`${BORDERS[i].id}:fill=${fill}`);
@@ -2748,7 +2765,7 @@
       if (svg.querySelector('[data-b-style], [data-b-filter], [data-b-fill], [data-b-extra]')) borderProblems.push('restore:leftover');
       lines.push(`border:${borderProblems.length ? 'fail' : 'ok'}(${(borderProblems.length ? borderProblems : borderSeen).join(',')})`);
 
-      // 划线风格：逐个切换，取一条连线看虚线样式；导出跟随当前风格；切回原样后恢复。
+      // Line styles: cycle through each and inspect a connection's dash pattern; exports follow; switching back to Original restores it.
       const probeLink = svg.querySelector('path.connection:not(.animated-connection)');
       const originalLinkStyle = probeLink ? probeLink.getAttribute('style') : null;
       const lineProblems = [];
@@ -2774,7 +2791,7 @@
       }
       lines.push(`line:${lineProblems.length ? 'fail' : 'ok'}(${(lineProblems.length ? lineProblems : lineSeen).join(',')})`);
 
-      // GIF 导出：动态模式下用少量帧、小尺寸合成一次，检查 GIF89a 头、循环扩展与结束块。
+      // GIF export: compose once in animated mode with a few frames and small size, checking the GIF89a header, loop extension, and trailer.
       let gifRecord = 'gif:fail(norun)';
       try {
         mount('animated');
@@ -2790,7 +2807,7 @@
       }
       lines.push(gifRecord);
 
-      // 渲染模式：SVG / Sketch 动态切换。Sketch 带手绘覆盖层，页面与导出都生效；切回 SVG 后不残留。
+      // Renderers: dynamically switch SVG / Sketch. Sketch carries the hand-drawn overlay on both page and exports; no residue after switching back to SVG.
       const hasSketch = (text) => /sketch-overlay/.test(text);
       const rendererProblems = [];
       if (hasSketch(data.staticSvg) || hasSketch(svg.outerHTML)) rendererProblems.push('svg:sketch');
@@ -2809,14 +2826,14 @@
       lines.push(`renderer:${rendererProblems.length ? 'fail' : 'ok'}(${rendererProblems.length ? rendererProblems.join(',') : 'svg,sketch,export'})`);
       lines.push(`source:${data.source ? ($('source-text').textContent === data.source ? 'ok' : 'fail') : 'none'}`);
 
-      // 外观 / 视图浮层、分段控件与快捷键速查卡：用真实点击与按键驱动，断言状态、文字与 ARIA 同步。
+      // Appearance / view popovers, segmented controls, and shortcut sheet: driven by real clicks and key presses, asserting state, text, and ARIA stay in sync.
       const uiProblems = [];
       const press = (key, code = '') => (document.activeElement || document.body)
         .dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true }));
       $('look-border').click();
       if ($('look-panel').hidden || $('look-border').getAttribute('aria-expanded') !== 'true'
         || $('look-panel').dataset.mode !== 'single' || $('look-panel').dataset.group !== 'border'
-        || $('look-title').textContent !== '边框') uiProblems.push('look:open');
+        || $('look-title').textContent !== 'Border') uiProblems.push('look:open');
       const pickBorder = $('opt-border').querySelectorAll('[role="radio"]')[2];
       pickBorder.click();
       if (borderIndex !== 2 || pickBorder.getAttribute('aria-checked') !== 'true') uiProblems.push('look:pick');
@@ -2835,7 +2852,7 @@
       press('Escape');
       $('view').click();
       $('opt-zoom').querySelector('[data-value="fit"]').click();
-      if (stage.dataset.zoom !== 'fit' || $('zoom-label').textContent !== '适应窗口') uiProblems.push('view:zoom');
+      if (stage.dataset.zoom !== 'fit' || $('zoom-label').textContent !== 'Fit window') uiProblems.push('view:zoom');
       document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
       if (!$('view-panel').hidden) uiProblems.push('view:outside');
       setZoom('fill');
@@ -2848,35 +2865,35 @@
       if ($('keys-sheet').hidden) uiProblems.push('keys:open');
       press('Escape');
       if (!$('keys-sheet').hidden) uiProblems.push('keys:esc');
-      press('à', 'Digit0'); // AZERTY 键盘上不按 Shift 时 0 键产生的是 à
+      press('à', 'Digit0'); // On AZERTY keyboards, pressing the 0 key without Shift produces à
       if (stage.dataset.zoom !== 'fit') uiProblems.push(`key:digit0=${stage.dataset.zoom}`);
       setZoom('fill');
       lines.push(`ui:${uiProblems.length ? 'fail' : 'ok'}(${uiProblems.length ? uiProblems.join(',') : 'look,view,mode,keys'})`);
 
-      // 改字：改一个节点标签，确认页面、导出与源码都跟随，然后还原。
+      // Edit text: edit a node label, confirm page, export, and source all follow, then restore.
       const editProblems = [];
       const probeLabel = [...svg.querySelectorAll('g.shape')].map((s) => s.parentNode.querySelector('text')).find(Boolean);
       if (!probeLabel) editProblems.push('nolabel');
       else {
         const originalLabel = labelText(probeLabel);
-        setLabelText(probeLabel, '改字自检');
-        textEdits.set(originalLabel, '改字自检');
-        if (labelText(probeLabel) !== '改字自检') editProblems.push('page');
-        if (!svgOf(boards[0]).includes('改字自检')) editProblems.push('export');
-        if (!sourceWithEdits().includes('改字自检')) editProblems.push('source');
+        setLabelText(probeLabel, 'Edit check');
+        textEdits.set(originalLabel, 'Edit check');
+        if (labelText(probeLabel) !== 'Edit check') editProblems.push('page');
+        if (!svgOf(boards[0]).includes('Edit check')) editProblems.push('export');
+        if (!sourceWithEdits().includes('Edit check')) editProblems.push('source');
         textEdits.delete(originalLabel);
         setLabelText(probeLabel, originalLabel);
         updateSourceHint();
       }
       lines.push(`edit:${editProblems.length ? 'fail' : 'ok'}(${editProblems.length ? editProblems.join(',') : 'page,export,source'})`);
 
-      // 标识：设置 Logo + 签名后页面与导出都带上，四角位置正确且不压出画布，PNG 能栅格化，清除后不残留。
+      // Branding: after setting Logo + signature, both page and export include them, corners are correct and inside the canvas, PNG rasterizes, and clearing leaves no residue.
       const brandProblems = [];
       const brandSaved = JSON.parse(JSON.stringify(brand));
       const tinyPng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
       if (brandActive()) brandProblems.push('initial');
       brand.logo = { href: tinyPng, w: 300, h: 80 };
-      brand.sign = '自检签名';
+      brand.sign = 'Selftest sign';
       const brandPos = (corner) => {
         brand.logoPos = corner;
         brand.signPos = corner;
@@ -2916,7 +2933,7 @@
       brand.logoPos = 'tl';
       brand.signPos = 'br';
       applyBrand();
-      if (!svgOf(boards[0]).includes('自检签名')) brandProblems.push('export');
+      if (!svgOf(boards[0]).includes('Selftest sign')) brandProblems.push('export');
       try {
         const brandedPng = await toPng(svgOf(boards[0]), 1);
         if (!brandedPng.size) brandProblems.push('png');
@@ -2929,7 +2946,7 @@
       applyBrand();
       lines.push(`brand:${brandProblems.length ? 'fail' : 'ok'}(${brandProblems.length ? brandProblems.join(',') : 'page,export,corners,fonts,png,clear'})`);
 
-      // 图内标题：隐藏后标题组消失、画布按构建时的裁剪量缩小（页面 / 导出 / 动画 SVG / Sketch / 动态一致），显示后完全恢复。
+      // In-diagram title: after hiding, title groups disappear and the canvas shrinks by the build-time crop (consistent across page / export / animated SVG / Sketch / animated); showing restores it completely.
       if (titleBlock) {
         const titleProblems = [];
         const hasTitle = (root) => [...root.getElementsByTagName('g')].some((g) => titleBlock.classes.some((cls) => g.classList.contains(cls)));

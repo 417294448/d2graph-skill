@@ -1,16 +1,16 @@
-# 模板: 状态机图 (state-machine)
-# 回答: 一个对象有哪些状态、在什么事件/条件下从一个状态转到另一个
-# 适用: 订单/工单/审批单状态流转、设备或连接的生命周期、业务对象状态设计评审
-# 预算: 4–12 个状态（含统一黑色起点与终点），转换 ≤ 18 条；只有 1 个起点、1 个终点
-# 改写:
-#   - 保留 classes 块，只改 vars 与正文
-#   - 布局固定 layout-engine: dagre（状态机必然有环，ELK 会把初始状态排乱）
-#   - 统一使用黑色起点与黑色终点：begin: "" {class: start_dot; width: 18; height: 18}、end: "" {class: end_dot; width: 20; height: 20}；
-#     黑色起点用 main 连到第一个业务状态（标签写触发事件，如"下单""设备入库"），最后一个业务状态用 main 连到黑色终点（如"流程结束""退役完成"）
-#   - 业务状态用默认矩形，核心状态用 class: core；不要再给业务状态挂 class: start（start 椭圆只属于其他模板统一样式，本模板不再使用）
-#   - 每条转换都要带"事件"标签（如"支付成功""超时 30 分钟"），动词开头、≤ 8 个字
-#   - 正常主路径用 class: main，异常/取消路径用 class: warn，自动/定时触发用 class: async
-#   - 状态 key 用英文（pending、paid），label 用中文；有多个业务终态时都先用 main 汇入同一个黑色终点
+# Template: State Machine Diagram (state-machine)
+# Answers: What states does an object have, and what events/conditions move it from one state to another?
+# Use for: order/ticket/approval state transitions, device or connection lifecycles, business object state design reviews
+# Budget: 4–12 states (including the shared black start and end nodes), ≤ 18 transitions; only 1 start and 1 end
+# Adaptation rules:
+#   - Keep the classes block; only change vars and the body
+#   - Layout is fixed to layout-engine: dagre (state machines always have cycles, and ELK scrambles the initial state)
+#   - Always use the black start and black end: begin: "" {class: start_dot; width: 18; height: 18}, end: "" {class: end_dot; width: 20; height: 20};
+#     connect the black start to the first business state with main (label the triggering event, e.g. "Place order", "Device admitted"), and connect the last business state to the black end with main (e.g. "Process ended", "Retired")
+#   - Business states use the default rectangle; the core state uses class: core; do not attach class: start to business states (the start oval belongs only to other templates' shared styles and is no longer used here)
+#   - Every transition carries an event label (e.g. "Payment succeeded", "Timeout 30 min"), starting with a verb, ≤ 8 CJK or about 16 Latin characters
+#   - Use class: main for the normal happy path, class: warn for exception/cancellation paths, class: async for automatic/timed triggers
+#   - State keys use English (pending, paid) and labels use English; when there are multiple terminal business states, connect all of them into the same black end node with main
 
 vars: {
   d2-config: {
@@ -19,10 +19,10 @@ vars: {
     dark-theme: 200
     theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
     dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
-    title: 订单状态流转
-    description: 订单从创建到完成的状态与触发事件
+    title: Order State Transitions
+    description: Order states from creation to completion and the events that trigger them
     data: {
-      root: "订单状态机|主路径：待支付 → 已支付 → 已发货 → 已完成；超时或用户操作可进入已取消，售后进入退款"
+      root: "Order State Machine|Main path: Pending Payment → Paid → Shipped → Completed; timeout or user action can move to Cancelled, and after-sales moves to Refunding"
     }
   }
 }
@@ -34,7 +34,7 @@ style: {
   border-radius: 12
 }
 
-# ---- 统一样式（所有模板共用，保持不变）----
+# ---- Unified styles (shared by all templates, keep unchanged) ----
 classes: {
   actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
   entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
@@ -61,29 +61,29 @@ classes: {
 direction: down
 
 begin: "" {class: start_dot; width: 18; height: 18}
-init: 创建订单
-pending: 待支付
-paid: 已支付 {class: core}
-shipped: 已发货
-completed: 已完成
-cancelled: 已取消
-refunding: 退款中
-refunded: 已退款
+init: Order Created
+pending: Pending Payment
+paid: Paid {class: core}
+shipped: Shipped
+completed: Completed
+cancelled: Cancelled
+refunding: Refunding
+refunded: Refunded
 end: "" {class: end_dot; width: 20; height: 20}
 
-begin -> init: 下单 {class: main}
-init -> pending: 提交 {class: main}
-pending -> paid: 支付成功 {class: main}
-pending -> cancelled: 超时 30 分钟 {class: async}
-pending -> cancelled: 用户取消 {class: warn}
-paid -> shipped: 仓库发货 {class: main}
-paid -> refunding: 申请退款 {class: warn}
-shipped -> completed: 确认收货 {class: main}
-shipped -> completed: 7 天自动确认 {class: async}
-completed -> refunding: 售后退款 {class: warn}
-refunding -> refunded: 退款到账
-refunding -> paid: 撤销申请 {class: async}
+begin -> init: Place order {class: main}
+init -> pending: Submit {class: main}
+pending -> paid: Payment succeeded {class: main}
+pending -> cancelled: Timeout 30 min {class: async}
+pending -> cancelled: User cancels {class: warn}
+paid -> shipped: Warehouse ships {class: main}
+paid -> refunding: Request refund {class: warn}
+shipped -> completed: Confirm receipt {class: main}
+shipped -> completed: Auto-confirm in 7 days {class: async}
+completed -> refunding: After-sales refund {class: warn}
+refunding -> refunded: Refund received
+refunding -> paid: Withdraw request {class: async}
 
-completed -> end: 订单完成 {class: main}
-cancelled -> end: 流程结束 {class: main}
-refunded -> end: 退款完成 {class: main}
+completed -> end: Order completed {class: main}
+cancelled -> end: Process ended {class: main}
+refunded -> end: Refund completed {class: main}

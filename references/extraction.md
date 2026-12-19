@@ -1,102 +1,102 @@
-# 从输入抽取一张图的节点与连线
+# Extracting nodes and connections for a diagram from input
 
-目标不是"把全部信息画出来"，而是让**一张图**回答一个问题：这是什么、由什么组成、怎么流转。每次只出一张图，不要规划多画板（root/layers/scenarios/steps）。
+The goal is not to "draw all the information" but to let **one diagram** answer one question: what this is, what it consists of, and how it flows. Produce only one diagram at a time; don't plan multiple artboards (root/layers/scenarios/steps).
 
-抽取前先按 `templates.md` 选定模板：模板决定要抽什么（服务架构抽模块与调用、ER 图抽表与外键、时序图抽参与方与消息、流程图抽步骤与判断……），下面的读法与映射规则是通用补充。
+Before extraction, first select a template per `templates.md`: the template determines what to extract (service architecture extracts modules and calls, ER diagrams extract tables and foreign keys, sequence diagrams extract participants and messages, flowcharts extract steps and decisions...); the reading and mapping rules below are generic supplements.
 
-## 预算
+## Budget
 
-以下为通用预算；所选模板文件头写了预算时以模板为准。
+The following are generic budgets; when the chosen template's file header specifies a budget, the template takes precedence.
 
-- 每图节点：**8–25 个**，容器不超过 3 层嵌套；超过 40 个就换更聚焦的视角。
-- 关系/连线：**1–2 条主线**，支线不超过 4–6 条。
-- 单板上限 100 个形状（构建脚本会警告）。
+- Nodes per diagram: **8–25**, containers nested no more than 3 levels; if over 40, switch to a more focused perspective.
+- Relationships/connections: **1–2 main lines**, branches no more than 4–6.
+- Single-artboard limit 100 shapes (the build script warns).
 
-## 代码仓库
+## Code repository
 
-**先找现成的架构文档**
+**Look for existing architecture docs first**
 
-很多仓库已经写过架构说明，先读它们再读代码，能省大半时间：
+Many repositories already have architecture notes; reading them before reading code saves most of the time:
 
-- `README.md` 里的"代码入口""目录说明""启动与配置"等章节；
-- `AGENTS.md`、`CLAUDE.md`、`CONTRIBUTING.md`、`ARCHITECTURE.md`；
-- `docs/` 下的架构、流程分析、数据模型文档（文件名含 architecture、design、flow、analysis 等）。
+- `README.md` sections such as "code entry points", "directory overview", "startup and configuration";
+- `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `ARCHITECTURE.md`;
+- architecture, flow analysis, and data model documents under `docs/` (file names containing architecture, design, flow, analysis, etc.).
 
-文档只当线索：图里出现的数字和名称（协程数、表数、节点数、接口路径、外部系统）要在代码里核对一遍，文档与代码不一致时以代码为准，并在回复里说明。
+Treat docs only as clues: numbers and names appearing in the diagram (coroutine counts, table counts, node counts, API paths, external systems) must be verified in code; when docs and code disagree, code wins, and note it in the reply.
 
-**大仓库**
+**Large repositories**
 
-文件很多（例如上千个）时，先排除与结构无关的目录：`specs/`、`tests/`、`docs/` 里的需求稿、`.specify/`、`node_modules/`、构建产物、截图等。能用子代理时，把"按模块梳理职责、依赖方向、主请求流、外部系统"交给子代理，并要求它只报告在代码里核实过的事实、标出推测；自己同时读文档，最后两边对照。
+When there are many files (e.g. thousands), first exclude directories unrelated to structure: requirement drafts under `specs/`, `tests/`, `docs/`, `.specify/`, `node_modules/`, build outputs, screenshots, etc. When subagents are available, hand "outline responsibilities by module, dependency direction, main request flow, external systems" to a subagent and require it to report only facts verified in code and mark speculation; read docs yourself in parallel and cross-check the two at the end.
 
-**读什么**
+**What to read**
 
-1. 根目录与 1–2 层目录结构（`Glob` / `LS`），识别顶层模块。
-2. 依赖清单：`package.json`、`go.mod`、`pyproject.toml`、`Cargo.toml`、`pom.xml` 等，识别框架与外部依赖。
-3. 入口文件：`main.*`、`index.*`、`cmd/*`、`app.*`、`server.*`。
-4. 关键模块的导出符号与 import 关系（`Grep` 搜 import/require/from，或者看路由、handler、service 注册处）。
-5. 数据层：schema、migrations、ORM 模型、数据库访问层（画 ER 图时重点读这里）。
-6. 部署与流水线：`Dockerfile`、`docker-compose.yml`、Helm/K8s 清单、Terraform、`.github/workflows`、`Jenkinsfile`、`.gitlab-ci.yml`（画部署图、CI/CD 图时重点读这里）。
-7. 状态与交互：status/state 枚举字段、状态转换函数（状态机）；路由 handler 内对下游的调用顺序（时序图）。
-8. 文档：README、docs/ 下的架构说明，可与代码互相印证。
+1. Root and 1–2 level directory structure (`Glob` / `LS`), identifying top-level modules.
+2. Dependency manifests: `package.json`, `go.mod`, `pyproject.toml`, `Cargo.toml`, `pom.xml`, etc., identifying frameworks and external dependencies.
+3. Entry files: `main.*`, `index.*`, `cmd/*`, `app.*`, `server.*`.
+4. Exported symbols and import relationships of key modules (`Grep` for import/require/from, or look at route, handler, service registration).
+5. Data layer: schema, migrations, ORM models, database access layer (focus here for ER diagrams).
+6. Deployment and pipelines: `Dockerfile`, `docker-compose.yml`, Helm/K8s manifests, Terraform, `.github/workflows`, `Jenkinsfile`, `.gitlab-ci.yml` (focus here for deployment and CI/CD diagrams).
+7. State and interaction: status/state enum fields, state transition functions (state machines); call order to downstream within route handlers (sequence diagrams).
+8. Docs: README, architecture notes under docs/, cross-validated with code.
 
-不要逐行读实现；只取"模块—职责—依赖方向"。
+Don't read implementations line by line; take only "module — responsibility — dependency direction".
 
-**映射规则**
+**Mapping rules**
 
-- 顶层目录/服务 → 容器或主节点；职责一句话作为 label（如 `api: API 服务`）。
-- 入口/调用方/用户 → 用 `shape: person` 或 `shape: hexagon` 区分外部角色。
-- 数据存储 → `shape: cylinder`。
-- 同步调用 → `->`；数据流/事件 → 带标签的箭头；异步/弱依赖 → `style.stroke-dash: 3`。
-- **方向只按三件事定**：谁调用谁、谁把数据/上下文交给谁、谁是谁的上一步。依赖关系不改变箭头方向；有来有回的通信（请求/响应、读写、SSE）拆成两条独立连线，各标自己的方向，回程统一用 `back` class；共享状态单独成节点不连线；启动期初始化不画运行时箭头。
+- Top-level directory/service → container or main node; one-sentence responsibility as label (e.g. `api: API service`).
+- Entry/caller/user → use `shape: person` or `shape: hexagon` to distinguish external roles.
+- Data storage → `shape: cylinder`.
+- Synchronous calls → `->`; data flows/events → labeled arrows; async/weak dependency → `style.stroke-dash: 3`.
+- **Direction is determined by only three things**: who calls whom, who hands data/context to whom, who is whose previous step. Dependency relationships do not change arrow direction; two-way communication (request/response, read/write, SSE) is split into two independent connections, each labeling its own direction, with the `back` class for the return; shared state is a separate node with no connection; startup initialization is not drawn as runtime arrows.
 
-## 抽象：先抽节点名，再谈连线
+## Abstraction: extract node names first, then connections
 
-图的价值在于**结构**，不在于把文档搬上画布。抽节点时按三步收缩：
+The value of a diagram lies in **structure**, not in moving documents onto the canvas. When extracting nodes, contract in three steps:
 
-1. **只留角色**：服务名、步骤名、存储名、外部系统名。实现类（`InputProcessingService`）、方法名、配置项（`kb_config`）不是节点。
-2. **抑制细节**：并发数、超时时间、字段名、返回结构、库版本、语言数量等参数全部移出图面，写进交付说明。
-3. **每节点最多两行**：第一行核心名词，第二行一句限定语（≤10 字）说明它承担的动作，例如 `03 规则执行 / 证据裁决`。超过两行说明还在写文档。
+1. **Keep only roles**: service names, step names, storage names, external system names. Implementation classes (`InputProcessingService`), method names, and config entries (`kb_config`) are not nodes.
+2. **Suppress details**: concurrency counts, timeouts, field names, response structures, library versions, language counts — move all parameters off the diagram and into the delivery notes.
+3. **At most two lines per node**: line 1 is the core noun, line 2 is a one-phrase qualifier (≤ 10 CJK / about 20 Latin characters) stating the action it performs, e.g. `03 Rule execution / Evidence adjudication`. More than two lines means you're still writing a document.
 
-自检：遮住所有连线标签，只看节点，能否说出"系统由哪些角色组成"；再只看连线，能否说出"主链怎么走、哪里回传"。两者都成立才算抽象到位；如果读者必须读节点里的第三行才能理解结构，就是细节过量。
+Self-check: hide all connection labels and look only at nodes — can you say "what roles the system consists of"? Then look only at connections — can you say "how the main chain goes, where it returns"? Only when both hold is the abstraction good enough; if readers must read the third line of a node to understand the structure, there is too much detail.
 
-- 外部系统 → 独立容器或 `shape: cloud`。
-- 依赖过于密集时，只画主路径 + 关键边。
-- 有任务队列时（消息队列，或用数据库表当队列），把"受理"和"执行"分成两段画：受理 → 队列 → 执行，执行者常常和受理在同一进程，用两个容器区分阶段即可。
-- 外部系统的连线从真正调用它的模块出发，不要都从一个"适配层"节点发出。
+- External systems → separate container or `shape: cloud`.
+- When dependencies are too dense, draw only the main path + key edges.
+- With a task queue (a message queue, or a database table used as a queue), draw "acceptance" and "execution" as two segments: acceptance → queue → execution; the executor is often in the same process as acceptance, so two containers can distinguish the stages.
+- Connections from an external system start from the module that actually calls it; don't emit them all from one "adapter layer" node.
 
-**典型的一张图**：客户端/入口 → 核心服务 → 数据层，外加 2–3 条关键支线（存储、导出、外部 API）。下钻细节不属于这张图，需要时另跑一遍流程生成另一张。
+**A typical single diagram**: client/entry → core service → data layer, plus 2–3 key branches (storage, export, external API). Drilling into details doesn't belong in this diagram; when needed, run the process again to generate another diagram.
 
-## 文档
+## Documents
 
-**读什么**
+**What to read**
 
-按标题层级提取：一级标题→主题，二级标题→子主题，列表/表格→要素与对比，流程段→步骤。
+Extract by heading hierarchy: H1 → topic, H2 → subtopic, lists/tables → elements and comparisons, process sections → steps.
 
-**映射规则**
+**Mapping rules**
 
-- 主题/概念/组件 → 节点或容器；因果关系/调用 → 箭头。
-- 一张图只保留一条主线：全文主题地图（4–8 个核心概念 + 关系）或某条流程。
+- Topic/concept/component → node or container; causality/call → arrow.
+- Keep one main line per diagram: the document's topic map (4–8 core concepts + relationships) or one process.
 
-## 标题与图注
+## Titles and captions
 
-- `vars.d2-config.title`：图标题（页面大标题）。
-- `vars.d2-config.description`：一句话说明（仅作元数据保留在 payload，页面不显示副标题）。
-- 可选 `vars.d2-config.data.root`：`"标题|一句话说明"`（仅保留在 payload，页面不显示图注）。
+- `vars.d2-config.title`: diagram title (page main title).
+- `vars.d2-config.description`: one-sentence description (kept only as metadata in the payload; the page doesn't display a subtitle).
+- Optional `vars.d2-config.data.root`: `"Title|One-sentence description"` (kept only in the payload; the page doesn't display a caption).
 
-## 动画点缀
+## Animation accents
 
-页面默认打开静态图，下面这些动画默认不显示；页面内可切到动态图。只有用户明确要求动态效果、构建时加 `--animated` 时，页面才默认打开动态图。静态图用 `style.stroke-dash` 表达异步/弱关系即可。
+The page opens with the static diagram by default, and the animations below are hidden by default; you can switch to animated in the page. Only when the user explicitly asks for animated effects and the build adds `--animated` does the page open animated by default. For the static diagram, `style.stroke-dash` is enough to express async/weak relationships.
 
-只在能表达含义的地方加，不要给每条边都加：
+Add them only where they convey meaning; don't add them to every edge:
 
-- 关键主路径：`style.animated: true`（连线流动）或 `icon.style.animated: 2/s`（图标沿线传输）。
-- 次要连线：`style.stroke-dash: 3` 表示异步/弱关系。
+- Key main path: `style.animated: true` (connection flow) or `icon.style.animated: 2/s` (icons traveling along the connection).
+- Secondary connections: `style.stroke-dash: 3` for async/weak relationships.
 
-## 常见错误
+## Common mistakes
 
-- 把所有细节塞进一张图，导致字小线乱 → 换更聚焦的视角，不要加 layers。
-- 使用 `layers` / `scenarios` / `steps` → `build.mjs` 直接报错。
-- 给 grid 格子连边、在容器内写与画板不同的 `direction` → ELK 布局混乱。
-- 用了远程图标 URL → 构建警告；离线缺图且 PNG 导出可能失败。
-- 节点 ID 用了保留字（`label`/`style`/`icon`/`link`/`shape` 等）→ 被解析成属性而不是节点，校验不一定报错。
-- 把 `.d2` 写进用户工作区 → 违反本 skill 规则，应放系统临时目录。
+- Stuffing all details into one diagram, making text tiny and lines messy → switch to a more focused perspective; don't add layers.
+- Using `layers` / `scenarios` / `steps` → `build.mjs` errors out immediately.
+- Connecting grid cells, or writing a container `direction` different from the artboard → ELK layout chaos.
+- Using remote icon URLs → build warning; the offline diagram is missing images and PNG export may fail.
+- Using reserved words as node IDs (`label`/`style`/`icon`/`link`/`shape`, etc.) → parsed as properties instead of nodes; validation may not report an error.
+- Writing `.d2` into the user's workspace → violates this skill's rule; it should go in the system temp directory.

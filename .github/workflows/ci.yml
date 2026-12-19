@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build templates (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [18, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Build every template and sample
+        run: |
+          mkdir -p .d2-page/ci
+          for file in templates/*.d2 examples/*.d2 examples/i18n/*.d2; do
+            name="$(basename "$file" .d2)"
+            echo "::group::build $file"
+            node scripts/build.mjs "$file" ".d2-page/ci/$name.html"
+            echo "::endgroup::"
+          done
+      - name: Check diagram language detection and overrides
+        run: |
+          mkdir -p .d2-page/ci-lang
+          cat > .d2-page/ci-lang/zh-tw.d2 <<'EOF'
+          vars: { d2-config: { title: 繁體中文系統 } }
+          direction: right
+          a: 訂單管理 {shape: rectangle}
+          b: 付款服務 {shape: rectangle}
+          a -> b: 建立訂單
+          EOF
+          cat > .d2-page/ci-lang/zh-kana.d2 <<'EOF'
+          vars: { d2-config: { title: 这是中文标题其中含有一个の假名 } }
+          direction: right
+          a: 订单系统 {shape: rectangle}
+          b: 支付系统 {shape: rectangle}
+          a -> b: 提交订单
+          EOF
+          cat > .d2-page/ci-lang/fr-override.d2 <<'EOF'
+          vars: { d2-config: { title: Bonjour le monde; data: { lang: fr } } }
+          direction: right
+          a: Service de paiement {shape: rectangle}
+          b: Entrepot {shape: rectangle}
+          a -> b: Enregistrer
+          EOF
+          for f in zh-tw zh-kana fr-override; do
+            node scripts/build.mjs ".d2-page/ci-lang/$f.d2" ".d2-page/ci-lang/$f.html"
+          done
+          node -e "
+          const { readFileSync } = require('node:fs');
+          const expected = {
+            'hello.en': 'en', 'hello.zh-CN': 'zh-CN', 'hello.ja': 'ja', 'hello.ko': 'ko',
+            'zh-tw': 'zh-TW', 'zh-kana': 'zh-CN', 'fr-override': 'fr',
+            'layered': 'en', 'flowchart': 'en', 'cicd': 'en',
+          };
+          for (const [name, lang] of Object.entries(expected)) {
+            const dir = name.startsWith('hello.') ? '.d2-page/ci/' : (name === 'zh-tw' || name === 'zh-kana' || name === 'fr-override' ? '.d2-page/ci-lang/' : '.d2-page/ci/');
+            const html = readFileSync(dir + name + '.html', 'utf8');
+            const htmlLang = (html.match(/<html[^>]*\blang=\"([^\"]+)\"/) || [])[1];
+            const payload = JSON.parse((html.match(/<script id=\"payload\"[^>]*>([\s\S]*?)<\/script>/) || [])[1]);
+            if (htmlLang !== 'en') {
+              console.error(name + ': page chrome lang should stay en, got ' + htmlLang);
+              process.exit(1);
+            }
+            if (payload.lang !== lang) {
+              console.error(name + ': expected diagram lang=' + lang + ', got ' + payload.lang);
+              process.exit(1);
+            }
+          }
+          console.log('Diagram language detection OK');
+          "

@@ -1,480 +1,480 @@
-# 场景模板：选择与改写
+# Scenario templates: choosing and adapting
 
-`templates/` 下有 13 套单画板模板，每套都能直接构建通过，内含一份真实示例内容。用法是**选一套 → 读它 → 换成实际内容**，而不是从零写 `.d2`。
+`templates/` contains 13 single-artboard templates. Each one builds out of the box and includes real sample content. The workflow is **pick one → read it → swap in your actual content**, not writing `.d2` from scratch.
 
-## 1. 选模板
+## 1. Choosing a template
 
-先判断这张图要回答的问题，再对照下表。用户明确点名图种（"画个时序图""做个泳道图"）时直接按名称选。
+First decide what question this diagram should answer, then check the table below. When the user explicitly names a diagram type ("draw a sequence diagram", "make a swimlane diagram"), pick it by name directly.
 
-| 模板 | 回答的问题 | 典型信号（用户说法 / 输入特征） | 布局 |
+| Template | Question it answers | Typical signals (user wording / input traits) | Layout |
 |------|-----------|-------------------------------|------|
-| `layered.d2` 分层架构 | 系统分几层、每层有什么 | 整体架构、技术栈、分层、全景图、"一张图看懂"、交易/中台分层 | elk + grid（调用方 + 五条能力带） |
-| `microservices.d2` 服务组件架构 | 由哪些服务组成、请求和数据怎么流转 | 微服务、系统架构、模块关系、调用关系、代码仓库结构 | tala |
-| `deployment.d2` 部署架构 | 部署在哪、流量怎么进来 | 部署、上线、K8s、集群、VPC、机房、网络拓扑、Dockerfile/Helm/Terraform | tala |
-| `data-pipeline.d2` 数据管道 | 数据从哪来、怎么处理、落到哪 | ETL、数仓、埋点、日志采集、实时/离线计算、Kafka/Flink/Spark | tala |
-| `cicd.d2` CI/CD 流水线 | 代码怎么从提交走到上线 | 流水线、发布流程、DevSecOps、GitLab CI/GitHub Actions/Jenkins、GitOps | tala + 四阶段 grid（深色） |
-| `flowchart.d2` 业务流程图 | 按哪几个阶段推进、在哪分支/回退闭环 | 流程、审批、采购/付款/报销、SOP、步骤、if/else 逻辑、故障处理 | **tala + 四阶段 grid** |
-| `swimlane.d2` 跨角色流程 / 泳道 | 谁负责哪几步、在哪交接 | 泳道、跨部门、多角色协作、端到端流程、职责划分 | **dagre + 外层 grid** |
-| `sequence.d2` 时序图 | 参与方按什么顺序传递消息 | 时序、交互、接口调用顺序、登录/支付/回调流程、对接说明 | sequence-diagram |
-| `state-machine.d2` 状态机 | 有哪些状态、什么事件触发转换 | 状态、生命周期、状态流转、status 枚举字段 | **dagre** |
-| `er.d2` 数据模型 / ER | 有哪些表、字段与关联 | ER 图、表结构、数据库设计、schema、migration、ORM 模型 | elk |
-| `mindmap.d2` 思维导图 | 一个主题包含哪些方面 | 思维导图、脑图、梳理、总结、文档结构、知识点、会议纪要 | dagre |
-| `org-chart.d2` 组织架构 / 层级树 | 谁向谁汇报、如何划分 | 组织架构、团队分工、汇报关系、功能模块树、分类层级 | tala |
-| `timeline.d2` 时间线 / 路线图 | 分几个阶段、各做什么 | 路线图、里程碑、项目计划、版本规划、分期迁移 | elk + grid |
+| `layered.d2` layered architecture | How many layers the system has, what each layer contains | Overall architecture, tech stack, layering, panorama, "understand in one diagram", trading/middle-platform layering | elk + grid (caller + five capability bands) |
+| `microservices.d2` service component architecture | Which services make it up, how requests and data flow | Microservices, system architecture, module relationships, call relationships, code repository structure | tala |
+| `deployment.d2` deployment architecture | Where it is deployed, how traffic gets in | Deployment, go-live, K8s, cluster, VPC, data center, network topology, Dockerfile/Helm/Terraform | tala |
+| `data-pipeline.d2` data pipeline | Where data comes from, how it is processed, where it lands | ETL, data warehouse, tracking events, log collection, real-time/offline compute, Kafka/Flink/Spark | tala |
+| `cicd.d2` CI/CD pipeline | How code goes from commit to production | Pipeline, release process, DevSecOps, GitLab CI/GitHub Actions/Jenkins, GitOps | tala + four-stage grid (dark) |
+| `flowchart.d2` business flow | Which stages it moves through, where it branches or loops back | Process, approval, procurement/payment/reimbursement, SOP, steps, if/else logic, incident handling | **tala + four-stage grid** |
+| `swimlane.d2` cross-role flow / swimlane | Who owns which steps, where handoffs happen | Swimlane, cross-department, multi-role collaboration, end-to-end process, responsibility split | **dagre + outer grid** |
+| `sequence.d2` sequence diagram | In what order participants exchange messages | Sequence, interaction, API call order, login/payment/callback flows, integration guide | sequence-diagram |
+| `state-machine.d2` state machine | Which states exist, which events trigger transitions | State, lifecycle, state transitions, status enum fields | **dagre** |
+| `er.d2` data model / ER | Which tables, fields, and relationships exist | ER diagram, table structure, database design, schema, migration, ORM models | elk |
+| `mindmap.d2` mind map | Which aspects a topic contains | Mind map, brainstorming, organizing, summary, document structure, key points, meeting notes | dagre |
+| `org-chart.d2` org chart / hierarchy tree | Who reports to whom, how it is organized | Org chart, team responsibilities, reporting lines, feature module tree, classification hierarchy | tala |
+| `timeline.d2` timeline / roadmap | Which stages exist and what each does | Roadmap, milestones, project plan, version planning, phased migration | elk + grid |
 
-**容易混淆的情况**
+**Easily confused cases**
 
-- "架构图"但没说视角：输入是代码仓库 → `microservices`；要讲技术栈/层次 → `layered`；材料以部署配置为主 → `deployment`。
-- 流程有多个角色且交接是重点 → `swimlane`；只有一个执行者或分支判断是重点 → `flowchart`。
-- 强调"先后顺序 + 请求/响应" → `sequence`；强调"步骤 + 判断" → `flowchart`；强调"对象处于什么状态" → `state-machine`。
-- 文档梳理：有明确先后 → `flowchart` / `timeline`；只是并列要点 → `mindmap`。
-- 层级从属关系（树）→ `org-chart`；并列分层（无从属）→ `layered`。
+- "Architecture diagram" with no stated perspective: source is a code repository → `microservices`; need to explain tech stack/layers → `layered`; material is mostly deployment config → `deployment`.
+- Process with multiple roles where handoffs matter → `swimlane`; single actor or branching decisions matter → `flowchart`.
+- Emphasis on "order + request/response" → `sequence`; emphasis on "steps + decisions" → `flowchart`; emphasis on "what state an object is in" → `state-machine`.
+- Document organization: clear chronological order → `flowchart` / `timeline`; merely parallel points → `mindmap`.
+- Hierarchical ownership relationship (tree) → `org-chart`; parallel layers (no ownership) → `layered`.
 
-**没有合适模板时**：选骨架最接近的一套，保留其 classes 块与 vars 结构，正文按 `extraction.md` 与 `d2-syntax.md` 自行组织；不要硬套导致语义错位。
+**When no template fits**: pick the closest skeleton, keep its classes block and vars structure, and organize the content yourself per `extraction.md` and `d2-syntax.md`; don't force-fit and cause semantic mismatch.
 
-## 2. 改写
+## 2. Adapting a template
 
-1. **完整读一遍所选模板**，文件头注释里的"预算"和"改写"规则就是这张图的硬约束（它覆盖 SKILL.md 中的通用节点预算）。
-2. **复制到临时目录**（`%TEMP%\d2-arch\<slug>.d2` 或 `$TMPDIR/d2-arch/<slug>.d2`），在副本上改；不要改 `templates/` 原文件，也不要把副本写进用户工作区。
-3. **改 vars**：`title`、`description`、`data.root` 换成实际内容；`layout-engine` 保持模板原值（`build.mjs` 未传 `--layout` 时会读取它）。
-4. **换正文**：示例节点全部替换成实际内容，删掉用不上的示例节点和连线，不要残留示例里的业务名词。
-5. **保留统一样式块**：顶层 `style`、`classes` 与 `vars.d2-config` 里的 `theme-overrides` / `dark-theme-overrides` 整块不动，只通过 `class:` 引用，保证不同图之间风格一致。
-6. 交付前删掉文件头的模板说明注释（"模板 / 适用 / 预算 / 改写"那段）：构建产物会在页面底部的源码面板里原样展示 `.d2`，看图的人会看到这些写给 AI 的改写规则。
+1. **Read the chosen template in full.** The "budget" and "adaptation" rules in the file header comments are hard constraints for this diagram (they override the generic node budget in SKILL.md).
+2. **Copy it to a temporary directory** (`%TEMP%\d2-arch\<slug>.d2` or `$TMPDIR/d2-arch/<slug>.d2`) and edit the copy; don't modify the original files in `templates/`, and don't write the copy into the user's workspace.
+3. **Change vars**: replace `title`, `description`, and `data.root` with actual content; keep `layout-engine` at the template's original value (`build.mjs` reads it when `--layout` is not passed).
+4. **Replace the body**: replace all sample nodes with actual content, delete unused sample nodes and connections, and leave no sample business nouns behind.
+5. **Keep the unified style block**: leave the top-level `style`, `classes`, and the `theme-overrides` / `dark-theme-overrides` in `vars.d2-config` untouched, and reference them only via `class:`, keeping styling consistent across diagrams.
+6. Before delivery, delete the template instruction comment at the top of the file (the "template / use case / budget / adaptation" block): the build output shows the `.d2` source verbatim in the source panel at the bottom of the page, so viewers would see these adaptation rules written for the AI.
 
-## 3. 统一样式（classes 语义）
+## 3. Unified styling (classes semantics)
 
-所有模板共用同一段 `classes`，含义固定：
+All templates share the same `classes` block with fixed meanings:
 
-| class | 用于 | 外观 |
-|-------|------|------|
-| `actor` | 人、外部调用方 | 浅灰蓝 person（`#E6EBF1`），深灰蓝字。**person 的头部是椭圆、宽度随标签伸缩，标签超过 3 个汉字就会把人形压扁**（缩小 `font-size`、指定 `width`/`height` 都无效，实测过）；标签更长时在该节点上写 `shape: rectangle`，保留 actor 配色与圆角变成胶囊卡片 |
-| `entry` | 入口、网关、负载均衡 | 白底卡片，圆角 6 + 阴影，靛蓝字 |
-| `core` | 这张图的核心节点（1–3 个） | 白底卡片，圆角 6 + 阴影，靛蓝粗体 |
-| `store` | 数据库、缓存、对象存储 | 淡黄圆柱（`#FFF9C9`），棕红字。遵循「圆柱标签全局规则」：标签尽量显示在直筒柱体上；写死 `height` 时单行 ≥92（推荐 96）、两行 ≥112（推荐 120），每多一行 +37；不写 `height` 时 D2 自动定高，最安全 |
-| `queue` | 消息队列、事件总线 | 淡橘 queue 形状（`#FFE7CB`），莓红字 |
-| `ext` | 第三方/外部系统 | 浅灰蓝云 |
-| `muted` | 次要、辅助、要点 | 浅灰蓝胶囊 |
-| `start` | 开始/结束、初始/终态 | 白底椭圆 + 阴影，靛蓝字 |
-| `decision` | 判断、审批、门禁 | 淡粉菱形（`#FFE0F5`），紫字 |
-| `io` | 输入/提交 | 淡粉平行四边形 |
-| `doc` | 文档、产出物、里程碑 | 淡黄 page 形状 |
-| `table` | ER 表（`shape: sql-table`） | 白底 + 浅灰蓝表头（`#E6EBF1`） + 靛蓝表名 |
-| `main`（连线） | 顺向：主路径、向下游调用、写入下游 | 靛蓝粗线（`#6772E5`） + 流动动画 |
-| `back`（连线） | 逆向：返回结果、回传、从存储/上游读回 | 青绿粗线（`#0E7C86`） + 流动动画 |
-| `data`（连线） | 数据写入/传输（与方向无关的数据流） | 紫线（`#7939A8`） + 圆点传输动画 |
-| `event`（连线） | 异步事件/消息 | 莓红虚线（`#9E2146`） + 菱形传输动画 |
-| `async`（连线） | 异步、回退、弱依赖、通知 | 灰蓝虚线（`#8A94A6`） |
-| `warn`（连线） | 异常、失败、回滚、取消 | 红线（`#D14343`） |
+| class | Used for | Appearance |
+|-------|------|---------|
+| `actor` | People, external callers | Light gray-blue person (`#E6EBF1`), dark gray-blue text. **The person head is an ellipse whose width scales with the label; labels longer than 3 CJK characters (or about 7 Latin characters) squash the figure** (reducing `font-size` or specifying `width`/`height` does not help; this has been tested); for longer labels add `shape: rectangle` on that node, keeping the actor colors and rounded corners to turn it into a pill card |
+| `entry` | Entry points, gateways, load balancers | White card, radius 6 + shadow, indigo text |
+| `core` | Core nodes of this diagram (1–3) | White card, radius 6 + shadow, indigo bold |
+| `store` | Databases, caches, object storage | Pale yellow cylinder (`#FFF9C9`), brown-red text. Follows the "global cylinder label rule": keep labels on the straight barrel as much as possible; when fixing `height`, single line ≥92 (recommended 96), two lines ≥112 (recommended 120), +37 per extra line; omitting `height` lets D2 size it automatically and is safest |
+| `queue` | Message queues, event buses | Pale orange queue shape (`#FFE7CB`), berry-red text |
+| `ext` | Third-party/external systems | Light gray-blue cloud |
+| `muted` | Secondary, auxiliary, key points | Light gray-blue pill |
+| `start` | Start/end, initial/final state | White ellipse + shadow, indigo text |
+| `decision` | Decisions, approvals, gates | Pale pink diamond (`#FFE0F5`), purple text |
+| `io` | Input/submission | Pale pink parallelogram |
+| `doc` | Documents, deliverables, milestones | Pale yellow page shape |
+| `table` | ER tables (`shape: sql-table`) | White background + light gray-blue header (`#E6EBF1`) + indigo table name |
+| `main` (connection) | Forward: main path, downstream calls, writes downstream | Indigo thick line (`#6772E5`) + flow animation |
+| `back` (connection) | Reverse: returning results, callbacks, reads from storage/upstream | Teal thick line (`#0E7C86`) + flow animation |
+| `data` (connection) | Data writes/transfers (direction-agnostic data flow) | Purple line (`#7939A8`) + dot transport animation |
+| `event` (connection) | Asynchronous events/messages | Berry-red dashed line (`#9E2146`) + diamond transport animation |
+| `async` (connection) | Async, fallback, weak dependency, notifications | Gray-blue dashed line (`#8A94A6`) |
+| `warn` (connection) | Errors, failures, rollbacks, cancellations | Red line (`#D14343`) |
 
-整张图使用浅灰蓝画布（顶层 `style`：填充 `#F6F9FC`、描边 `#CBD6E0`、圆角 12），节点采用白卡片 + 淡彩胶囊的扁平风格；`vars.d2-config` 里的 `theme-overrides` / `dark-theme-overrides` 把未分类节点、容器、箭头和表格统一到同一套配色，浅色与深色主题都保持可读，改写时不要删。分类节点用填充色区分（`stroke-width: 0`），连线只设线条颜色。
+The whole diagram uses a light gray-blue canvas (top-level `style`: fill `#F6F9FC`, stroke `#CBD6E0`, radius 12), and nodes use a flat style of white cards + pastel pills; the `theme-overrides` / `dark-theme-overrides` in `vars.d2-config` bring unclassified nodes, containers, arrows, and tables into one color scheme, keeping both light and dark themes readable — don't delete them when adapting. Categorized nodes are distinguished by fill color (`stroke-width: 0`), and connections set only line color.
 
-连线 class 的动画默认不显示：页面默认打开静态图，流动与图标传输会被关掉，页面内可切到动态图；加 `--animated` 构建时默认打开动态图。
+Connection class animations are off by default: the page opens with the static diagram by default, with flow and icon transport turned off, and can be switched to animated in the page; building with `--animated` opens animated mode by default.
 
-> **例外：`mindmap.d2`、`er.d2`、`swimlane.d2`、`org-chart.d2`、`timeline.d2`、`data-pipeline.d2`、`deployment.d2`、`microservices.d2`、`flowchart.d2`、`cicd.d2` 与 `layered.d2`** 不使用上面这套统一风格块：思维导图沿用参考样例的「深色中心 + 彩色分支」风格（没有顶层 `style`、`theme-overrides` 和 `main/back` 等连线 class）；ER 图沿用 arka ER 样例的「浅底彩色表 + 默认蓝色圆角折线」风格（同样没有顶层 `style`、`theme-overrides` 与共用 classes）；泳道图保留顶层 `style` 与 `theme-overrides`，但使用自己的斑马纹泳道与描边卡片 classes（`lane_light` / `lane_tint` / `start` / `end` / `core` / `step` / `decision` / `doc` 与连线 `main` / `alt` / `warn` / `notify`），不使用 `actor` / `entry` / `store` 等共用节点类；组织架构图采用企业标准样式，使用自带 `ceo_node` / `staff_node` / `vp_base` / `team_group` / `team_card` / `direct_line` / `dotted_line`，不写 `theme-overrides`，也不使用共用节点类；路线图采用年度演进样式，使用自带 `phase_*` / `ms_*` / `node_*` / `axis_*` / `route_*` / `dep_line` / `spacer`，不写 `theme-overrides`，也不使用共用节点类；数据管道图采用流批一体样式，使用自带 `col_base` / `box_node` / `db_node` / `queue_node` / `lake_bronze` / `lake_silver` / `lake_gold` / `gov_node` 与 `stream_line` / `batch_line` / `serve_line` / `gov_line`，不写 `theme-overrides`，也不使用共用节点类；部署架构图采用企业级高可用样式，使用自带 `main_stack` / `tier_*` / `az_box` / `host_node` / `edge_card` / `dmz_card` / `pod_card` / `db_card` / `mq_card` / `ops_card` 与 `biz_line` / `data_line` / `ha_line` / `ops_line`，不写 `theme-overrides`，也不使用共用节点类；组件架构图采用电商微服务组件样式，使用自带 `main_stack` / `tier_edge` / `core_row` / `tier_core` / `tier_data` / `tier_ops` / `edge_card` / `svc_base` / `svc_promo` / `svc_core` / `svc_fulfill` / `svc_fin` / `db_card` / `mq_card` / `ops_card` 与 `sync_line` / `data_line` / `async_line` / `ext_line`，不写 `theme-overrides`，也不使用共用节点类；业务流程图采用企业审批四阶段样式，使用自带 `stage_grid` / `stage_1` / `stage_2` / `stage_3` / `stage_4` / `start_node` / `end_node` / `closed_node` / `step_node` / `core_node` / `doc_node` / `warn_node` / `decision_node` 与 `main_line` / `pass_line` / `branch_line` / `loop_line` / `reject_line`，不写 `theme-overrides`，也不使用共用节点类；CI/CD 流水线图采用深色 DevSecOps 样式（`theme: 200`、画布 `#0B1120`），使用自带 `pipeline_stack` / `stages_grid` / `col_base` / `platform_bar` / `card_std` / `card_pill_start` / `card_pill_end` / `card_gate` / `card_store` / `card_rollback` / `card_ops` 与 `step_line` / `handoff_line` / `rollback_line` / `ops_line`，不写 `theme-overrides`，也不使用共用节点类；分层架构图改为「深色调用方卡片 + 五条彩色能力带」样式，使用自带 `actor_card` / `platform_box` / `band_slate` / `band_indigo` / `band_teal` / `band_amber` / `card_entry` / `card_core` / `card_muted` / `card_cap` / `card_store` / `card_ext` 与 `main_line` / `back_line` / `step_line`，同样不写 `theme-overrides` 之外的节点级颜色。分别见下文「泳道图（swimlane）」「思维导图（mindmap）」「ER 图（er）」「组织架构图（org-chart）」「时间线 / 路线图（timeline）」「数据管道图（data-pipeline）」「部署架构图（deployment）」「组件架构图（microservices）」「业务流程图（flowchart）」「CI/CD 流水线图（cicd）」与「分层架构图（layered）」。
+> **Exceptions: `mindmap.d2`, `er.d2`, `swimlane.d2`, `org-chart.d2`, `timeline.d2`, `data-pipeline.d2`, `deployment.d2`, `microservices.d2`, `flowchart.d2`, `cicd.d2`, and `layered.d2`** do not use the unified style block above: the mind map follows the reference sample's "dark center + colorful branches" style (no top-level `style`, `theme-overrides`, or connection classes like `main/back`); the ER diagram follows the arka ER sample's "light background with colored tables + default blue rounded orthogonal connectors" style (also no top-level `style`, `theme-overrides`, or shared classes); the swimlane diagram keeps the top-level `style` and `theme-overrides` but uses its own zebra-lane and outlined-card classes (`lane_light` / `lane_tint` / `start` / `end` / `core` / `step` / `decision` / `doc` and connections `main` / `alt` / `warn` / `notify`), without shared node classes such as `actor` / `entry` / `store`; the org chart uses enterprise standard styling with its own `ceo_node` / `staff_node` / `vp_base` / `team_group` / `team_card` / `direct_line` / `dotted_line`, does not write `theme-overrides`, and does not use shared node classes; the roadmap uses annual evolution styling with its own `phase_*` / `ms_*` / `node_*` / `axis_*` / `route_*` / `dep_line` / `spacer`, does not write `theme-overrides`, and does not use shared node classes; the data pipeline diagram uses unified batch/stream styling with its own `col_base` / `box_node` / `db_node` / `queue_node` / `lake_bronze` / `lake_silver` / `lake_gold` / `gov_node` and `stream_line` / `batch_line` / `serve_line` / `gov_line`, does not write `theme-overrides`, and does not use shared node classes; the deployment architecture diagram uses enterprise high-availability styling with its own `main_stack` / `tier_*` / `az_box` / `host_node` / `edge_card` / `dmz_card` / `pod_card` / `db_card` / `mq_card` / `ops_card` and `biz_line` / `data_line` / `ha_line` / `ops_line`, does not write `theme-overrides`, and does not use shared node classes; the component architecture diagram uses e-commerce microservice component styling with its own `main_stack` / `tier_edge` / `core_row` / `tier_core` / `tier_data` / `tier_ops` / `edge_card` / `svc_base` / `svc_promo` / `svc_core` / `svc_fulfill` / `svc_fin` / `db_card` / `mq_card` / `ops_card` and `sync_line` / `data_line` / `async_line` / `ext_line`, does not write `theme-overrides`, and does not use shared node classes; the business flow diagram uses enterprise approval four-stage styling with its own `stage_grid` / `stage_1` / `stage_2` / `stage_3` / `stage_4` / `start_node` / `end_node` / `closed_node` / `step_node` / `core_node` / `doc_node` / `warn_node` / `decision_node` and `main_line` / `pass_line` / `branch_line` / `loop_line` / `reject_line`, does not write `theme-overrides`, and does not use shared node classes; the CI/CD pipeline diagram uses dark DevSecOps styling (`theme: 200`, canvas `#0B1120`) with its own `pipeline_stack` / `stages_grid` / `col_base` / `platform_bar` / `card_std` / `card_pill_start` / `card_pill_end` / `card_gate` / `card_store` / `card_rollback` / `card_ops` and `step_line` / `handoff_line` / `rollback_line` / `ops_line`, does not write `theme-overrides`, and does not use shared node classes; the layered architecture diagram uses a "dark caller card + five colored capability bands" style with its own `actor_card` / `platform_box` / `band_slate` / `band_indigo` / `band_teal` / `band_amber` / `card_entry` / `card_core` / `card_muted` / `card_cap` / `card_store` / `card_ext` and `main_line` / `back_line` / `step_line`, likewise writing no node-level colors beyond `theme-overrides`. See "Swimlane diagram (swimlane)", "Mind map (mindmap)", "ER diagram (er)", "Org chart (org-chart)", "Timeline / roadmap (timeline)", "Data pipeline diagram (data-pipeline)", "Deployment architecture (deployment)", "Component architecture (microservices)", "Business flow (flowchart)", "CI/CD pipeline diagram (cicd)", and "Layered architecture (layered)" below respectively.
 
-## 4. 已验证的布局要点
+## 4. Verified layout notes
 
-- **有环的图用 dagre**：状态机、泳道。ELK 遇到环会把起点排到中间、把角色顺序打乱；业务流程图模板用 tala，回退环收在阶段容器内部，由外层 `stage_grid` 固定四阶段顺序。
-- **需要固定顺序的竖排用 grid**：容器内无连线的节点 ELK 不保证书写顺序；给容器写 `grid-rows: N`（N = 子节点数）即可按书写顺序竖排。
-- **人形节点标签控制在 3 个汉字以内**：person 形状的头部是椭圆，宽度跟着标签走，标签一长就变成"扁头 + 矮身"的压扁观感。压不下标签时写 `shape: rectangle` 保留 actor 配色改成胶囊卡片（`build.mjs` 会对手写 `class: actor` / `shape: person` 且标签过宽的节点打 warning）。
-- **圆柱（`cylinder`）标签全局规则——所有模板都适用**：无论使用统一 `store` 类，还是泳道、组织架构、路线图、数据管道等自带 classes 的例外模板，`cylinder` 节点的标签都要尽量显示在直筒柱体上，不能压到顶部或底部椭圆。cylinder 顶、底各占固定 `ry = 24` 的椭圆，直筒肚子只有 `height - 48`，且 D2 会把文字块整体下移约 13px；显式高度不足时单行也会压到底部椭圆。**优先不写 `height`，让 D2 自动定高最稳**（单行约 113–118、两行约 129–134）；必须写死高度时按 单行 ≥92（推荐 96）、两行 ≥112（推荐 120）、三行 ≥149（推荐 157），每多一行 +37。模板自带圆柱类同样遵守，例如数据管道的 `db_node` 用 `height: 112`。`build.mjs` 会对高度不足的 store / cylinder 节点打 warning，出现必须修正（加大 `height` 或删掉 `height`）后再交付。
-- **分层图的层带要等宽、卡片行左右对齐且间距均匀**：同一父容器下各层的卡片行由 `build.mjs` 的 `alignLayeredRows` 自动统一左右边界与间距——以各行并集的最左/最右为共同边界，取现有最小间距作为统一间距，卡片宽度按原比例拉伸铺满（保留相对宽度，文字不会溢出），整数取整后重算横坐标。手写 `width` 只需控制同层卡片的相对比例（建议同层统一宽度），不必精确计算各层总宽；不会改写带连线的卡片行。`templates/layered.d2` 与 `idp-v2-layered-architecture` 均如此。
-- **grid 格子不能连边**：连线只能连到 grid 容器本身（如 `p1 -> p2`、`user -> platform`）。
-- **时序图**：顶层写 `shape: sequence-diagram`，不要写 `direction` / 容器 / grid。参与方表头参考 arka-diagram 风格，统一用 `seq_blue` / `seq_purple` / `seq_orange` / `seq_green` / `seq_teal` / `seq_rose` / `seq_slate` 等 `seq_*` 调色板类：同规格方角卡片，浅色底 + 2px 同色系描边 + 同色系深色文字、`bold: false` 常规字重，无阴影，只靠配色区分参与方；生命线自动沿用描边色；标签保持单行以免高度不齐。消息必须用 `class: seq_req`（默认深蓝实线）与 `class: seq_res`（同色虚线，返回/回调）：新语法默认标签 18px 且无动画，这两个类负责 `font-size: 13` 与 `animated: true`，使字号与参考图一致并在动态模式下沿箭头流动；标签按 `"1. ..."` 编号。`N7` 用 `#FFFFFF` 保证标签白底衬。`build.mjs` 会对未使用 `seq_*` 卡片、多行标签或未挂 `seq_req` / `seq_res` 的时序图消息打 warning。
-- **ER 图**：`shape: sql-table`，约束 `primary-key` / `foreign-key` / `unique`；外键字段连线指向主键字段。配色、连线和布局规则见下文「ER 图（er）：参考样式与生成规则」。
-- **泳道图**：用外层 `grid-rows: N`、`grid-columns: 1` 的容器把每条泳道固定为从上到下的一行，泳道内 `direction: right`；同泳道内无可见连线时用 `style.opacity: 0` 的隐藏连线固定左右顺序。规则与样式见下文「泳道图（swimlane）：斑马纹泳道与生成规则」。
+- **Use dagre for graphs with cycles**: state machines, swimlanes. When ELK encounters cycles it places the start in the middle and scrambles role order; the business flow template uses tala, with return loops contained inside stage containers and the outer `stage_grid` fixing the four-stage order.
+- **Use grid for vertical stacks that need a fixed order**: ELK does not guarantee written order for unconnected nodes inside a container; write `grid-rows: N` (N = number of child nodes) on the container to stack them vertically in written order.
+- **Keep person node labels within 3 CJK characters (or about 7 Latin characters)**: the person shape's head is an ellipse whose width follows the label, so a long label produces a flattened look of "flat head + short body". When the label doesn't fit, write `shape: rectangle` to keep actor colors and turn it into a pill card (`build.mjs` warns on hand-written `class: actor` / `shape: person` nodes whose labels are too wide).
+- **Global rule for cylinder (`cylinder`) labels — applies to all templates**: whether using the unified `store` class or exception templates with their own classes (swimlane, org chart, roadmap, data pipeline, etc.), `cylinder` node labels should stay on the straight barrel as much as possible, never overlapping the top or bottom ellipse. The top and bottom of a cylinder each occupy a fixed `ry = 24` ellipse, leaving only `height - 48` for the barrel, and D2 shifts the text block down by about 13px; with an insufficient explicit height even a single line hits the bottom ellipse. **Prefer omitting `height`; letting D2 size it automatically is most reliable** (about 113–118 for one line, 129–134 for two lines); when you must fix the height, use single line ≥92 (recommended 96), two lines ≥112 (recommended 120), three lines ≥149 (recommended 157), +37 per extra line. Template-specific cylinder classes follow the same rule; for example, the data pipeline's `db_node` uses `height: 112`. `build.mjs` warns on store / cylinder nodes whose height is too small; when it appears, fix it (increase `height` or remove `height`) before delivery.
+- **Layered diagram bands must be equal width, card rows left/right aligned with even spacing**: card rows within the same parent container are automatically unified by `build.mjs`'s `alignLayeredRows` for left/right bounds and gaps — using the union's leftmost/rightmost edges as common bounds, the current minimum gap as the uniform gap, and stretching card widths proportionally to fill (preserving relative widths so text doesn't overflow), then recomputing x coordinates after integer rounding. Hand-written `width` only needs to control the relative widths of cards in the same layer (recommended: uniform width within a layer); there's no need to calculate each layer's total width precisely; rows with connections are not rewritten. This is how `templates/layered.d2` and `idp-v2-layered-architecture` both work.
+- **Grid cells cannot have connections**: connections can only target the grid container itself (e.g. `p1 -> p2`, `user -> platform`).
+- **Sequence diagram**: write `shape: sequence-diagram` at the top level; do not write `direction` / grid / nested containers, except phase groups which use `shape: edge-group` (`class: seq_group`, e.g. `init` / `trade` / `deliver`). Participant headers uniformly use the `seq_*` card classes (`seq_caller` for the dark business caller, then `seq_purple` / `seq_rose` / `seq_orange` / `seq_green` / `seq_teal` / `seq_slate`): same-spec rounded rectangle cards (2px stroke, 8px radius, 13px regular text, no shadow), distinguished by fill / font color only; lifelines inherit the stroke color; keep labels single-line to avoid uneven heights. Messages must carry a message class: `seq_req` (indigo solid request), `seq_res` (teal dashed return/callback with arrowhead), `seq_self` (orange solid self-call) or `seq_async` (indigo dashed, animated async push such as ERP sync); the new syntax defaults to 18px labels with no styling, and these classes provide 13px labels plus the template colors. Number labels as `"1. ..."`; the title block uses markdown `||md` with `near: top-center` and `vars.title` matches the title; keep `N7` `#FFFFFF` for a white label background; activation chains use `participant.method` (e.g. `order_svc.active`). `build.mjs` warns on participants without `seq_*` cards or with multi-line labels, and on messages lacking a `seq_*` message class.
+- **ER diagram**: `shape: sql-table`, constraints `primary-key` / `foreign-key` / `unique`; connect foreign-key fields to primary-key fields. For colors, connections, and layout rules, see "ER diagram (er): reference style and generation rules" below.
+- **Swimlane diagram**: use an outer container with `grid-rows: N`, `grid-columns: 1` to pin each lane to one row from top to bottom, with `direction: right` inside each lane; when there are no visible connections within a lane, use hidden connections with `style.opacity: 0` to fix left-to-right order. Rules and styling are in "Swimlane diagram (swimlane): zebra lanes and generation rules" below.
 
-### 泳道图（swimlane）：斑马纹泳道与生成规则
+### Swimlane diagram (swimlane): zebra lanes and generation rules
 
-泳道图使用自己的泳道专用 `classes`（见 `templates/swimlane.d2`），不再套用统一白卡片 classes；顶层 `style` 与 `theme-overrides` 保留，画布仍为浅灰蓝，`vars.d2-config.pad: 24`（`build.mjs` 未传 `--pad` 时读取它）。
+The swimlane diagram uses its own lane-specific `classes` (see `templates/swimlane.d2`) and no longer applies the unified white-card classes; the top-level `style` and `theme-overrides` are kept, the canvas is still light gray-blue, and `vars.d2-config.pad: 24` (`build.mjs` reads it when `--pad` is not passed).
 
-**结构与样式**
+**Structure and styling**
 
-- 画布顶部写一个 `header` 标题块：`|md` markdown，`near: top-center`，`style: {fill: transparent; stroke-width: 0}`；一级标题写图名（可附英文名），下一行用 `→` 串起主线摘要（≤ 60 字）。`vars.title` 与 header 标题保持一致，导出的 PNG / SVG 因此自带标题与摘要，单独转发图片也能看懂。
-- 外层容器 `swimlanes`：`label: ""`、`grid-rows: N`（N = 泳道数）、`grid-columns: 1`、`grid-gap: 0`，白底 + `#CBD6E0` 2px 描边、圆角 10；每条泳道是它的直接子容器，按从上到下的书写顺序排列。
-- 泳道容器交替使用 `class: lane_light`（白底）与 `class: lane_tint`（`#F6F9FC` 淡底）形成斑马纹；`direction: right` 写在两个泳道 class 内，让同泳道节点从左到右排开。每条泳道加 `label.near: top-left`，泳道名贴在左上角（避免与居中的连线标签重叠）；标签写成 `"1. 客服团队"` 这样的编号 + 角色名（≤ 8 字）。
-- 节点：`start` / `end` 为椭圆（`end` 淡青底），`core` 为靛蓝 2px 描边白卡片（关键步骤），`step` 为浅灰描边白卡片（常规步骤），`decision` 为粉色菱形，`doc` 为淡黄 page（产出物/复盘）。每个泳道最多放 1 个判断菱形。`start` / `end` 椭圆标签 ≤ 6 字：椭圆随文字等比放大，「同步恢复并关闭工单」这类长标签会撑出占满半条泳道的巨大椭圆。
-- 连线：`main` 靛蓝实线 = 主流程顺向；`alt` 紫色虚线 = 备选分支（如「否」「未收款」）；`warn` 红色虚线 = 异常回退/升级止损；`notify` 青绿实线 = 恢复或完成后的通知闭环。连线标签带步骤编号（`1.`、`2.`、`3a.`、`3b.`），同一交接处保持短标签，过长会被 `build.mjs` 打「连线标签所在连线过短」warning。
+- At the top of the canvas, write a `header` title block: markdown `|md`, `near: top-center`, `style: {fill: transparent; stroke-width: 0}`; the H1 is the diagram name (may include an English name), and the next line chains a main-line summary with `→` (≤ 60 CJK or about 120 Latin characters). Keep `vars.title` consistent with the header title so exported PNG / SVG carry the title and summary and can be understood when forwarded on their own.
+- Outer container `swimlanes`: `label: ""`, `grid-rows: N` (N = number of lanes), `grid-columns: 1`, `grid-gap: 0`, white background + `#CBD6E0` 2px stroke, radius 10; each lane is a direct child container, ordered top to bottom as written.
+- Lanes alternate `class: lane_light` (white) and `class: lane_tint` (`#F6F9FC` tint) for zebra stripes; `direction: right` is written inside both lane classes so nodes in a lane line up left to right. Give each lane `label.near: top-left` so the lane name sits at the top-left corner (avoiding overlap with centered connection labels); write labels as numbered role names like `"1. Support Team"` (≤ 8 CJK or about 16 Latin characters).
+- Nodes: `start` / `end` are ellipses (`end` has a pale teal fill), `core` is a white card with a 2px indigo stroke (key step), `step` is a white card with a light gray stroke (regular step), `decision` is a pink diamond, `doc` is a pale yellow page (deliverable/retrospective). Put at most 1 decision diamond per lane. Keep `start` / `end` ellipse labels ≤ 6 CJK (about 12 Latin) characters: ellipses scale with text, and long labels like "Sync recovery and close ticket" create a giant ellipse filling half a lane.
+- Connections: `main` solid indigo = forward main flow; `alt` dashed purple = alternative branch (e.g. "No", "Unpaid"); `warn` dashed red = exception fallback/escalation; `notify` solid teal = notification closure after recovery or completion. Connection labels carry step numbers (`1.`, `2.`, `3a.`, `3b.`); keep labels short at each handoff — overly long ones trigger the "connection carrying the connection label is too short" warning in `build.mjs`.
 
-**布局要点**
+**Layout notes**
 
-- **固定泳道上下顺序**：外层 grid 按书写顺序竖排，dagre 不会打乱角色顺序；每条泳道的宽度由外层容器统一。
-- **固定泳道内左右顺序**：同泳道内如果两个节点之间没有可见连线，写一条隐藏连线 `a -> b: {style.opacity: 0}`（如 `order -> receive`、`report -> close`），否则 dagre 可能把两个无连线节点叠放或颠倒；隐藏连线不显示、不参与页面动画，仍计入构建回执的连接数。
-- **跨泳道连线**：直接用 `泳道.节点` 引用（如 `customer.report -> sre.triage`），只写流程上真正跨角色的交接，不要给每条边都加长句标签。
-- **卡片对齐**：`routeSwimlaneOrthogonal` 重算连线前先统一卡片位置——① 同一泳道内的卡片垂直中心对齐到泳道中线（dagre 会因连线/标签把个别卡片顶偏，如「热修复 / 降级限流」）；② 跨泳道且水平投影重叠达到较窄卡片宽度 25% 的卡片视为同一竖列，以该列左右并集中心对齐各卡片水平中心；仅当卡片仍留在各自泳道内且不与同泳道其它卡片冲突时生效，否则跳过该列。
-- **单线居中接入**：只有一条可见连线（`style.opacity: 0` 的隐藏连线不计）的卡片优先只使用居中锚点作为候选端口：矩形/页面接四边中点，椭圆接上下左右极点，菱形接四顶点；居中锚点走不通时才回退到完整边界端口。这样单线卡片不会扎在椭圆斜边或页角上；多条连线仍按下面的规则分散端口。
-- **连线路由**：D2 dagre 原生只输出曲线/斜直线；`build.mjs` 的 `routeSwimlaneOrthogonal` 会识别「等宽泳道容器竖排 + 泳道内叶子节点连线」的泳道图，把可见连线在稀疏正交网格上重算为避开卡片的直角折线，端口沿矩形/菱形/椭圆实际边界分布并自动同轴对齐，规则按优先级：① **直线优先**——两端口正对、一条水平/竖直线不压卡片、不交叉、不贴线、不挤端口时直接用直线；② **菱形优先走顶点**——斜边端口额外加罚，同侧顶点空着时再加两次拐弯的代价，只有顶点被占（如 5 条线挤一个菱形）时才接斜边；③ **折线最少拐弯**——代价函数惩罚拐弯（每次约等于多走 60px）、交叉与从别的箭头尖上经过（每处约 260px）、共用端点（高于交叉）、相邻端点（< 28px）、共线与贴身平行（间距 < 16px），以及出端口不到 30px 就拐弯的「短钩」；④ **多余拐弯拉直**——仍需拐两次以上（Z / U 形）而两形状之间能直接拉线时，改为从菱形顶点 / 边中点出发的斜直线（偏离水平竖直不足 15° 的不用，以免像没画正）。连线自己的起止形状也按真实轮廓阻挡，不会出去再折回穿过自身。布线时按多种顺序（书写顺序、倒序、短线优先、长线优先、繁忙节点优先、每条线轮流打头）各做一次贪心 + 最多 3 轮拆线重布，取全图总代价最低的一套，避免「A 让出端点、B 才能换过去」这类改动卡在局部最优。之后按路径 50% / 40% / 60% / 30% / 70% / 20% / 80% 依次试放连线标签，取第一个不压泳道名、卡片与其它标签的位置（`UNLOCKED_MIDDLE` + `labelPercentage`）。最后以不带 `isCurve` 的正交 `route` 交给 D2 原生渲染器绘制圆角与箭头。隐藏连线 `style.opacity: 0` 保持原样不重算；不要在 `.d2` 里手写 `route`。
-- **斜直线保留**：`straightenDetours` 把多余拐弯（Z / U 形）拉直时只接受 15°–75° 的斜直线，且须不压其它卡片、不与其它连线交叉、端点不与其它端点拥挤；满足这些条件的短分支斜线（如模板 3b 否分支）直接保留，不必强行改成圆角直角折线——强制直角至少多两个拐弯、路径约长四成，还容易挤压标签；只有不满足上述条件时才保持正交折线。
-- **局限**：dagre 在每个泳道容器内独立布局，不同泳道中处于同一时间步的节点不保证横向对齐成严格网格；先保证上下泳道顺序与左右步骤顺序，再查看完整 PNG 调整节点书写顺序与隐藏连线，让主链尽量按从左到右铺开。需要严格时间列对齐的复杂流程改用 `flowchart` 模板。
+- **Fix lane top-to-bottom order**: the outer grid stacks lanes vertically in written order, so dagre cannot scramble role order; the outer container unifies each lane's width.
+- **Fix left-to-right order within a lane**: if two nodes in the same lane have no visible connection, write a hidden connection `a -> b: {style.opacity: 0}` (e.g. `order -> receive`, `report -> close`), otherwise dagre may overlap or invert the two unconnected nodes; hidden connections are not displayed and do not participate in page animation, but still count toward the connection count in the build receipt.
+- **Cross-lane connections**: reference directly with `lane.node` (e.g. `customer.report -> sre.triage`); only draw genuinely cross-role handoffs, and don't add long sentence labels to every edge.
+- **Card alignment**: before recomputing connections, `routeSwimlaneOrthogonal` unifies card positions — ① cards within the same lane are aligned vertically to the lane's centerline (dagre may push individual cards off-center due to connections/labels, e.g. "Hotfix / degrade rate-limit"); ② cards in different lanes whose horizontal projections overlap by at least 25% of the narrower card width are treated as the same column, and each card's horizontal center is aligned to the center of the column's left/right union; this only applies when cards remain inside their lanes and don't conflict with other cards in the same lane, otherwise that column is skipped.
+- **Single connection attached at center**: cards with only one visible connection (hidden connections with `style.opacity: 0` don't count) prefer centered anchor points as candidate ports: midpoints of the four sides for rectangles/pages, top/bottom/left/right poles for ellipses, four vertices for diamonds; only when centered anchors don't work does it fall back to full boundary ports. This keeps single-connection cards from attaching to an ellipse's slanted edge or a page corner; multiple connections still spread ports per the rules below.
+- **Connection routing**: D2's native dagre outputs only curves/slanted lines; `build.mjs`'s `routeSwimlaneOrthogonal` recognizes swimlane diagrams of the form "equal-width lane containers stacked vertically + leaf-node connections inside lanes" and recomputes visible connections as orthogonal polylines avoiding cards on a sparse orthogonal grid, distributing ports along the actual boundaries of rectangles/diamonds/ellipses with automatic coaxial alignment, by priority: ① **straight lines first** — when two ports face each other and a horizontal/vertical line doesn't cross cards, doesn't cross other lines, doesn't hug lines, and doesn't crowd ports, use the straight line directly; ② **diamonds prefer vertices** — slanted-edge ports incur extra penalty, and when the vertex on the same side is free, adding two more bends is also penalized; only when the vertex is occupied (e.g. 5 lines crowding one diamond) does it attach to a slanted edge; ③ **minimum bends on polylines** — the cost function penalizes bends (each bend ≈ an extra 60px), crossings and passing over other arrowheads (≈ 260px each), shared endpoints (more than crossings), adjacent endpoints (< 28px), collinearity and tight parallel runs (spacing < 16px), and "short hooks" that bend within 30px of leaving a port; ④ **straighten extra detours** — when more than two bends remain (Z / U shapes) and the two shapes can be connected directly, switch to a slanted straight line starting from a diamond vertex / edge midpoint (skip ones deviating less than 15° from horizontal/vertical so they don't look misdrawn). Each connection's own start/end shapes also block according to their real outlines, so it won't go out and loop back through itself. Routing tries multiple orderings (written order, reverse, short-first, long-first, busy-node-first, rotating the lead line) each with a greedy pass + up to 3 rounds of rip-up and reroute, keeping the lowest total-cost set for the whole diagram, avoiding local optima where "A yields an endpoint so B can switch". Then connection labels are tried in order at 50% / 40% / 60% / 30% / 70% / 20% / 80% of the path, taking the first position that doesn't overlap lane names, cards, or other labels (`UNLOCKED_MIDDLE` + `labelPercentage`). Finally, it hands an orthogonal `route` without `isCurve` to D2's native renderer to draw rounded corners and arrowheads. Hidden connections with `style.opacity: 0` are left as-is and not recomputed; don't hand-write `route` in `.d2`.
+- **Keep slanted straight lines**: when `straightenDetours` straightens extra detours (Z / U shapes), it only accepts slanted lines of 15°–75°, which must not overlap other cards, cross other connections, or crowd endpoints; short branch slants meeting these conditions (such as the template's 3b No branch) are kept as-is, without forcing them into rounded orthogonal polylines — forcing orthogonal adds at least two bends, makes the path about 40% longer, and tends to squeeze labels; only when the conditions aren't met does it remain an orthogonal polyline.
+- **Limitations**: dagre lays out each lane container independently, so nodes at the same time step in different lanes aren't guaranteed to align into a strict horizontal grid; ensure the top-to-bottom lane order and left-to-right step order first, then inspect the full PNG to adjust node order and hidden connections so the main chain spreads left to right as much as possible. For complex flows needing strict time-column alignment, switch to the `flowchart` template.
 
-### 思维导图（mindmap）：样例风格与生成规则
+### Mind map (mindmap): sample style and generation rules
 
-思维导图完全参照 `arka-diagram.d2` 样例，不使用其他模板的统一白卡片/胶囊配色，也不要套用 `main` / `back` 等连线 class。
+The mind map follows the `arka-diagram.d2` sample completely; it does not use the unified white-card/pill palette of other templates, and does not apply connection classes like `main` / `back`.
 
-**结构预算**
+**Structure budget**
 
-- 1 个中心主题 + 3–6 个一级分支，每个分支 2–5 个二级要点；层级 ≤ 3，节点总数 ≤ 30。
-- 中心主题 ≤ 14 字；分支与要点标签 ≤ 12 字，需要两行用 `\n` 手动换行。
-- 更深的内容合并进要点标签，或另出一张思维导图，不要加第三层要点。
+- 1 central topic + 3–6 first-level branches, each branch with 2–5 second-level points; depth ≤ 3, total nodes ≤ 30.
+- Central topic ≤ 14 CJK (about 28 Latin) characters; branch and point labels ≤ 12 CJK (about 24 Latin) characters; for two lines use `\n` explicitly.
+- Merge deeper content into point labels or produce another mind map; don't add a third level of points.
 
-**视觉与样式（与样例逐项一致）**
+**Visuals and styling (matching the sample item by item)**
 
-| 元素 | 规则 |
+| Element | Rule |
 |------|------|
-| 中心主题 | `class: rootTopic`：`fill/stroke #0f172a`、`border-radius 14`、2px 描边、白色文字 |
-| 分支调色板 | `branchBlue`：`#eff6ff / #2563eb / #1e3a8a`；`branchGreen`：`#f0fdf4 / #16a34a / #14532d`；`branchPurple`：`#faf5ff / #9333ea / #581c87`（依次为底色/描边/文字色） |
-| 第 4–6 个分支 | 按同样规律使用 `branchAmber`：`#fffbeb / #d97706 / #78350f`；`branchTeal`：`#f0fdfa / #0d9488 / #115e59`；分支与要点共用同一个分支 class，深浅色分支不混用 |
-| 卡片形状 | 圆角 10、2px 描边；分支节点与它的所有要点都挂所属分支的 class，**不要**再用 `muted` / `core` 等其他类 |
-| 连线 | 只用 `->`（中心 → 分支、分支 → 要点），不挂连线 class、不设颜色/虚线/动画；保持 D2 原生默认：`#0D32B2`、`1.5px`、默认实心三角箭头 |
-| 布局 | `direction: right`；`vars.d2-config.layout-engine: dagre`（与样例的 D2 默认布局一致，连线为平滑弧线；改回 elk 会变成直角折线，与样例不符） |
-| 子节点间距 | **同一个父节点下的子节点上下间距必须一致**；不要手写坐标或依赖 D2 原始间距（偶数个子节点时父卡片会落在中间空隙，把中间间距撑大），由 `build.mjs` 自动等距重排 |
-| 画布与主题 | 不写顶层 `style`、`theme-overrides`；画布保持 D2 默认浅色底 `#F6F9FC` |
-| `vars` | 只保留 `layout-engine`、`title`、`description`、`data.root` |
+| Central topic | `class: rootTopic`: `fill/stroke #0f172a`, `border-radius 14`, 2px stroke, white text |
+| Branch palette | `branchBlue`: `#eff6ff / #2563eb / #1e3a8a`; `branchGreen`: `#f0fdf4 / #16a34a / #14532d`; `branchPurple`: `#faf5ff / #9333ea / #581c87` (background / stroke / text color in order) |
+| Branches 4–6 | Follow the same pattern with `branchAmber`: `#fffbeb / #d97706 / #78350f`; `branchTeal`: `#f0fdfa / #0d9488 / #115e59`; branches and their points share one branch class; don't mix light and dark branch palettes |
+| Card shape | Radius 10, 2px stroke; a branch node and all its points carry the branch's class; **do not** use `muted` / `core` or other classes |
+| Connections | Only `->` (center → branch, branch → point), no connection classes, no color/dash/animation; keep D2 native defaults: `#0D32B2`, `1.5px`, default filled triangle arrowhead |
+| Layout | `direction: right`; `vars.d2-config.layout-engine: dagre` (matches the sample's D2 default layout, connections are smooth arcs; switching back to elk produces orthogonal polylines, inconsistent with the sample) |
+| Child spacing | **Child spacing under the same parent must be uniform**; do not hand-write coordinates or rely on D2's raw spacing (with an even number of children the parent card lands in the middle gap and stretches the middle gap); `build.mjs` automatically re-spaces them evenly |
+| Canvas and theme | Don't write top-level `style` or `theme-overrides`; the canvas keeps D2's default light background `#F6F9FC` |
+| `vars` | Keep only `layout-engine`, `title`, `description`, `data.root` |
 
-**构建期自动处理（由 `build.mjs` 统一完成，不要在 `.d2` 里手写）**
+**Build-time automatic processing (done uniformly by `build.mjs`; do not hand-write in `.d2`)**
 
-- **同级左对齐**：识别「单根 + 每层从左指向右 + 无环」的树形结构，把同一层级的卡片左边缘对齐到该层最左位置。
-- **过高压缩**：仅横向铺开的画布（各列从左到右、连线都指向右侧，如思维导图）适用；节点包围盒高度超过宽度 2 倍时，把卡片之间的纵向空白压到 8px；卡片尺寸、字号与横向坐标不变。纵向延伸的流程图、组织图等不压缩。
-- **子节点等距**：左到右树形图中同一个父节点下的子节点会在组内按平均间距重排，保持整组顶/底边界与中心不变；间距向下取整到整数像素（D2 渲染要求整数坐标），保证同一组内所有间距完全一致。这样可避免子节点数为偶数时父卡片卡在中间空隙、导致中间间距被撑大；连线随后重算，无需手写坐标。
-- **原生连线重算**：对齐与压缩后按 D2 dagre 的曲线公式重建每条连线（从卡片上/下边或右边中点出发，三次贝塞尔平滑曲线，目标端落在下一级卡片左边中点），线宽、颜色、箭头仍用 D2 默认值，保证弧度和落点与样例一致。
-- 上述处理只对简单树形结构生效；含容器、表格、时序图等复杂图不压缩也不重算。
+- **Same-level left alignment**: recognizes tree structures with "single root + every level pointing left to right + acyclic", aligning same-level card left edges to the leftmost position in that level.
+- **Compress excess height**: applies only to horizontally-spread canvases (columns left to right, all connections pointing right, such as mind maps); when a node bounding box's height exceeds 2× its width, compress vertical whitespace between cards to 8px; card sizes, font sizes, and horizontal coordinates stay unchanged. Vertically extending flowcharts, org charts, etc. are not compressed.
+- **Even child spacing**: in left-to-right trees, children under the same parent are re-laid out within the group at the average spacing, keeping the group's top/bottom bounds and center unchanged; spacing is floored to integer pixels (D2 rendering requires integer coordinates) so all gaps within a group are exactly equal. This avoids an even child count leaving the parent card stuck in the middle gap and stretching the middle spacing; connections are recomputed afterward, with no hand-written coordinates needed.
+- **Native connection recomputation**: after alignment and compression, each connection is rebuilt using D2 dagre's curve formula (starting at the midpoint of a card's top/bottom or right edge, cubic Bézier smooth curve, ending at the midpoint of the next-level card's left edge); line width, color, and arrowhead keep D2 defaults, keeping curvature and attachment points consistent with the sample.
+- The above processing only applies to simple tree structures; complex diagrams with containers, tables, sequence diagrams, etc. are not compressed or recomputed.
 
-**自检与交付**
+**Self-check and delivery**
 
-- 构建后查看完整 PNG：中心主题为深色块、每个分支一族颜色、同一级卡片左缘成一条竖线、连线为默认蓝色平滑弧线、无交叉和重叠。
-- 页面默认打开静态图；如需动态效果加 `--animated`，页面内可切换背景、边框与划线风格，动态模式可导出 GIF。
+- After building, look at the full PNG: the central topic is a dark block, each branch has a color family, cards of the same level share a left vertical line, connections are default blue smooth arcs, no crossings or overlaps.
+- The page opens in static mode by default; add `--animated` for animated effects; background, border, and line styles can be switched in the page, and animated mode can export GIF.
 
-### ER 图（er）：参考样式与生成规则
+### ER diagram (er): reference style and generation rules
 
-ER 图完全参照 `arka-diagram` 的 ER 样例：**浅色表头 + 白色圆角表体 + 2px 彩色描边 + 默认蓝色圆角直角折线**。不使用其他模板的统一白卡片风格块，也不写顶层 `style`、`theme-overrides` 或 `main/back` 等连线 class。
+The ER diagram follows the `arka-diagram` ER sample completely: **light table header + white rounded table body + 2px colored stroke + default blue rounded orthogonal connectors**. It does not use other templates' unified white-card style block, nor write top-level `style`, `theme-overrides`, or connection classes like `main/back`.
 
-**表与配色**
+**Tables and colors**
 
-| 配色类 | `.d2` 中写的 `fill` / `stroke` | 最终观感：表头底色 / 2px 描边色 |
+| Color class | `fill` / `stroke` written in `.d2` | Final appearance: header background / 2px stroke color |
 |---|---|---|
 | `tableBlue` | `#eff6ff` / `#2563eb` | `#E5F3FD` / `#60A5FA` |
 | `tableGreen` | `#f0fdf4` / `#16a34a` | `#E9F6EA` / `#34D399` |
 | `tablePurple` | `#faf5ff` / `#9333ea` | `#EEE8F7` / `#A78BFA` |
 
-- 只使用参考样例里的这三种配色，不要新增橙、青、红等其他颜色。
-- 所有表用 `shape: sql-table`，约束用 `primary-key` / `foreign-key` / `unique`；每张表挂一个 `tableBlue` / `tableGreen` / `tablePurple`，按表的声明顺序（或业务链路顺序）依次循环蓝 → 绿 → 紫，相邻的表不同色，不要按业务域把多张表堆成同一种颜色。
-- D2 原生 `sql-table` 会把 `style.fill` 当作表头与边框色、`style.stroke` 当作表体色，直接渲染会得到高饱和表体。`build.mjs` 的 `styleErTables` 在渲染后统一重绘：表体 `#FFFFFF`、表头取上表浅色、外框 2px 取对应描边色并带 8px 圆角、行分隔线 `#E2E8F0` 1px、表内文字（表头 / 字段 / 类型 / PK·FK·UNQ）统一 `#000000`；连线标签文字 `#475569`。不要手写 SVG、页内 CSS 或额外阴影/渐变去覆盖表样式。
-- **表格必须保持"浅色表体 + 深色文字"**：表内文字的可读性依赖浅色底，不要在 `.d2` 里给表写深色 `style.fill` 或依赖页面边框预设改表体——页面的边框预设（含霓虹深色卡）对 `sql-table` 只重绘主外框描边（手绘模式下外框 = 表头之前的底色块与手绘描边线），表头、行分隔线与文字颜色保持原样，避免深底深字不可读。若新增自定义边框预设，同样必须跳过表格的填充与字色覆盖；表格文字颜色渲染后挂在 class 上，改字色要用行内样式（只写 `fill` 属性会被 class CSS 盖掉）。
-- 表预算 3–8 张、每表 3–8 个字段（主键、外键 + 最能说明含义的字段）；字段写成 `字段名: 类型`。
+- Use only these three color schemes from the reference sample; don't add orange, teal, red, or other colors.
+- All tables use `shape: sql-table`, with constraints `primary-key` / `foreign-key` / `unique`; give each table one of `tableBlue` / `tableGreen` / `tablePurple`, cycling blue → green → purple in declaration order (or business chain order), with adjacent tables in different colors — don't pile multiple tables into one color by business domain.
+- D2's native `sql-table` treats `style.fill` as the header and border color and `style.stroke` as the table body color, so direct rendering gives highly saturated table bodies. `build.mjs`'s `styleErTables` repaints uniformly after rendering: table body `#FFFFFF`, header using the light color from the table above, 2px outer frame in the corresponding stroke color with 8px radius, row separators `#E2E8F0` 1px, and all in-table text (header / fields / types / PK·FK·UNQ) uniformly `#000000`; connection label text `#475569`. Don't hand-write SVG, in-page CSS, or extra shadows/gradients to override table styling.
+- **Tables must stay "light body + dark text"**: readability of table text depends on a light background — don't write a dark `style.fill` on tables in `.d2` or rely on page border presets to change the table body. Page border presets (including neon dark cards) only repaint the main outer frame stroke for `sql-table` (in sketch mode the outer frame = the background block before the header plus the sketch stroke line), leaving header, row separators, and text colors unchanged, avoiding unreadable dark-on-dark. Any new custom border preset must likewise skip table fill and text color overrides; table text color is attached to the class after rendering, so changing text color requires inline styles (writing only the `fill` attribute will be overridden by the class CSS).
+- Table budget: 3–8 tables, 3–8 fields per table (primary keys, foreign keys, and the fields that best convey meaning); write fields as `field name: type`.
 
-**连线与布局**
+**Connections and layout**
 
-- 连线只用 `->`，从外键字段指向被引用主键字段；保持 D2 默认：ELK 原生正交路由（构建不做额外连线改写），渲染为**圆角直角折线**（水平/竖直走线，拐角小圆角，箭头落在被引用字段行，颜色 `#0D32B2`、`1.5px`、实心三角箭头）。
-- 连线标签写基数（`N:1`、`1:1`）或简短关系短语（如「归属」「明细」），不加动画；不要在 `.d2` 里给连线写 `style` / `class` / 虚线 / 手写 `route`。
-- 布局固定 `layout-engine: elk`、`direction: right`；不要改成 dagre（会变成平滑曲线），也不要套用顶级 `style` 或 `theme-overrides`（会把连线改成灰蓝色并改变画布样式）。
+- Connections use only `->`, from foreign-key fields to referenced primary-key fields; keep D2 defaults: ELK native orthogonal routing (the build doesn't rewrite connections), rendered as **rounded orthogonal polylines** (horizontal/vertical routing, small rounded corners, arrowhead landing on the referenced field row, color `#0D32B2`, `1.5px`, filled triangle arrowhead).
+- Connection labels state cardinality (`N:1`, `1:1`) or a short relationship phrase (e.g. "owns", "details"); no animation; don't write `style` / `class` / dashes / hand-written `route` on connections in `.d2`.
+- Layout is fixed to `layout-engine: elk`, `direction: right`; don't change to dagre (which yields smooth curves), and don't apply top-level `style` or `theme-overrides` (which turns connections gray-blue and changes the canvas style).
 
-**自检与交付**
+**Self-check and delivery**
 
-- 构建后查看完整 PNG：每张表为浅色表头 + 白色圆角表体、2px 彩色描边、浅灰分隔线、黑色文字，连线为默认蓝色圆角直角折线、无穿过表体或文字重叠。
-- 页面默认打开静态图；如需动态效果加 `--animated`，页面内可切换背景、边框与划线风格，动态模式可导出 GIF。
+- After building, look at the full PNG: each table has a light header + white rounded body, 2px colored stroke, light gray separators, black text; connections are default blue rounded orthogonal polylines without crossing table bodies or overlapping text.
+- The page opens in static mode by default; add `--animated` for animated effects; background, border, and line styles can be switched in the page, and animated mode can export GIF.
 
-### 组织架构图（org-chart）：企业标准样式与生成规则
+### Org chart (org-chart): enterprise standard style and generation rules
 
-组织架构图采用「深色 CEO + 彩色中心 + 浅色虚线团队容器」的企业标准样式：**CEO 顶层深色主节点，四个中心按蓝 / 紫 / 绿 / 琥珀分色，团队用浅色虚线 `team_group` 容器竖排白色 `team_card`，参谋 / PMO 用浅灰虚线 `staff_node` 从 CEO 用虚线连出**。不套用其他模板的统一白卡片风格块，也不写 `theme-overrides` 或 `main/back` 等连线 class。
+The org chart uses the enterprise standard style of "dark CEO + colored centers + light dashed team containers": **a dark top-level CEO node, four centers colored blue / purple / green / amber, teams stacked vertically in light dashed `team_group` containers with white `team_card`s, and staff/PMO as light gray dashed `staff_node`s connected from the CEO with dashed lines**. It does not apply other templates' unified white-card style block, nor write `theme-overrides` or connection classes like `main/back`.
 
-**节点与配色**
+**Nodes and colors**
 
-- 顶层 `ceo_node`：深色底 `#1E293B`、白色粗体字，两行写 `职位（英文缩写）` + `姓名 · 核心职责`。
-- 各中心 `vp_base`：在同一 class 上按业务覆盖浅色底 + 同色系描边与文字（模板示例：蓝 `#EFF6FF/#2563EB/#1E40AF`、紫 `#F5F3FF/#7C3AED/#5B21B6`、绿 `#ECFDF5/#059669/#065F46`、琥珀 `#FFFBEB/#D97706/#92400E`），每个中心保持一种色系。
-- 参谋 / PMO / 跨部门协同角色用 `staff_node`：浅灰底 `#F1F5F9` + 虚线描边，不参与直线汇报。
-- 团队容器 `team_group`：浅色底 + 同色系虚线描边，`grid-columns: 1` + `grid-gap: 10` 让内部团队卡片自上而下竖排；容器底色与描边取该中心的浅色系（示例：`#F0F7FF/#BFDBFE` 等）。
-- 团队卡片 `team_card`：白底圆角卡片，描边取同色系稍深一档；两行标签写 `团队名` + `职责 / 人数`。
-- 统一 `style` 画布为浅灰蓝 `#F8FAFC` + `#E2E8F0` 描边；不要换成其他模板的画布样式。
+- Top-level `ceo_node`: dark background `#1E293B`, bold white text, two lines: `Role (English abbreviation)` + `Name · core responsibility`.
+- Center nodes `vp_base`: override the same class per business with light background + same-hue stroke and text (template examples: blue `#EFF6FF/#2563EB/#1E40AF`, purple `#F5F3FF/#7C3AED/#5B21B6`, green `#ECFDF5/#059669/#065F46`, amber `#FFFBEB/#D97706/#92400E`); each center keeps one color family.
+- Staff / PMO / cross-functional coordination roles use `staff_node`: light gray background `#F1F5F9` + dashed stroke, not part of solid-line reporting.
+- Team container `team_group`: light background + same-hue dashed stroke, `grid-columns: 1` + `grid-gap: 10` to stack inner team cards top to bottom; container background and stroke use the center's light color family (examples: `#F0F7FF/#BFDBFE`, etc.).
+- Team card `team_card`: white rounded card, stroke one shade darker in the same family; two-line label `Team name` + `Responsibility / headcount`.
+- Uniform `style`: canvas light gray-blue `#F8FAFC` + `#E2E8F0` stroke; don't switch to other templates' canvas style.
 
-**连线与布局**
+**Connections and layout**
 
-- 固定 `layout-engine: tala`、`direction: down`、`pad: 32`（保持直角汇报线与参谋虚线，不改回 `dagre` / `elk`）。
-- 直线汇报用 `direct_line`：`ceo -> 各中心`、`各中心 -> 所属 team_group`；连线只画汇报 / 从属关系。
-- 参谋 / 跨部门协同用 `dotted_line`：`ceo -> pmo` 等，并写关系标签（如「参谋支持」）；不要手写横向协作连线。
-- 顶部保留 `title` markdown 标题块（`near: top-center`、透明无边框）：一级标题写图名（可附英文名），下一行说明「实线：直线汇报关系 | 虚线：参谋与跨部门协同」。
-- 层级预算：CEO → 中心 / 参谋 → `team_group` 容器 → 团队卡片，共 4 层；CEO 下 2–6 个直属中心，每个中心 2–5 个团队，总计 ≤ 26 个形状（含标题块与容器）。
+- Fixed `layout-engine: tala`, `direction: down`, `pad: 32` (keeps orthogonal reporting lines and dotted staff lines; don't switch back to `dagre` / `elk`).
+- Solid reporting uses `direct_line`: `ceo -> each center`, `each center -> its team_group`; connections only draw reporting / ownership relationships.
+- Staff / cross-functional collaboration uses `dotted_line`: `ceo -> pmo`, etc., with relationship labels (e.g. "Staff support"); don't hand-write lateral collaboration lines.
+- Keep the `title` markdown title block at the top (`near: top-center`, transparent, no border): H1 is the diagram name (may include an English name); the next line explains "Solid: direct reporting | Dashed: staff and cross-functional collaboration".
+- Hierarchy budget: CEO → center / staff → `team_group` container → team card, 4 levels total; 2–6 direct centers under the CEO, 2–5 teams per center, ≤ 26 shapes total (including title block and containers).
 
-**自检与交付**
+**Self-check and delivery**
 
-- 构建后查看完整 PNG：CEO 深色块居中、各中心颜色成体系、团队卡片在各自色系虚线容器内竖排、参谋虚线不穿过卡片、连线标签无遮挡。
-- 页面默认打开静态图；如需动态效果加 `--animated`，页面内可切换背景、边框与划线风格，动态模式可导出 GIF。
+- After building, look at the full PNG: dark CEO block centered, each center's colors systematic, team cards stacked in their own color-family dashed containers, staff dashed lines not crossing cards, connection labels unobstructed.
+- The page opens in static mode by default; add `--animated` for animated effects; background, border, and line styles can be switched in the page, and animated mode can export GIF.
 
-### 时间线 / 路线图（timeline）：年度路线图样式与生成规则
+### Timeline / roadmap (timeline): annual roadmap style and generation rules
 
-路线图采用「时间里程碑轴 + 三条演进线 + 跨线依赖」的年度路线图样式：**四阶段横向排开，顶部粗轴展示里程碑，阶段内三条线自上而下演进，同线跨阶段用实 / 虚线路径，跨线前置依赖用橙色虚线箭头**。不套用其他模板的统一白卡片风格块，也不写 `theme-overrides` 或 `main/back` 等连线 class。
+The roadmap uses the annual roadmap style of "time milestone axis + three evolution lines + cross-line dependencies": **four phases laid out horizontally, a thick top axis showing milestones, three lines evolving top to bottom within each phase, solid/dashed paths across phases on the same line, and orange dashed arrows for cross-line prerequisite dependencies**. It does not apply other templates' unified white-card style block, nor write `theme-overrides` or connection classes like `main/back`.
 
-**阶段与节点**
+**Phases and nodes**
 
-| 元素 | class | 含义 |
+| Element | class | Meaning |
 |---|---|---|
-| 阶段容器 | `phase_past` / `phase_current` / `phase_future` | 已完成浅灰虚线、当前推进浅蓝实线带阴影、规划中 / 远景白底虚线 |
-| 里程碑 | `ms_done` / `ms_now` / `ms_plan` | 绿色完成椭圆、蓝色当前加粗椭圆、白底描边规划椭圆 |
-| 条线节点 | `node_done` / `node_wip` / `node_plan` | 浅绿完成卡片、白底蓝框当前卡片、浅灰虚线规划卡片 |
+| Phase container | `phase_past` / `phase_current` / `phase_future` | Completed light gray dashed; current in-progress light blue solid with shadow; planned / future white dashed |
+| Milestone | `ms_done` / `ms_now` / `ms_plan` | Green completed ellipse, blue current bold ellipse, white outlined planned ellipse |
+| Line node | `node_done` / `node_wip` / `node_plan` | Light green completed card, white card with blue border for current, light gray dashed planned card |
 
-- 每个阶段一个容器 `q1` .. `q4`，标签写 `Phase N · Qx (月份区间) [状态]`；容器内 `ms` + 3 条线节点（如 `prod` / `tech` / `biz`，可换成业务对应的三条线）各两行标签：`[条线] 事项` + `职责 / 产出`。
-- 里程碑标签两行：`● / ▶ / ○ / ★ + 月份里程碑` + `版本 / 主题`；里程碑之间用 `axis_done`（绿，4px）、`axis_wip`（蓝，4px 流动）、`axis_plan`（灰，3px 虚线）连接，标签写 `Qx → Qy 主题`。
-- 同一泳道跨阶段连线 `q1.prod -> q2.prod` 等，用 `route_done`（绿实线）、`route_wip`（蓝实线流动）、`route_plan`（灰虚线）；标签 2–6 字。
-- 跨线依赖 `q1.tech -> q2.prod` 等用 `dep_line`（橙色虚线），只画向前依赖，标签说明依赖内容（如「云底座支撑订阅」）。
-- 顶部保留 `title` markdown 标题块（`near: top-center`、透明无边框）：一级标题写图名（可附英文名），下一行说明「顶部粗轴：时间里程碑 | 横向实/虚线：条线演进路径 | 跨线箭头：前置依赖解锁」。
+- One container per phase `q1` .. `q4`, label formatted `Phase N · Qx (month range) [status]`; inside the container, `ms` + 3 line nodes (e.g. `prod` / `tech` / `biz`, replaceable with the three lines relevant to the business) each with two-line labels: `[line] item` + `responsibility / deliverable`.
+- Milestone labels are two lines: `● / ▶ / ○ / ★ + month milestone` + `version / theme`; connect milestones with `axis_done` (green, 4px), `axis_wip` (blue, 4px animated), `axis_plan` (gray, 3px dashed), labeled `Qx → Qy theme`.
+- Same-line cross-phase connections `q1.prod -> q2.prod`, etc., use `route_done` (solid green), `route_wip` (solid blue animated), `route_plan` (dashed gray); labels 2–6 CJK (about 4–12 Latin) characters.
+- Cross-line dependencies `q1.tech -> q2.prod`, etc., use `dep_line` (orange dashed), only forward dependencies, with labels explaining the dependency (e.g. "Cloud foundation supports subscription").
+- Keep the `title` markdown title block at the top (`near: top-center`, transparent, no border): H1 is the diagram name (may include an English name); the next line explains "Top thick axis: time milestones | Horizontal solid/dashed lines: line evolution paths | Cross-line arrows: prerequisite dependency unlock".
 
-**布局与固定顺序**
+**Layout and fixed order**
 
-- 固定 `layout-engine: elk`、`direction: right`、`pad: 32`。
-- 每阶段容器写 `grid-rows: 4`（= 1 里程碑 + 3 条线节点），让节点自上而下竖排；**不要**写 `ms -> prod -> tech -> biz` 的隐藏链并依赖 `direction: down` 类：内置 D2 v0.11.0 下容器方向会被画板 `direction: right` 覆盖，节点横排会把画布撑到 5000px 以上、缩放降到 20% 左右。
-- 阶段之间显式写隐藏连线 `q1 -> q2`、`q2 -> q3`、`q3 -> q4`（`class: spacer`，`style.opacity: 0`）固定横向顺序；缺少这些容器级连线时，仅靠内部节点的跨阶段连线会把阶段容器竖排堆叠。
-- 预算：3–5 个阶段，每阶段 1 个里程碑 + 2–4 条线节点，总计 ≤ 26 个形状（含标题块与容器）。
+- Fixed `layout-engine: elk`, `direction: right`, `pad: 32`.
+- Each phase container writes `grid-rows: 4` (= 1 milestone + 3 line nodes) so nodes stack vertically; **do not** write a hidden chain like `ms -> prod -> tech -> biz` and rely on `direction: down`: under built-in D2 v0.11.0 the container direction is overridden by the artboard's `direction: right`, and horizontal nodes stretch the canvas beyond 5000px with zoom dropping to around 20%.
+- Between phases, explicitly add hidden connections `q1 -> q2`, `q2 -> q3`, `q3 -> q4` (`class: spacer`, `style.opacity: 0`) to fix horizontal order; without these container-level connections, only cross-phase connections between inner nodes would stack the phase containers vertically.
+- Budget: 3–5 phases, 1 milestone + 2–4 line nodes per phase, ≤ 26 shapes total (including title block and containers).
 
-**自检与交付**
+**Self-check and delivery**
 
-- 构建后查看完整 PNG：四阶段横向排开、阶段内里程碑与三条线竖排对齐、顶部时间轴颜色连续、同线连线不穿过节点、跨线依赖清晰且不压文字。
-- 页面默认打开静态图；如需动态效果加 `--animated`，页面内可切换背景、边框与划线风格，动态模式可导出 GIF。
+- After building, look at the full PNG: four phases laid out horizontally, milestones and three lines aligned vertically within each phase, top timeline axis colors continuous, same-line connections not crossing nodes, cross-line dependencies clear and not overlapping text.
+- The page opens in static mode by default; add `--animated` for animated effects; background, border, and line styles can be switched in the page, and animated mode can export GIF.
 
-### 状态机图（state-machine）：统一黑色起止点与生成规则
+### State machine (state-machine): unified black start/end dots and generation rules
 
-状态机图沿用统一配色 classes 与顶层 `style`，但起止点改用**统一黑色起点 / 黑色终点**，不再用白底 `start` 椭圆表示业务状态。
+The state machine diagram keeps the unified color classes and top-level `style`, but uses a **unified black start / black end**, no longer using white `start` ellipses to represent business states.
 
-- 起点类 `start_dot`：`shape: circle`、`fill: "#111827"`、`stroke: "#111827"`、`stroke-width: 2`；节点写 `begin: "" {class: start_dot; width: 18; height: 18}`（空标签实心黑圆）。
-- 终点类 `end_dot`：在 `start_dot` 基础上加 `double-border: true`；节点写 `end: "" {class: end_dot; width: 20; height: 20}`（黑色双环圆，略大于起点）。
-- 业务状态用默认矩形，核心状态用 `class: core`；初始业务状态与终态也用默认矩形，不再挂 `class: start`。
-- 黑色起点用 `main` 连到首个业务状态，标签写触发事件（如「下单」「设备入库」）；末状态用 `main` 连到黑色终点（如「流程结束」「退役完成」）。有多个业务终态时，都分别用 `main` 汇入同一个黑色终点。
-- 其余规则不变：固定 `layout-engine: dagre`、`direction: down`；每条转换带事件标签（动词开头、≤ 8 字）；正常主路径 `main`、异常/取消 `warn`、自动/定时 `async`；状态 key 用英文、label 用中文；状态总数（含 `begin` / `end`）4–12 个、转换 ≤ 18 条。
+- Start class `start_dot`: `shape: circle`, `fill: "#111827"`, `stroke: "#111827"`, `stroke-width: 2`; node written `begin: "" {class: start_dot; width: 18; height: 18}` (empty-label solid black circle).
+- End class `end_dot`: adds `double-border: true` on top of `start_dot`; node written `end: "" {class: end_dot; width: 20; height: 20}` (black double-ring circle, slightly larger than the start).
+- Business states use the default rectangle, key states use `class: core`; the initial business state and final states also use the default rectangle and no longer carry `class: start`.
+- The black start connects to the first business state with `main`, labeled with the trigger event (e.g. "Place order", "Device check-in"); terminal states connect to the black end with `main` (e.g. "Process ended", "Decommission complete"). With multiple business final states, each connects into the same black end with `main`.
+- Other rules unchanged: fixed `layout-engine: dagre`, `direction: down`; each transition carries an event label (starts with a verb, ≤ 8 CJK or about 16 Latin characters); normal main path `main`, error/cancel `warn`, automatic/scheduled `async`; state keys use English, labels follow the language of the request; total states (including `begin` / `end`) 4–12, transitions ≤ 18.
 
-### 数据管道图（data-pipeline）：流批一体数据管道样式与生成规则
+### Data pipeline diagram (data-pipeline): unified batch/stream pipeline style and generation rules
 
-数据管道图采用「六列分层 + 底部治理平面」的流批一体湖仓样式：**顶部标题说明四种链路颜色，六列阶段从左到右横排，每列三个节点竖排，实时流与离线批处理并行，底部治理平面承接调度、血缘与质量稽核**。不套用其他模板的统一白卡片风格块，也不写 `theme-overrides`。
+The data pipeline diagram uses the "six-column layering + bottom governance plane" unified batch/stream lakehouse style: **the top title explains the four link colors, six stage columns run left to right, three nodes per column stack vertically, real-time stream and offline batch run in parallel, and the bottom governance plane handles scheduling, lineage, and quality auditing**. It does not apply other templates' unified white-card style block, nor write `theme-overrides`.
 
-**列与节点**
+**Columns and nodes**
 
-| 列容器 | 含义 | 节点（示例） |
+| Column container | Meaning | Nodes (example) |
 |---|---|---|
-| `sources` | 数据源（灰蓝虚线） | 外部接口与文件、核心业务数据库、客户端埋点日志 |
-| `ingestion` | 采集同步（橙色） | 离线数据同步、变更数据捕获、日志采集代理 |
-| `compute` | 总线计算（蓝色） | 离线批计算引擎、分布式消息总线、实时流计算引擎 |
-| `lakehouse` | 分层湖仓（绿色） | ODS / Bronze、DWD / Silver、DWS / Gold |
-| `serving` | 服务引擎（紫色） | 极速分析引擎、特征与向量库、统一数据服务 |
-| `apps` | 业务应用（紫色） | BI 看板与大屏、AI 与风控推理、业务触达与运营 |
+| `sources` | Data sources (gray-blue dashed) | External APIs and files, core business database, client tracking logs |
+| `ingestion` | Ingestion & sync (orange) | Offline data sync, change data capture, log collection agent |
+| `compute` | Bus compute (blue) | Offline batch compute engine, distributed message bus, real-time stream compute engine |
+| `lakehouse` | Layered lakehouse (green) | ODS / Bronze, DWD / Silver, DWS / Gold |
+| `serving` | Serving engine (purple) | Fast analytics engine, feature & vector store, unified data service |
+| `apps` | Business applications (purple) | BI dashboards & big screens, AI & risk inference, business outreach & operations |
 
-- 每列用 `col_base`（`grid-columns: 1`、`grid-rows: 3`、`grid-gap: 28`）竖排 3 个节点；某列节点数不同时同步改该列 `grid-rows`。
-- 节点类：`box_node`（普通处理/应用矩形）、`db_node`（数据库圆柱，`height: 112` 保证两行标签落在柱体上而不是底部椭圆）、`queue_node`（消息队列 Kafka）、`lake_bronze` / `lake_silver` / `lake_gold`（`stored-data` 分层湖仓，浅黄 / 浅灰 / 琥珀）、`gov_node`（治理平面卡片）。
-- 列内节点带标签连线时（`compute` 的 kafka → spark / flink、`lakehouse` 的 bronze → silver → gold），在该列容器写 `grid-gap: 64`，避免标签压线；无标签列保持 28。
-- 用 `stored-data` 而不是已弃用的 `stored_data`；治理连线用普通 `->` 箭头，不要写 `source-arrowhead.shape: triangle` / `target-arrowhead.shape: none`（D2 会告警且方向不明确）。
+- Each column uses `col_base` (`grid-columns: 1`, `grid-rows: 3`, `grid-gap: 28`) to stack 3 nodes; when a column's node count differs, adjust that column's `grid-rows` accordingly.
+- Node classes: `box_node` (regular processing/application rectangle), `db_node` (database cylinder, `height: 112` keeps two-line labels on the barrel instead of the bottom ellipse), `queue_node` (message queue Kafka), `lake_bronze` / `lake_silver` / `lake_gold` (`stored-data` layered lakehouse, pale yellow / light gray / amber), `gov_node` (governance plane card).
+- When nodes within a column have labeled connections (`compute`'s kafka → spark / flink, `lakehouse`'s bronze → silver → gold), write `grid-gap: 64` on that column container to avoid labels pressing on lines; keep 28 for unlabeled columns.
+- Use `stored-data` instead of the deprecated `stored_data`; governance connections use plain `->` arrows — don't write `source-arrowhead.shape: triangle` / `target-arrowhead.shape: none` (D2 warns and the direction becomes ambiguous).
 
-**连线与布局**
+**Connections and layout**
 
-- 连线语义固定：橙虚线 `stream_line` = 实时流式链路（秒级，流动动画）；蓝实线 `batch_line` = 离线批处理链路（T+1）；紫实线 `serve_line` = 数据服务与消费；黄点线 `gov_line` = 调度与数据治理。
-- 外层 `pipeline` 容器写 `grid-rows: 1`、`grid-columns: 6`、`grid-gap: 52`，透明无边框；底部 `governance` 容器写 `grid-rows: 1`、`grid-columns: 3`、`grid-gap: 20`，由 `compute` / `lakehouse` 用 `gov_line` 连入 airflow / catalog / dq。
-- 顶部保留 `title` markdown 标题块（`near: top-center`、透明无边框）：一级标题写图名（可附英文名），下一行写「橙虚线：实时流式链路 | 蓝实线：离线批处理链路 | 紫实线：数据服务与消费 | 黄点线：调度与数据治理」。
-- 固定 `layout-engine: tala`、`direction: down`、`pad: 32`；tala 负责六列容器与底部治理平面的整齐排布。
-- 预算：6 列 × 3 节点 + 3 个治理节点，总形状约 30；某阶段不需要时整列删除并同步调整 `pipeline` 的 `grid-columns`。
+- Connection semantics fixed: orange dashed `stream_line` = real-time streaming (second-level, flow animation); blue solid `batch_line` = offline batch processing (T+1); purple solid `serve_line` = data serving and consumption; yellow dotted `gov_line` = scheduling and data governance.
+- The outer `pipeline` container writes `grid-rows: 1`, `grid-columns: 6`, `grid-gap: 52`, transparent without border; the bottom `governance` container writes `grid-rows: 1`, `grid-columns: 3`, `grid-gap: 20`, connected from `compute` / `lakehouse` via `gov_line` into airflow / catalog / dq.
+- Keep the `title` markdown title block at the top (`near: top-center`, transparent, no border): H1 is the diagram name (may include an English name); the next line reads "Orange dashed: real-time streaming | Blue solid: offline batch | Purple solid: data serving & consumption | Yellow dotted: scheduling & data governance".
+- Fixed `layout-engine: tala`, `direction: down`, `pad: 32`; tala handles tidy arrangement of the six column containers and the bottom governance plane.
+- Budget: 6 columns × 3 nodes + 3 governance nodes, about 30 shapes total; when a stage isn't needed, delete the whole column and adjust `pipeline`'s `grid-columns` accordingly.
 
-**自检与交付**
+**Self-check and delivery**
 
-- 构建后查看完整 PNG：六列横向对齐、每列三节点竖排、实时流与离线批处理颜色清晰、治理连线落在底部治理平面、无标签压线。
-- 页面默认打开静态图；如需动态效果加 `--animated`，页面内可切换背景、边框与划线风格，动态模式可导出 GIF。
+- After building, look at the full PNG: six columns aligned horizontally, three nodes stacked vertically per column, real-time stream and offline batch colors clear, governance connections landing on the bottom governance plane, no labels pressing on lines.
+- The page opens in static mode by default; add `--animated` for animated effects; background, border, and line styles can be switched in the page, and animated mode can export GIF.
 
-### 部署架构图（deployment）：企业级高可用部署样式与生成规则
+### Deployment architecture (deployment): enterprise high-availability deployment style and generation rules
 
-部署架构图采用「五层平面纵向堆叠 + Multi-AZ 双活 + 独立运维平面」的企业级高可用样式：**顶部标题说明双活容灾主题，五个 `width: 1120` 的平面自上而下对齐，每层用 grid 排卡片，蓝色业务流、青绿数据访问、橙色虚线心跳/复制、琥珀点线运维连接干线分明**。不套用其他模板的统一白卡片风格块，也不写 `theme-overrides`。
+The deployment architecture diagram uses the "five vertically stacked planes + Multi-AZ dual-active + separate ops plane" enterprise high-availability style: **the top title explains the dual-active disaster-recovery theme, five `width: 1120` planes align top to bottom, each layer arranges cards with grid, and blue business flow, teal data access, orange dashed heartbeat/replication, and amber dotted ops connections are clearly distinguished**. It does not apply other templates' unified white-card style block, nor write `theme-overrides`.
 
-**五个平面与节点**
+**Five planes and nodes**
 
-| 平面 | 容器类 | 内容 |
+| Plane | Container class | Content |
 |---|---|---|
-| 01 公网与边缘接入层 | `tier_edge`（3 列） | 终端用户流量、CDN & WAF、智能 DNS |
-| 02 DMZ 边界负载均衡区 | `tier_dmz`（2 列） | 主负载均衡 SLB-01（AZ-1）、备负载均衡 SLB-02（AZ-2） |
-| 03 核心业务计算集群 | `tier_compute`（2 列） | `az_box` 可用区 A/B，每个 2 台 `host_node`，每台 2 个 `pod_card` |
-| 04 私有数据存储与中间件区 | `tier_data`（4 列） | Redis Cluster、MySQL Primary、MySQL Replica、Kafka Cluster |
-| 05 统一运维与可观测平面 | `tier_ops`（4 列） | 堡垒机与密钥中心、镜像与配置中心、日志与链路追踪、全栈监控告警 |
+| 01 Public network & edge access | `tier_edge` (3 columns) | End-user traffic, CDN & WAF, smart DNS |
+| 02 DMZ boundary load balancing | `tier_dmz` (2 columns) | Primary load balancer SLB-01 (AZ-1), standby SLB-02 (AZ-2) |
+| 03 Core business compute cluster | `tier_compute` (2 columns) | `az_box` availability zones A/B, each with 2 `host_node`s, each with 2 `pod_card`s |
+| 04 Private data storage & middleware | `tier_data` (4 columns) | Redis Cluster, MySQL Primary, MySQL Replica, Kafka Cluster |
+| 05 Unified ops & observability plane | `tier_ops` (4 columns) | Bastion & key center, image & config center, log & tracing, full-stack monitoring & alerting |
 
-- 节点类：`edge_card` / `dmz_card` / `pod_card` / `ops_card` 矩形卡片、`db_card` 圆柱、`mq_card` 队列；卡片标签写两到三行「名称 + 规格/端口」。
-- `main_plane` 用 `main_stack`（`direction: down`、透明无边框）纵向堆叠 01–04 层；`ops_plane` 独立放在底部；容器类自带 `width: 1120`、`grid-columns` / `grid-rows` / `grid-gap`。
-- `db_card` 三行标签必须遵守「圆柱标签全局规则」，用 `height: 157`（推荐值）；两行标签时降到 112（推荐 120）。
+- Node classes: `edge_card` / `dmz_card` / `pod_card` / `ops_card` rectangles, `db_card` cylinder, `mq_card` queue; card labels use two to three lines "name + spec/port".
+- `main_plane` uses `main_stack` (`direction: down`, transparent, no border) to stack layers 01–04 vertically; `ops_plane` sits independently at the bottom; container classes come with `width: 1120` and `grid-columns` / `grid-rows` / `grid-gap`.
+- `db_card` three-line labels must obey the "global cylinder label rule", using `height: 157` (recommended); for two-line labels drop to 112 (recommended 120).
 
-**连线与间距**
+**Connections and spacing**
 
-- 线型语义：`biz_line` 蓝色实线业务流量（HTTPS 回源、AZ 流量）、`data_line` 青绿实线数据访问（缓存、主从库、消息）、`ha_line` 橙色虚线心跳与主从复制（`animated: true`）、`ops_line` 琥珀点线运维与监控（SSH、镜像配置、日志、Metrics）。
-- 间距按标签留足，避免 `build.mjs` 的短连线告警：`tier_edge` 的 `grid-gap: 104` 容纳「HTTPS :443 / 智能解析」；`tier_dmz` 的 `grid-gap: 110` 容纳「VRRP 心跳」；`az_box` 的 `grid-gap: 64` 容纳「服务路由分发」。
-- `host_node` 内 `ing → gw`、`ord → pay` 以及 `db_master → db_slave` 不写连线标签（卡片已标注 HTTP/gRPC 端口，橙色虚线表达主从复制）；20px 间距放不下文字标签，写标签会压线并触发告警。
-- 顶部保留 `title` markdown 标题块（`near: top-center`、`fill: transparent`、`stroke-width: 0`）：一级标题写图名，下一行写「Multi-AZ 双活容灾 · 网络纵深隔离 · 统一运维与可观测」类摘要；`vars.title` 与标题一致。
-- 固定 `layout-engine: tala`、`theme: 0`、`direction: down`、`pad: 28`；预算约 34 个形状 / 23 条连线，可读性缩放约 75%。
-- 自检与交付：构建后查看完整 PNG，确认五层横向对齐、双可用区对称、圆柱标签在柱体上、运维点线不穿越业务标签，自检通过后再交付。
+- Line semantics: `biz_line` solid blue business traffic (HTTPS origin fetch, AZ traffic), `data_line` solid teal data access (cache, primary/replica DB, messages), `ha_line` dashed orange heartbeat and primary-replica replication (`animated: true`), `ops_line` dotted amber ops and monitoring (SSH, image config, logs, Metrics).
+- Reserve enough spacing for labels to avoid `build.mjs` short-connection warnings: `tier_edge`'s `grid-gap: 104` fits "HTTPS :443 / smart resolution"; `tier_dmz`'s `grid-gap: 110` fits "VRRP heartbeat"; `az_box`'s `grid-gap: 64` fits "service route dispatch".
+- Inside `host_node`, `ing → gw`, `ord → pay`, and `db_master → db_slave` have no connection labels (cards already note HTTP/gRPC ports, and the orange dashed line expresses primary-replica replication); a 20px gap can't fit text labels, and adding them presses on lines and triggers warnings.
+- Keep the `title` markdown title block at the top (`near: top-center`, `fill: transparent`, `stroke-width: 0`): H1 is the diagram name; the next line is a summary like "Multi-AZ dual-active disaster recovery · defense-in-depth network isolation · unified ops & observability"; `vars.title` matches the title.
+- Fixed `layout-engine: tala`, `theme: 0`, `direction: down`, `pad: 28`; budget about 34 shapes / 23 connections, readability zoom about 75%.
+- Self-check and delivery: after building, look at the full PNG and confirm five layers align horizontally, dual availability zones are symmetric, cylinder labels sit on the barrel, and ops dotted lines don't cross business labels; deliver after self-check passes.
 
-### 组件架构图（microservices）：电商微服务组件样式与生成规则
+### Component architecture (microservices): e-commerce microservice component style and generation rules
 
-组件架构图采用「四平面 + 2×4 核心服务矩阵 + 右侧支撑列」的电商微服务组件样式：**顶部标题说明四种连线语义，主栈自上而下为接入层、核心服务矩阵、存储与事件总线，外部通道与可观测平面竖排在右侧**。不套用其他模板的统一白卡片风格块，也不写 `theme-overrides`。
+The component architecture diagram uses the "four planes + 2×4 core service matrix + right-side support column" e-commerce microservice component style: **the top title explains the four connection semantics, the main stack top to bottom is the access layer, core service matrix, and storage & event bus, while external channels and the observability plane stack vertically on the right**. It does not apply other templates' unified white-card style block, nor write `theme-overrides`.
 
-**四个平面**
+**Four planes**
 
-| 平面 | 容器类 | 内容 |
+| Plane | Container class | Content |
 |---|---|---|
-| 01 终端接入与统一网关层 | `tier_edge`（4 列横排） | 全渠道终端、统一 API 网关、电商 BFF、开放与回调网关 |
-| 02 核心电商微服务集群 | `tier_core`（2 行，每行 4 个服务） | 行 A：用户 / 营销 / 订单 / 物流；行 B：商品 / 库存 / 支付 / 财务 |
-| 03 数据持久化与异步事件总线 | `tier_data`（4 列横排） | Redis 缓存、MySQL 分库、Kafka 事件总线、TiDB 账务库 |
-| 04 外部通道与横切支撑 | `tier_ops`（1 列 × 4 行，右侧竖排） | 可观测平台、第三方物流网关、第三方支付通道、统一消息触达 |
+| 01 Terminal access & unified gateway | `tier_edge` (4 columns horizontal) | Omnichannel terminals, unified API gateway, e-commerce BFF, open & callback gateway |
+| 02 Core e-commerce microservice cluster | `tier_core` (2 rows, 4 services per row) | Row A: user / marketing / order / logistics; Row B: product / inventory / payment / finance |
+| 03 Data persistence & async event bus | `tier_data` (4 columns horizontal) | Redis cache, sharded MySQL, Kafka event bus, TiDB ledger DB |
+| 04 External channels & cross-cutting support | `tier_ops` (1 column × 4 rows, vertical on the right) | Observability platform, third-party logistics gateway, third-party payment channel, unified message outreach |
 
-- 节点类：`edge_card` 接入卡片、`svc_base`（蓝）/ `svc_promo`（紫）/ `svc_core`（靛蓝加粗）/ `svc_fulfill`（青绿）/ `svc_fin`（橙）业务服务、`db_card` 圆柱、`mq_card` 队列、`ops_card` 支撑卡片。
-- `db_card` 两行标签遵守「圆柱标签全局规则」，用 `height: 120`（域模板原稿 76 会压到底部椭圆并被构建告警）。
-- 连线语义：`sync_line` 蓝色实线同步 RPC / HTTP、`data_line` 青绿实线数据存储读写、`async_line` 橙色虚线异步领域事件（`animated: true`）、`ext_line` 灰色点线外部生态与可观测。
+- Node classes: `edge_card` access card, `svc_base` (blue) / `svc_promo` (purple) / `svc_core` (indigo bold) / `svc_fulfill` (teal) / `svc_fin` (orange) business services, `db_card` cylinder, `mq_card` queue, `ops_card` support card.
+- `db_card` two-line labels obey the "global cylinder label rule"; use `height: 120` (the domain template's original 76 presses into the bottom ellipse and triggers a build warning).
+- Connection semantics: `sync_line` solid blue synchronous RPC / HTTP, `data_line` solid teal data storage reads/writes, `async_line` dashed orange async domain events (`animated: true`), `ext_line` dotted gray external ecosystem & observability.
 
-**布局与 grid 处理**
+**Layout and grid handling**
 
-- 固定 `layout-engine: tala`、`theme: 0`、`direction: right`、`pad: 36`。`main_stack` 容器（`class: main_stack`，`direction: down`、透明无边框）把 01–03 竖向堆叠；ELK 会颠倒 01–03 顺序并把 ops 平面放到主栈下方，因此模板改用 tala，不要切回 ELK。
-- **核心 2×4 矩阵不能直接用一个 8 节点 grid**：D2 的 grid 格子之间不能连边，否则节点会重叠只显示一半。改为 `tier_core`（`grid-rows: 2`、`grid-columns: 1`、`grid-gap: 16`）里放 `row_a`、`row_b` 两个 `core_row` 行容器（`grid-columns: 4`、`grid-rows: 1`、`grid-gap: 80`、`label: ""`），服务节点放在行容器内；行内和跨行连线写在 `core` 容器作用域，用 `row_a.order_svc`、`row_b.pay_svc` 这类路径引用。跨层连线写全路径，如 `edge.api_gw -> core.row_a.user_svc`、`core.row_b.inv_svc -> data.mysql`。
-- **间距与标签**：D2 的 `grid-gap` 也会成为网格外侧留白，gap 加大与容器宽度、高度一起膨胀。统一用 `grid-gap: 80` + `width: 1272`（4×210 卡片 + 5×80）；行内依赖标签压缩到 2 字（算价 / 核销 / 预占 / 收单 / 发货 / 入账）正好放进 80px 间距。若要写长标签，必须同步加大 gap / 卡片尺寸并重跑构建确认无短连线 warning。
-- `tier_ops` 保持 `grid-columns: 1`、`grid-rows: 4`、`grid-gap: 44`；外部连线从实际调用方出发（`logistics_svc → ext_logistics`、`pay_svc → pay_channel`、`kafka → notify_center`），不要汇总到适配层。
-- 顶部保留 `title` markdown 标题块（`near: top-center`、透明无边框）：一级标题写图名（可附英文名），下一行写四种线语义；`vars.title` 与标题一致。
-- 预算约 28 个形状 / 19 条连线，画布约 1931×1590，可读性缩放约 64%。构建后查看完整 PNG：确认 2×4 服务全部可见且不重叠、03 在 02 下方、04 在右侧、圆柱标签落在柱体上。
+- Fixed `layout-engine: tala`, `theme: 0`, `direction: right`, `pad: 36`. The `main_stack` container (`class: main_stack`, `direction: down`, transparent, no border) stacks 01–03 vertically; ELK reverses the order of 01–03 and puts the ops plane below the main stack, so the template uses tala — don't switch back to ELK.
+- **The core 2×4 matrix cannot be a single 8-node grid**: D2 grid cells cannot have connections, otherwise nodes overlap and only show half. Instead put `row_a` and `row_b` `core_row` row containers (`grid-columns: 4`, `grid-rows: 1`, `grid-gap: 80`, `label: ""`) inside `tier_core` (`grid-rows: 2`, `grid-columns: 1`, `grid-gap: 16`), and place service nodes inside the row containers; write intra-row and cross-row connections in the `core` container scope, referencing paths like `row_a.order_svc`, `row_b.pay_svc`. Write full paths for cross-layer connections, e.g. `edge.api_gw -> core.row_a.user_svc`, `core.row_b.inv_svc -> data.mysql`.
+- **Spacing and labels**: D2's `grid-gap` also becomes padding outside the grid, so increasing the gap inflates container width and height together. Use uniformly `grid-gap: 80` + `width: 1272` (4×210 cards + 5×80); intra-row dependency labels are compressed to 2 characters (price calc / voucher write-off / reservation / payment capture / shipment / posting) to fit exactly in the 80px gap. If you need longer labels, increase gap / card size accordingly and rerun the build to confirm no short-connection warnings.
+- `tier_ops` keeps `grid-columns: 1`, `grid-rows: 4`, `grid-gap: 44`; external connections start from the actual caller (`logistics_svc → ext_logistics`, `pay_svc → pay_channel`, `kafka → notify_center`) — don't aggregate them into an adapter layer.
+- Keep the `title` markdown title block at the top (`near: top-center`, transparent, no border): H1 is the diagram name (may include an English name); the next line explains the four line semantics; `vars.title` matches the title.
+- Budget about 28 shapes / 19 connections, canvas about 1931×1590, readability zoom about 64%. After building, look at the full PNG: confirm all 2×4 services are visible without overlap, 03 is below 02, 04 is on the right, and cylinder labels sit on the barrel.
 
-### 业务流程图（flowchart）：企业审批四阶段样式与生成规则
+### Business flow (flowchart): enterprise approval four-stage style and generation rules
 
-业务流程图采用「企业标准审批 + 四阶段纵向推进」样式：**顶部标题说明五类连线语义，四个阶段容器自上而下排列，每个阶段内节点从左到右横向展开，阶段内用橙色虚线形成退回闭环，阶段间用绿色实线衔接下一阶段入口**。不套用其他模板的统一白卡片风格块，也不写 `theme-overrides`。
+The business flow diagram uses the "enterprise standard approval + four-stage vertical progression" style: **the top title explains the five connection semantics, four stage containers are arranged top to bottom, nodes within each stage spread left to right, orange dashed lines form return loops inside a stage, and green solid lines connect to the next stage's entry**. It does not apply other templates' unified white-card style block, nor write `theme-overrides`.
 
-**四个阶段**
+**Four stages**
 
-| 阶段 | 容器类 | 典型内容 |
+| Stage | Container class | Typical content |
 |---|---|---|
-| 01 需求发起与预算初审 | `stage_1`（浅灰 `#F1F5F9`） | 开始 → 填报需求 → 部门初审 → 预算判断 → 预算修正退回 |
-| 02 寻源比价与合规审批 | `stage_2`（浅蓝 `#F4F8FF`） | 寻源比价 → 金额分级判断 → 常规审批 / 大额会签 → 终审判断 → 驳回关闭 |
-| 03 合同采购与到货验收 | `stage_3`（浅青 `#F0FDFA`） | 签发采购订单（doc）→ 供应商确认 → 到货登记 → 质检判断 → 异常退换 |
-| 04 财务对账与结算归档 | `stage_4`（浅琥珀 `#FFFBEB`） | 三单匹配对账（core）→ 票据一致判断 → 差异暂挂 → 结算付款 → 归档结束 |
+| 01 Request initiation & budget pre-review | `stage_1` (light gray `#F1F5F9`) | Start → fill request → department pre-review → budget decision → budget revision return |
+| 02 Sourcing & compliance approval | `stage_2` (light blue `#F4F8FF`) | Sourcing comparison → amount tiering → standard approval / large-amount countersign → final approval decision → reject & close |
+| 03 Contract procurement & goods acceptance | `stage_3` (light teal `#F0FDFA`) | Issue purchase order (doc) → supplier confirmation → delivery registration → QC decision → exception return/exchange |
+| 04 Finance reconciliation & settlement archive | `stage_4` (light amber `#FFFBEB`) | Three-way match reconciliation (core) → invoice consistency decision → discrepancy hold → settlement payment → archive & end |
 
-- 节点类：`start_node` 深色起始椭圆（`#1E293B` 白字）、`end_node` 绿色结束椭圆（`#059669` 白字）、`closed_node` 淡红驳回终止椭圆（`#FEF2F2` 红框红字）、`step_node` 白色步骤卡片、`core_node` 靛蓝核心步骤（2px 描边加粗）、`doc_node` 淡黄 `page` 产出文档、`warn_node` 橙色异常处理卡片、`decision_node` 紫色判断菱形（标签以"？"结尾）。
-- 连线语义：`main_line` 蓝色实线主干流程、`pass_line` 绿色实线校验通过、`branch_line` 紫色虚线分级分支、`loop_line` 橙色虚线异常退回闭环、`reject_line` 红色虚线驳回终止；判断节点的出边必须带标签（`否：...` / `是：...` + 条件说明）。五类连线类都带 `animated: true`（页面默认静态图，切到动态模式时沿箭头流动），改写时不要删，否则动态模式没有任何连线动画。
+- Node classes: `start_node` dark start ellipse (`#1E293B` white text), `end_node` green end ellipse (`#059669` white text), `closed_node` pale red rejected-terminal ellipse (`#FEF2F2` red border, red text), `step_node` white step card, `core_node` indigo core step (2px bold stroke), `doc_node` pale yellow `page` output document, `warn_node` orange exception-handling card, `decision_node` purple decision diamond (labels end with "?").
+- Connection semantics: `main_line` solid blue main flow, `pass_line` solid green validation passed, `branch_line` dashed purple tiered branch, `loop_line` dashed orange exception return loop, `reject_line` dashed red reject & terminate; outgoing edges of decision nodes must carry labels (`No: ...` / `Yes: ...` + condition description). All five connection classes have `animated: true` (the page opens static by default; in animated mode they flow along arrows); don't delete this when adapting, otherwise animated mode has no connection animation at all.
 
-**布局与连线处理**
+**Layout and connection handling**
 
-- 固定 `layout-engine: tala`、`theme: 0`、`pad: 36`、`direction: down`。外层 `flow` 容器挂 `stage_grid`（`grid-columns: 1`、`grid-rows: 4`、`grid-gap: 44`、透明无边框）把 `p1`–`p4` 四个阶段容器按书写顺序自上而下排开；每个阶段容器类带 `direction: right`，让阶段内节点横向展开。
-- 阶段内的回退闭环（预算不足退回调整、质检异常重新交付、票据差异补票重对）写在阶段容器内部，由阶段容器隔离；tala 下四个阶段容器等宽对齐，阶段内节点按回退环自动排布（tala 不严格遵守容器内 `direction: right`，带闭环的阶段可能排成纵向小环）。不要改回 `elk` / `dagre`。
-- tala 会把放不进椭圆内切区域的标签挪到形状外（`OUTSIDE_TOP_CENTER`），因此 `start_node` / `end_node` / `closed_node` 类写死 `label.near: center-center`，改写时不要删。
-- tala 下 `p1`–`p4` 等宽竖排，外形与泳道图相同；`build.mjs` 的泳道识别会跳过挂 `stage_grid` 的外层容器，不会按泳道重排卡片与连线。
-- 跨阶段主链用 `pass_line` 从判断节点连到下一阶段入口节点（如 `p1.budget_gate -> p2.sourcing`、`p2.approve_gate -> p3.po_doc`、`p3.qc_gate -> p4.reconcile`），连线标签写「是：通过说明，进入下阶段」。
-- 顶部保留 `title` markdown 标题块（`near: top-center`、透明无边框）：一级标题写图名（可附英文名），下一行写五类连线语义；`vars.title` 与标题一致。
-- 预算约 27 个形状 / 24 条连线，画布约 1936×1900，可读性缩放约 64%；构建与自检后查看完整 PNG，确认四阶段自上而下、阶段内节点不重叠、判断标签可读。
+- Fixed `layout-engine: tala`, `theme: 0`, `pad: 36`, `direction: down`. The outer `flow` container carries `stage_grid` (`grid-columns: 1`, `grid-rows: 4`, `grid-gap: 44`, transparent, no border) to lay out the four stage containers `p1`–`p4` top to bottom in written order; each stage container class carries `direction: right` so nodes spread horizontally within a stage.
+- Intra-stage return loops (insufficient budget return to adjust, QC exception redelivery, invoice discrepancy re-reconcile) are written inside the stage container and isolated by it; under tala the four stage containers align at equal width, and nodes within a stage auto-arrange around loops (tala doesn't strictly obey `direction: right` inside a container; stages with loops may arrange as small vertical loops). Don't switch back to `elk` / `dagre`.
+- tala moves labels that don't fit inside an ellipse's inscribed area outside the shape (`OUTSIDE_TOP_CENTER`), so `start_node` / `end_node` / `closed_node` hard-code `label.near: center-center`; don't delete them when adapting.
+- Under tala, `p1`–`p4` are equal-width and vertical, shaped like the swimlane diagram; `build.mjs`'s swimlane detection skips outer containers carrying `stage_grid`, so it won't reroute cards and connections as a swimlane.
+- Inter-stage main chain uses `pass_line` from decision nodes to the next stage's entry node (e.g. `p1.budget_gate -> p2.sourcing`, `p2.approve_gate -> p3.po_doc`, `p3.qc_gate -> p4.reconcile`), with labels like "Yes: passed, enter next stage".
+- Keep the `title` markdown title block at the top (`near: top-center`, transparent, no border): H1 is the diagram name (may include an English name); the next line explains the five connection semantics; `vars.title` matches the title.
+- Budget about 27 shapes / 24 connections, canvas about 1936×1900, readability zoom about 64%; after building and self-checking, inspect the full PNG to confirm four stages top to bottom, no overlap within stages, and readable decision labels.
 
-### CI/CD 流水线图（cicd）：深色 DevSecOps 样式与生成规则
+### CI/CD pipeline diagram (cicd): dark DevSecOps style and generation rules
 
-CI/CD 流水线采用「上层四阶段横排 + 下方平台底座」的深色工程风（Midnight Engineering）：**画布 `#0B1120`、阶段列 `#111827`、卡片 `#1E293B`、浅色文字，顶部标题说明四类连线语义**。自带专属 classes，不写 `theme-overrides`，也不使用共用白卡片 classes。
+The CI/CD pipeline uses the dark engineering style (Midnight Engineering) of "four stages on top + platform base below": **canvas `#0B1120`, stage columns `#111827`, cards `#1E293B`, light text; the top title explains the four connection semantics**. It has its own dedicated classes, doesn't write `theme-overrides`, and doesn't use the shared white-card classes.
 
-**结构与样式**
+**Structure and styling**
 
-| 区块 | 容器类 | 内容 |
+| Block | Container class | Content |
 |---|---|---|
-| 外层 | `pipeline_stack`（`direction: down`、透明无边框） | 上下堆叠 `stages` 与 `platform` |
-| 01–04 阶段 | `stages_grid`（1 行 4 列、`grid-gap: 48`） | s1 持续集成、s2 制品与配置、s3 预发验证、s4 生产发布 |
-| 每个阶段列 | `col_base`（1 列 4 行、`grid-gap: 24`） | 阶段内 4 个节点，用 `style.stroke` / `style.font-color` 写本阶段色 |
-| 05 平台底座 | `platform_bar`（1 行 4 列、虚线深色条） | 密钥签名、策略审计、压测资源池、监控播报 |
+| Outer | `pipeline_stack` (`direction: down`, transparent, no border) | Stacks `stages` and `platform` |
+| Stages 01–04 | `stages_grid` (1 row, 4 columns, `grid-gap: 48`) | s1 continuous integration, s2 artifacts & config, s3 staging verification, s4 production release |
+| Each stage column | `col_base` (1 column, 4 rows, `grid-gap: 24`) | 4 nodes per stage; use `style.stroke` / `style.font-color` for the stage color |
+| 05 Platform base | `platform_bar` (1 row, 4 columns, dashed dark bar) | Key signing, policy audit, load-test resource pool, monitoring broadcast |
 
-- 节点类：`card_pill_start` 蓝色起点胶囊（源码提交）、`card_pill_end` 绿色终点胶囊（全量上线）、`card_std` 常规步骤、`card_gate` 琥珀门禁（◆ 开头）、`card_store` 紫色制品（[制品] 开头）、`card_rollback` 红虚线回滚（↺ 开头）、`card_ops` 底座卡片。
-- 连线语义：`step_line` 蓝实线阶段内步进、`handoff_line` 绿动效跨阶段晋级（`animated: true`）、`rollback_line` 红虚线 SLO 异常回滚、`ops_line` 琥珀点线平台支撑。
+- Node classes: `card_pill_start` blue start pill (source commit), `card_pill_end` green end pill (full rollout), `card_std` regular step, `card_gate` amber gate (starts with ◆), `card_store` purple artifact (starts with [Artifact]), `card_rollback` red dashed rollback (starts with ↺), `card_ops` base card.
+- Connection semantics: `step_line` solid blue in-stage step, `handoff_line` animated green cross-stage promotion (`animated: true`), `rollback_line` dashed red SLO exception rollback, `ops_line` dotted amber platform support.
 
-**布局要点**
+**Layout notes**
 
-- 固定 `layout-engine: tala`、`theme: 200`、`pad: 36`、`direction: down`。tala 下三条跨阶段 `handoff_line` 走直角折线、不穿过卡片（ELK 会画成穿过 02/03 列卡片的斜线），不要改回 `elk`。
-- **平台底座必须沉到下方**：`platform` 与 `stages` 是 `pipeline_stack` 的兄弟节点，且补一条隐藏边 `stages -> platform: {style.opacity: 0}`。只靠四条 `ops_line` 时布局引擎可能把底座排到画布右侧，四条运维线横穿 03/04 阶段列。隐藏边不参与页面动画。
-- **底座与阶段列逐列对齐**：`card_ops` 宽 268（= s1–s3 阶段列宽：卡片 220 + 两侧内边距），最后一个底座节点单独写 `width: 656`（= s4 两列子网格宽），`platform_bar` 的 `grid-gap: 48` 与 `stages_grid` 一致；这样底座与阶段区等宽，四条 `ops_line` 从各列中心垂直落到正下方的底座卡片。底座卡片按默认 242 宽时 tala 会把底座压窄并靠左，04 列下方空出一截。改了阶段卡片宽度或 s4 网格时同步调整这两个宽度。
-- **底座标题放底部**：`platform_bar` 写 `label.near: bottom-center`。标题在顶部时四条竖向运维线会穿过标题文字。
-- **生产发布列用 2×2 子网格**：`s4` 覆盖 `grid-rows: 2`、`grid-columns: 2`、`grid-gap: 72`，四张卡片按书写顺序填成「金丝雀灰度 → SLO 巡检」上排、「全量上线 / 异常回滚」下排。单列 4 行时 `健康` 与 `异常` 两条出边共用同一竖轴，标签叠在中间卡片上、回滚线还会穿过全量上线卡片；`grid-gap` 需 ≥ 72 才能放下 `健康` / `异常` 两个标签（无标签的 24px 不够，会触发短连线 warning）。
-- 顶部保留 `title` markdown 标题块（`near: top-center`、透明无边框）：一级标题写图名（可附英文名），下一行写四类连线语义；`vars.title` 与标题一致。
-- 预算约 28 个形状 / 20 条连线，画布约 1896×1169，可读性缩放约 65%；构建与自检后查看完整 PNG，确认四阶段横排、生产列分支不重叠、底座卡片与阶段列对齐、四条运维线垂直不横穿阶段列。
+- Fixed `layout-engine: tala`, `theme: 200`, `pad: 36`, `direction: down`. Under tala the three cross-stage `handoff_line`s use orthogonal polylines and don't cross cards (ELK draws slanted lines crossing the 02/03 column cards); don't switch back to `elk`.
+- **The platform base must sink to the bottom**: `platform` and `stages` are siblings under `pipeline_stack`, plus a hidden edge `stages -> platform: {style.opacity: 0}`. With only the four `ops_line`s, the layout engine may place the base to the right of the canvas, with four ops lines crossing stage columns 03/04 horizontally. The hidden edge doesn't participate in page animation.
+- **Base aligns column by column with stage columns**: `card_ops` is 268 wide (= s1–s3 stage column width: card 220 + padding on both sides), the last base node writes `width: 656` separately (= s4 two-column subgrid width), and `platform_bar`'s `grid-gap: 48` matches `stages_grid`; this makes the base the same width as the stage area, with the four `ops_line`s dropping vertically from each column center onto the base card directly below. With default 242-wide base cards, tala narrows the base and pushes it left, leaving a gap under column 04. Adjust both widths when changing stage card width or the s4 grid.
+- **Put the base title at the bottom**: `platform_bar` writes `label.near: bottom-center`. With the title at the top, the four vertical ops lines would cross the title text.
+- **Use a 2×2 subgrid for the production release column**: `s4` overrides `grid-rows: 2`, `grid-columns: 2`, `grid-gap: 72`, and the four cards fill in written order into row 1 "Canary release → SLO check" and row 2 "Full rollout / Exception rollback". With a single column of 4 rows, the `Healthy` and `Exception` outgoing edges share one vertical axis, labels stack on the middle card, and the rollback line crosses the full-rollout card; `grid-gap` needs to be ≥ 72 to fit the `Healthy` / `Exception` labels (24px without labels isn't enough and triggers short-connection warnings).
+- Keep the `title` markdown title block at the top (`near: top-center`, transparent, no border): H1 is the diagram name (may include an English name); the next line explains the four connection semantics; `vars.title` matches the title.
+- Budget about 28 shapes / 20 connections, canvas about 1896×1169, readability zoom about 65%; after building and self-checking, inspect the full PNG to confirm four stages horizontal, production column branches non-overlapping, base cards aligned with stage columns, and four ops lines vertical without crossing stage columns.
 
-### 分层架构图（layered）：调用方 + 五条能力带样式与生成规则
+### Layered architecture (layered): caller + five capability bands style and generation rules
 
-分层架构采用「深色调用方卡片 + 白色平台盒 + 五条彩色能力带」样式：**画布 `#F6F9FC`、平台盒 `#FFFFFF`、能力带按语义上色（灰蓝 / 靛蓝 / 青绿 / 琥珀）、组件卡片白底细描边**，配色通过 `vars` 的 `theme: 0` + `dark-theme: 200` + `theme-overrides` 统一控制。
+The layered architecture uses the "dark caller card + white platform box + five colored capability bands" style: **canvas `#F6F9FC`, platform box `#FFFFFF`, capability bands colored by semantics (slate / indigo / teal / amber), component cards white with thin strokes**, with colors uniformly controlled via `vars`'s `theme: 0` + `dark-theme: 200` + `theme-overrides`.
 
-**结构与样式**
+**Structure and styling**
 
-| 区块 | 容器类 | 内容 |
+| Block | Container class | Content |
 |---|---|---|
-| 调用方 | `actor_card`（316×64、深色底白字） | 业务端调用方，独立于平台盒之外 |
-| 平台盒 | `platform_box`（1 列 5 行、`grid-gap: 20`、白底阴影） | 自上而下堆叠 5 条能力带 |
-| 01 接入与集成 | `band_slate`（3 列） | 请求接入 / 流水登记 / 结果回调 |
-| 02 编排层 | `band_indigo`（3 列） | TradeOrchestrator / StateMachineService / TradeContext |
-| 03 核心交易层 | `band_indigo`（5 列） | 校验鉴权 → 计价算费 → 资源预占 → 落库支付 → 履约派单 |
-| 04 能力层 | `band_teal`（4 列） | 风控 / 算价 / 分布式事务 / 消息触达 |
-| 05 数据与基础资源 | `band_amber`（3 列） | 交易主库 / 分布式缓存 / 外部生态网关 |
+| Caller | `actor_card` (316×64, dark background white text) | Business-side caller, outside the platform box |
+| Platform box | `platform_box` (1 column, 5 rows, `grid-gap: 20`, white background with shadow) | Stacks 5 capability bands top to bottom |
+| 01 Access & integration | `band_slate` (3 columns) | Request intake / flow registration / result callback |
+| 02 Orchestration layer | `band_indigo` (3 columns) | TradeOrchestrator / StateMachineService / TradeContext |
+| 03 Core trading layer | `band_indigo` (5 columns) | Validation & auth → pricing & fees → resource reservation → persistence & payment → fulfillment dispatch |
+| 04 Capability layer | `band_teal` (4 columns) | Risk control / pricing / distributed transactions / message outreach |
+| 05 Data & infrastructure | `band_amber` (3 columns) | Primary trade DB / distributed cache / external ecosystem gateway |
 
-**布局要点**
+**Layout notes**
 
-- 层内宽度按列数配平，保证五条带等宽：3 列 `316×3 + 24×2 = 996`、4 列 `231×4 + 24×3 = 996`、5 列 `180×5 + 24×4 = 996`；改列数时按同一总宽重算卡片宽度，不要只改 `grid-columns`。
-- 层与层之间不画连线（grid 格子连边会打乱布局），层次关系靠上下顺序表达；唯一例外是 03 核心交易层的五步流水线，用 `step_line` 连成链并写 `01`–`05` 序号。
-- 顶层只保留 `caller -> platform`（`main_line`）与 `platform -> caller`（`back_line`）两条独立往返连线，禁止双向箭头；**两条标签都要 ≤4 个字**（如「下单请求」「结果响应」），长标签会在同一水平位置互相压字——ELK 把往返线并排放在 90px 左右的间距内，超过 4 字必重叠。
-- 组件类按语义选：`card_entry` 普通入口、`card_core` 关键步骤（加粗）、`card_muted` 辅助组件、`card_cap` 能力引擎（青描边）、`card_store` 数据存储（琥珀）、`card_ext` 外部生态（虚线）。
-- 顶部保留 `title` markdown 标题块（`near: top-center`、透明无边框）：一级标题写图名，下一行写请求流向；`vars.title` 与标题一致。
-- 预算约 26 个形状 / 6 条连线，画布约 1165×1190，可读性缩放约 106%；构建与自检后查看完整 PNG，确认五条带左右对齐、流水线序号连续、往返两条连线标签不重叠。
+- Balance width per layer by column count so all five bands are equal width: 3 columns `316×3 + 24×2 = 996`, 4 columns `231×4 + 24×3 = 996`, 5 columns `180×5 + 24×4 = 996`; when changing column counts, recompute card widths for the same total width — don't just change `grid-columns`.
+- Don't draw connections between layers (connecting grid cells disrupts layout); layering is expressed by vertical order; the only exception is the five-step pipeline in the 03 core trading layer, chained with `step_line` and labeled `01`–`05`.
+- At the top level keep only `caller -> platform` (`main_line`) and `platform -> caller` (`back_line`) as two independent round-trip connections; bidirectional arrows are forbidden; **both labels must be ≤ 4 CJK (about 8 Latin) characters** (e.g. "Order", "Result") — long labels overlap at the same horizontal position; ELK places the round-trip lines side by side within about 90px, so anything over that width will overlap.
+- Choose component classes by semantics: `card_entry` regular entry, `card_core` key step (bold), `card_muted` auxiliary component, `card_cap` capability engine (teal stroke), `card_store` data storage (amber), `card_ext` external ecosystem (dashed).
+- Keep the `title` markdown title block at the top (`near: top-center`, transparent, no border): H1 is the diagram name; the next line describes the request flow; `vars.title` matches the title.
+- Budget about 26 shapes / 6 connections, canvas about 1165×1190, readability zoom about 106%; after building and self-checking, inspect the full PNG to confirm the five bands align left/right, pipeline numbers are consecutive, and the two round-trip connection labels don't overlap.
 
-### 连线颜色：按方向统一，不按业务名随意换色
+### Connection colors: unify by direction, not by business name
 
-一张图里的连线颜色只表达**方向/角色**，不表达具体业务。同向必须同色，否则读图的人会把同一条链拆成几条。
+Connection colors in a diagram express only **direction/role**, not specific business meaning. The same direction must use the same color; otherwise readers split one chain into several.
 
-1. **顺向 → `main`（靛蓝实线）**：沿流程向前推进、向下游发起调用、写入下游存储。证据检索、文档定位这类"向下游要数据"的调用也算顺向。
-2. **逆向 → `back`（青绿实线）**：返回结果、回传数据、从存储或上游读回。回程线一律用这一个颜色，不要一条紫一条灰。
-3. **旁路 → `async`（灰蓝虚线）**：与主链并行、不构成前后步骤的关系，如启动期供给（规则、配置）、能力依赖（LLM、模板）、外部平台同步。
-4. **`event` / `warn` 只在语义确实需要时使用**（事件驱动、失败回滚），用就整类统一；不要用它们承担"方向"含义。
+1. **Forward → `main` (solid indigo)**: advancing along the flow, initiating calls downstream, writing to downstream storage. Calls that "ask downstream for data", such as evidence retrieval or document lookup, also count as forward.
+2. **Reverse → `back` (solid teal)**: returning results, sending data back, reading back from storage or upstream. Return lines always use this one color — never one purple and one gray.
+3. **Side channel → `async` (dashed gray-blue)**: relationships parallel to the main chain that aren't sequential steps, such as startup provisioning (rules, config), capability dependencies (LLM, templates), and external platform sync.
+4. **`event` / `warn` only when semantics truly require them** (event-driven, failure rollback); if used, use them consistently as a class; do not use them to convey "direction".
 
-检查方法：把图里的连线按颜色分组，若某个颜色同时出现在顺向和逆向上，就是配色错了；若同一方向出现两种颜色，也是错的。
+How to check: group the diagram's connections by color; if a color appears in both forward and reverse directions, the color scheme is wrong; if one direction appears in two colors, it is also wrong.
 
-`data` 仍保留给"与方向无关的纯数据流"（如管道里的数据搬运）；一旦这张图用方向配色，就不要混用 `data`，否则紫色会同时代表顺向和逆向。
+`data` remains reserved for "direction-agnostic pure data flow" (such as data movement in a pipeline); once a diagram uses directional colors, don't mix in `data`, otherwise purple would represent both forward and reverse at once.
 
-### 连线方向：按调用与数据流定向
+### Connection direction: orient by call and data flow
 
-箭头方向只有三种合法依据，不要按"看起来顺"来画。每条连线写完后逐条自检：**A → B 成立，是因为 A 调用 B、A 把数据交给 B，或 A 是 B 的上一步。**
+Arrow direction has only three valid justifications; don't draw by "what looks natural". After writing each connection, self-check: **A → B holds because A calls B, A hands data to B, or A is the previous step before B.**
 
-1. **调用关系**：调用方 → 被调用方（谁在代码里发起调用，箭头指向被调用者）。客户端、工具、外部服务节点放在被调用一侧。例：`rule_execution_node → EvidenceService → KnowledgeBaseClient`。
-2. **数据 / 上下文流向**：生产者 → 消费者。配置、规则、提示词这类"被读取"的输入，箭头从提供方指向使用方，不要反过来画成"使用方去取"。例：`RuleLoader → planning` 标「可用规则」，不是 `planning → RuleLoader`。
-3. **执行先后（流程 / 状态）**：上一步 → 下一步；步骤编号与箭头方向必须一致。
+1. **Call relationship**: caller → callee (whoever initiates the call in code; the arrow points to the callee). Place clients, tools, and external service nodes on the callee side. Example: `rule_execution_node → EvidenceService → KnowledgeBaseClient`.
+2. **Data / context flow**: producer → consumer. Inputs that are "read", such as config, rules, and prompts, have arrows from provider to consumer — not reversed as "the consumer fetches". Example: `RuleLoader → planning` labeled "available rules", not `planning → RuleLoader`.
+3. **Execution order (flow / state)**: previous step → next step; step numbers must match arrow direction.
 
-易错点与处理方式：
+Common pitfalls and how to handle them:
 
-- **依赖 ≠ 方向**：节点"依赖"某个数据源时，箭头仍按数据实际流向。反过来画会让人误读成"下游节点写上游"。
-- **回程流量**（返回值、回调、SSE、响应）默认**拆成两条独立连线**：去程一条、回程一条，各自写方向标签（`请求` / `JSON / SSE`），不要用 `<->` 把两个方向塞进一个标签。页面与导出直接使用 D2 原生路由，构建不会侧移或平滑往返线——同一对节点的两条反向线标签可能靠得很近甚至重叠，必要时缩短标签、把说明移进节点第二行，或改用 `<->`；为了让方向一眼可辨，回程换用 `back` class（青绿，见上一节「连线颜色」），标签控制在一行、6 字以内。只有回程线横跨多个节点、绕行明显或把画布拉宽时，才退回 `<->` 合并。
-- **共享上下文 / 共享状态**（如 FWAState、会话状态）不属于流程的一步：单独放一个「共享上下文」节点，不连箭头，标签写明"各节点读写、不参与先后顺序"，避免被当成下一步。
-- **启动期关系**（初始化、加载配置、依赖注入）：不要画成运行时箭头；写进"启动/初始化"节点的文字里，或只画"初始化提供数据给谁"这一条。
-- **容器级连线只表达"整体与外部"**：能落到具体节点就连具体节点（`assessor → engine.input` 优于 `assessor → engine`），否则读者不知道真正被调用的是哪一个。
-- **两个方向都要有标签**：每条线只写自己那个方向（`请求`、`JSON / SSE`、`写入状态`、`读取状态`），不要只给其中一条写标签让读者猜另一条。
-- 外部系统有写入动作时（推送、同步），保留单向箭头并标 `async`，不要与读取合并成双向。
+- **Dependency ≠ direction**: when a node "depends on" a data source, the arrow still follows the actual data flow. Reversing it reads as "downstream writes upstream".
+- **Return traffic** (return values, callbacks, SSE, responses) is by default **split into two independent connections**: one outbound, one return, each with its own directional label (`Request` / `JSON / SSE`), instead of packing both directions into one label with `<->`. Page and export use D2 native routing directly; the build does not offset or smooth round-trip lines — labels on two opposite connections between the same pair of nodes may sit very close or overlap; when necessary, shorten labels, move explanations into the node's second line, or switch to `<->`; to make direction recognizable at a glance, use the `back` class for return lines (teal, see "Connection colors" above), keeping labels to a single line and ≤ 6 characters. Only fall back to `<->` when the return line spans multiple nodes, detours noticeably, or widens the canvas.
+- **Shared context / shared state** (e.g. FWAState, session state) is not a step in the flow: put it in a separate "Shared context" node with no arrow, and label it "read/written by all nodes, not part of sequencing", so it isn't mistaken for the next step.
+- **Startup relationships** (initialization, config loading, dependency injection): don't draw runtime arrows; write them into the "startup/initialization" node's text, or draw only "initialization provides data to whom".
+- **Container-level connections express only "the whole and the outside"**: whenever a specific node is involved, connect the specific node (`assessor → engine.input` is better than `assessor → engine`), otherwise readers don't know which one is actually called.
+- **Both directions need labels**: each line labels only its own direction (`Request`, `JSON / SSE`, `Write state`, `Read state`); don't label only one and leave readers guessing the other.
+- When an external system has write actions (push, sync), keep a one-way arrow and label it `async`; don't merge it with reads into a bidirectional pair.
 
-### 引擎选择：按拓扑，不按模板名机械切换
+### Engine selection: choose by topology, not mechanically by template name
 
-- **Dagre**：适合线性步骤、条件分支、回退与状态环；`swimlane`、`state-machine` 固定使用；`mindmap` 与样例一致使用 **dagre**（连线为平滑曲线）。`flowchart` 模板已改为固定 **TALA**（四阶段容器 `stage_grid`），不要再切回 dagre。
-- **TALA**：`org-chart`、`data-pipeline`、`deployment`、`microservices`、`flowchart` 与 `cicd` 固定使用（CI/CD 保持四阶段横排、直角交付线与底座逐列对齐；业务流程图保持四阶段等宽竖排与阶段内回退闭环；组织架构保持直角汇报线、参谋虚线、横向等高中心与竖排团队分组；数据管道保持六列网格与底部治理平面；部署架构保持五层平面堆叠、双可用区与 1120 网格间距；组件架构保持 01 接入 → 02 服务矩阵 → 03 数据层竖向顺序与右侧 ops 竖排）；其随机性不会改变树形层级、六列网格、五层顺序或 2×4 服务矩阵，改动后仍需重跑自检并查看完整 PNG。
-- **ELK**：分层架构、高密度拓扑、字段级端口、容器与 grid 的默认选择；`layered`、`er` 保持默认；`timeline` 固定使用 **ELK + 阶段容器 `grid-rows`**（横向阶段 + 纵向条线，配隐藏 `spacer` 顺序边保持阶段横向排列）。
-- **CI/CD**：模板已固定 **TALA**，深色 DevSecOps 样式固定 `theme: 200`（跨阶段交付线为直角折线、底座与阶段列逐列对齐）。数据管道、部署架构、组件架构与 CI/CD 模板已固定 `tala`，不再切回 ELK / Dagre。
-- **TALA**：仅作为架构类图的可读性备选。ELK 过宽且压缩主链、消除回线仍无效时可试 `--layout tala`；它有随机性，可能改变主链方向、增加绕行，不能直接替换模板默认值。
-- **时序图**：顶层 `shape: sequence-diagram` 的规则优先，不按普通拓扑规则切换。
+- **Dagre**: suited to linear steps, conditional branches, fallbacks, and state cycles; fixed for `swimlane` and `state-machine`; `mindmap` uses **dagre** to match the sample (connections are smooth curves). The `flowchart` template has been switched to fixed **TALA** (four-stage container `stage_grid`); do not switch it back to dagre.
+- **TALA**: fixed for `org-chart`, `data-pipeline`, `deployment`, `microservices`, `flowchart`, and `cicd` (CI/CD keeps four-stage horizontal layout, orthogonal delivery lines, and column-aligned base; the business flow keeps four equal-width vertical stages with intra-stage fallback loops; the org chart keeps orthogonal reporting lines, dotted staff lines, horizontal equal-height centers, and vertical team groups; the data pipeline keeps its six-column grid and bottom governance plane; deployment keeps five stacked planes, dual availability zones, and 1120 grid spacing; component architecture keeps 01 access → 02 service matrix → 03 data layer vertical order with ops stacked on the right); its randomness won't change tree hierarchy, the six-column grid, five-plane order, or the 2×4 service matrix, but after changes you still need to rerun self-check and inspect the full PNG.
+- **ELK**: the default for layered architecture, high-density topology, field-level ports, containers, and grids; `layered` and `er` keep the default; `timeline` uses fixed **ELK + stage container `grid-rows`** (horizontal stages + vertical lines, with hidden `spacer` order edges to keep stages horizontal).
+- **CI/CD**: the template has fixed **TALA**; the dark DevSecOps style fixes `theme: 200` (cross-stage delivery lines are orthogonal polylines, base and stage columns align column by column). The data pipeline, deployment architecture, component architecture, and CI/CD templates have fixed `tala`; don't switch back to ELK / Dagre.
+- **TALA**: only a readability fallback for architecture-type diagrams. When ELK is too wide and compressing the main chain and removing loop-back lines still doesn't help, try `--layout tala`; it is random, may change main chain direction or add detours, and cannot directly replace template defaults.
+- **Sequence diagrams**: the top-level `shape: sequence-diagram` rules take precedence; don't apply ordinary topology rules.
 
-## 5. 可读性调整
+## Readability tuning
 
-`build.mjs` 回执里的"可读性"一行是页面默认"铺满宽度"时的估算缩放（最多放大到 2 倍），低于 45% 会打 warning，`check.mjs` 也会打印实测值。D2 的 ELK 每多一层（主链上每多一段）大约加宽 450px，1440 宽的屏幕上横向主链超过 5 段就会缩到 40% 以下，文字看不清。按下面的顺序调整，每轮只改一类问题，改完重新构建、截图再看。
+The "readability" line in `build.mjs`'s receipt is the estimated zoom when the page's default "fit width" is used (up to 2× enlargement); below 45% it emits a warning, and `check.mjs` also prints the measured value. Each extra layer in D2's ELK (each extra segment on the main chain) widens the diagram by roughly 450px; on a 1440-wide screen a horizontal main chain of more than 5 segments shrinks below 40% and text becomes unreadable. Adjust in the order below, changing only one class of problem per round, then rebuild and inspect the screenshot again.
 
-**先消除绕圈的连线**（它们会把画布撑大，并把节点挤到错误位置）：
+**First eliminate loop-back connections** (they blow up the canvas and push nodes into wrong positions):
 
-1. **连线出了容器又回到同一容器**（如 `agents.command -> pg -> agents.consumer`）：ELK 视为环，会把中间节点排到最后、拉出一条横跨全图的回线。按阶段拆容器，如"同步受理"与"后台执行"，让流向单向。
-2. **回程流量单独画一条反向线**（如 SSE 推回前端）：写成两条独立连线，各标自己的方向（`命令` / `SSE`），回程换用 `data` / `async` class；只有反向线绕行明显、拉宽画布时才合并成 `<->`。
-3. **容器级的配置、遥测连线**（`nacos -> agents`、`agents -> otel`）：去掉连线，把它们放进一个"配置与观测"容器作为背景节点。
+1. **Connections that leave a container and return to the same container** (e.g. `agents.command -> pg -> agents.consumer`): ELK treats this as a cycle, puts intermediate nodes last, and pulls a return line across the whole diagram. Split containers by stage, such as "sync acceptance" and "background execution", to make the flow unidirectional.
+2. **Draw return traffic as its own reverse line** (e.g. SSE pushed back to the frontend): write two independent connections, each labeled with its own direction (`Command` / `SSE`), using the `data` / `async` class for the return; merge into `<->` only when the reverse line detours noticeably or widens the canvas.
+3. **Container-level config and telemetry connections** (`nacos -> agents`, `agents -> otel`): remove the connections and put them into a "configuration & observability" container as background nodes.
 
-**再缩短主链**：
+**Then shorten the main chain**:
 
-4. 合并同一同步步骤里的相邻节点（如"接口层"与"命令受理"）。
-5. 去掉只起中转作用的枢纽节点（如 `integrations` 适配层）：直接画谁调用哪个外部系统，适配层写进外部容器的标签（`外部服务（经 integrations 适配）`）。这样还能看出调用关系。
-6. 把执行者写成容器标签（如"后台执行（同进程 4 个消费协程）"），不再单独占一层。
-7. 连线标签只写流动的东西，2–6 个字（`入队`、`领取`、`建案 · 报案`）；说明性文字移进节点的第二行。标签越长，层间距越大。
+4. Merge adjacent nodes within the same synchronous step (e.g. "API layer" and "command acceptance").
+5. Remove hub nodes that only relay (e.g. an `integrations` adapter layer): draw directly which external system is called by whom, and put the adapter layer into the external container's label (`External services (via integrations adapter)`). This also makes the call relationship visible.
+6. Express the executor as a container label (e.g. "Background execution (4 consumer coroutines in the same process)") instead of occupying a separate layer.
+7. Connection labels state only what flows, 2–6 CJK (about 4–12 Latin) characters (`enqueue`, `claim`, `create · report`); move explanatory text into the node's second line. Longer labels mean larger layer spacing.
 
-**最后才换方向**：主链压缩后仍 ≥ 6 段，改 `direction: down`。竖长图在页面里允许更高的显示高度，6 段左右通常能到 60% 以上。
+**Switch direction last**: if the compressed main chain still has ≥ 6 segments, change to `direction: down`. A tall diagram gets a taller display height on the page, and about 6 segments can usually reach above 60%.
 
-**细节先删，再谈布局**：
+**Delete details first, then discuss layout**:
 
-7. 图太密、字太小，第一反应不是换引擎，而是删节点里的细节：类名、并发数、超时、字段名、返回结构都不该出现在图上。节点保留"核心名词 + 一句限定语"（≤10 字），连线标签 2–6 字。删完往往画布缩小、缩放提升，布局问题自然缓解。抽节点的三步自检见 `extraction.md`「抽象」。
+7. When a diagram is too dense and text too small, the first reaction should not be switching engines but deleting details inside nodes: class names, concurrency counts, timeouts, field names, and response structures should not appear on the diagram. Nodes keep "core noun + one qualifier" (≤ 10 characters), connection labels 2–6 CJK (about 4–12 Latin) characters. After deleting, the canvas usually shrinks and zoom improves, easing layout problems naturally. See "Abstraction" in `extraction.md` for the three-step node extraction self-check.
 
-**间距要为标签留出空间**：
+**Leave space in gaps for labels**:
 
-8. 上下（或左右）相邻、且中间连线带标签时，容器级间距要给标签留位置：`vertical-gap` 取 **64–80**、`horizontal-gap` 取 **72–96**；同一容器里其他无标签的链条共用这个间距，宁可整列松一点，也不要让标签压在箭头上。
-9. 标签挤不开时，优先缩短标签（2–6 字）或把说明移进节点第二行，其次才加大间距；间距过大会让整列内容散开，反而失去块面感。
-10. `build.mjs` 会对"带标签但线太短"的连线打 warning：`连线标签「…」所在连线只有 Npx，标签需要约 Mpx`。所需空间按连线主方向取标签尺寸（竖线看标签高度、横线看标签宽度）加 40px 余量；看到这条 warning 就按提示调大对应容器的间距，不要忽略。
+8. When adjacent nodes (vertically or horizontally) have a labeled connection between them, container-level gaps must reserve room for the label: `vertical-gap` **64–80**, `horizontal-gap` **72–96**; other unlabeled chains in the same container share this gap — better a slightly looser column than labels pressed onto arrows.
+9. When a label doesn't fit, prefer shortening the label (2–6 CJK / about 4–12 Latin characters) or moving the explanation into the node's second line, and only then increasing the gap; an overly large gap scatters the whole column and loses the block feel.
+10. `build.mjs` warns on "labeled but too-short" connections: `connection label "…" is only Npx long, label needs about Mpx`. Required space is the label dimension along the connection's main direction (height for vertical lines, width for horizontal lines) plus 40px of margin; when you see this warning, increase the corresponding container's gap as suggested — don't ignore it.
 
-**换引擎是后备手段**：架构类 ELK 过宽时可试 `--layout tala`；非模板默认的线性流水线类图在 ELK 不清晰时可试 `--layout dagre`。任何切换都必须重跑 `check.mjs` 并查看完整 PNG，同时检查缩放、主链方向、容器嵌套和连线绕行，不能只比较画布尺寸或缩放百分比。
+**Switching engines is a fallback**: when architecture-type ELK is too wide, try `--layout tala`; for non-template-default linear pipeline diagrams that are unclear under ELK, try `--layout dagre`. Any switch must rerun `check.mjs` and inspect the full PNG, also checking zoom, main chain direction, container nesting, and connection detours — don't compare only canvas size or zoom percentage.
 
-**细节**：
+**Details**:
 
-- `shape: person` 的大小随标签宽度变化，人物节点只写短名（`客户`），动作写到连线标签上。
-- 连线穿过容器标题时，给该容器写 `label.near: bottom-center`，把标题移到底部。
-- 构建回执里的形状数明显多于你写的节点数，通常是标签里的 `\n` 被写成了真实换行，标签后半截变成了游离节点（见 SKILL.md 第 3 步）。
+- `shape: person` size varies with label width; write short names only on person nodes (`Customer`), and put actions on connection labels.
+- When a connection crosses a container title, add `label.near: bottom-center` on that container to move the title to the bottom.
+- If the shape count in the build receipt is significantly higher than the number of nodes you wrote, it is usually because `\n` in a label was written as a real newline, turning the remainder of the label into stray nodes (see step 3 in SKILL.md).

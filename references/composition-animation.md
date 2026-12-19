@@ -1,90 +1,90 @@
-# 单板动画与构建管线
+# Single-artboard animation and build pipeline
 
-页面同时内嵌静态与动态两份图，默认打开静态图（关掉连线流动与图标传输）；加 `--animated` 时默认打开动态图。页面内可随时切换两种模式。
+The page embeds both static and animated versions of the diagram and opens the static version by default (turning off connection flow and icon transport); with `--animated` it opens the animated version by default. You can switch between the two modes in the page at any time.
 
-## 单板动画（D2）
+## Single-artboard animation (D2)
 
 ```d2
-a -> b: flow { style.animated: true }              # 连线虚线流动
-a -> c: icons { icon.style.animated: 2/s }         # 每秒 2 个图标沿连线传输
-a -> d: timed { icon.style.animated: 200ms }       # 200ms 走完一次
+a -> b: flow { style.animated: true }              # dashed connection flow
+a -> c: icons { icon.style.animated: 2/s }         # 2 icons per second traveling along the connection
+a -> d: timed { icon.style.animated: 200ms }       # one pass every 200ms
 a -> e: custom { icon.style.animated: 3/s; icon.shape: diamond }  # circle|square|triangle|diamond
 ```
 
-- `style.animated: true` 也可用于形状（轻微弹跳）。
-- `icon.shape` 默认 circle；图标颜色跟随连线 `style.stroke`。
-- 自定义图片图标需要内嵌/本地资源（本 skill 不推荐远程 URL）。
-- **不使用多画板**：`layers` / `scenarios` / `steps` 在本 skill 中禁止，`build.mjs` 会报错。动态效果来自连线/图标动画，而不是画板切换。
+- `style.animated: true` also works on shapes (slight bounce).
+- `icon.shape` defaults to circle; icon color follows the connection's `style.stroke`.
+- Custom image icons need embedded/local resources (this skill doesn't recommend remote URLs).
+- **No multi-artboard**: `layers` / `scenarios` / `steps` are forbidden in this skill, and `build.mjs` errors out. Animated effects come from connection/icon animation, not artboard switching.
 
-## build.mjs 做了什么
+## What build.mjs does
 
-输入单画板 `.d2`（可放在系统临时目录），输出单文件 HTML（附只读源码面板，源码不参与渲染）：
+Takes a single-artboard `.d2` (can be in the system temp directory) and outputs a single-file HTML (with a read-only source panel that doesn't participate in rendering):
 
-1. `d2.validate(source)`：校验语法；有错误直接失败并打印行列。注意它不会拦截 `//`——D2 注释只有 `#`，`// 说明` 会被当成节点，所以编译后还会检查是否有以 `//` 开头的形状，有则直接失败。
-2. `d2.compile(source, { layout, target: '*', animateInterval, animateDuration })`（过渡帧必须在编译阶段就带上才会生成；页面要能切到动态图，所以总是带上）。
-3. 枚举画板，**要求只有 root 一个**，否则报错退出。各图直接使用 D2 原生布局与连线（ELK / dagre 的原生路由与锚点），构建不做曲线平滑或往返线偏移；仅左到右树形图（如思维导图）会执行自动对齐、纵向压缩、同父子节点等距重排与连线重算，泳道图会先把泳道内卡片垂直居中对齐、跨泳道水平投影重叠的卡片按竖列水平居中对齐，单线卡片优先从边中点/菱形顶点接入，再把可见连线重算为避开卡片、尽量不交叉不共点的圆角直角折线（满足 15°–75°、不压卡片、不交叉、端点不拥挤的短分支保留斜直线，不必强行改成圆角直角折线），并把连线标签挪离泳道名与卡片（D2 原生圆角渲染，隐藏连线不重算）。所有静态、动态及 Sketch 副本使用相同结果；最终需检查连线是否侵入节点、标签是否被遮挡。
-4. 渲染两份静态 SVG（浅色 + 深色主题，`scale: 1`、`pad` 统一、`salt` 防止 ID 冲突）用于导出，记录宽高：先在编译结果上关掉 `animated` / `iconAnimation` / `iconShape`，所以导出的 SVG 永远不含动画。
-   - 形状数 >100 警告；存在非内嵌 `href` 警告；带标签的连线短于标签所需空间（按主方向取标签高/宽 + 40px）时警告，提示调大容器 `vertical-gap` / `horizontal-gap`。
-5. 总是渲染两份嵌入页面的图：带浅色 + 深色主题的静态 SVG（`staticSvg`），以及整段动画 SVG（`animated`，单画板关闭 `animateProgress`，不显示时间轴进度线）；同时渲染导出的动画 SVG（`animatedFile`）。解析时间轴并校验画板在停留点唯一可见。
-   - 用同一份编译结果再加 `sketch: true` 渲染 Sketch 版本：每板的 `sketchLight` / `sketchDark` 导出副本、`sketch` 对象（`staticSvg` / `animated` / `animatedFile` / `canvases` / `groups`），Sketch 与 SVG 布局、画布尺寸一致，页面内按 `R` 切换。
-   - 所有 SVG 里尺寸接近整张画布的底色矩形会被打上 `data-canvas="1"`，页面切换画布背景时靠它定位。
-6. 按画布尺寸估算页面默认"铺满宽度"时的缩放（参照 1440×900 视口，最多放大到 2 倍），低于 45% 打 warning，提示缩短主链。
-7. 打包 payload 注入 `assets/page.template.html`：`mode`（`static` / `animated`，页面默认打开哪种）/ `canvases`（SVG 两份图各自的画布尺寸）/ `containers`（容器分组的 class，即有子节点的形状 ID 的 base64，供边框风格区别对待）/ `title` / `description` / `fileName`（取自输出 HTML 文件名，用于下载文件命名）/ 画板（含 `light` / `dark` / `sketchLight` / `sketchDark`）/ `staticSvg` / `animated` / `animatedFile` / `sketch`（Sketch 渲染模式的同款静态、动画、画布尺寸与偏移），以及 `source`（`.d2` 源码原文，页面底部「D2 源码」面板只读展示，可复制 / 下载，不参与渲染）。
+1. `d2.validate(source)`: validates syntax; errors fail immediately with line/column printed. Note it doesn't catch `//` — D2 comments are `#` only, and `// note` is treated as a node — so after compiling it also checks for shapes starting with `//` and fails immediately if found.
+2. `d2.compile(source, { layout, target: '*', animateInterval, animateDuration })` (transition frames must be included at compile time to be generated; the page must be able to switch to the animated diagram, so they're always included).
+3. Enumerate artboards, **requiring only root**, otherwise error out. Each diagram uses D2 native layout and routing (ELK / dagre native routing and anchors); the build does not smooth curves or offset round-trip lines; only left-to-right tree diagrams (such as mind maps) get automatic alignment, vertical compression, even child spacing, and connection recomputation, and swimlane diagrams first align cards vertically within a lane, align cards across lanes whose horizontal projections overlap into vertical columns, attach single-connection cards preferentially at edge midpoints / diamond vertices, then recompute visible connections as rounded orthogonal polylines avoiding cards and minimizing crossings/shared points (short branches meeting 15°–75°, not overlapping cards, not crossing, and not crowding endpoints keep slanted straight lines instead of being forced into rounded orthogonal polylines), and move connection labels away from lane names and cards (D2 native rounded rendering, hidden connections not recomputed). All static, animated, and Sketch copies use the same result; finally check whether connections intrude into nodes or labels are occluded.
+4. Render two static SVGs (light + dark themes, `scale: 1`, unified `pad`, `salt` to prevent ID conflicts) for export, recording width and height: first turn off `animated` / `iconAnimation` / `iconShape` on the compiled result, so exported SVGs never contain animation.
+   - Warn when shape count >100; warn on non-embedded `href`; warn when a labeled connection is shorter than the space the label needs (label height/width along the main direction + 40px), suggesting increasing the container's `vertical-gap` / `horizontal-gap`.
+5. Always render two in-page diagrams: static SVG with light + dark themes (`staticSvg`), and the full animated SVG (`animated`, with `animateProgress` disabled for single artboard, not showing the timeline progress line); also render the exported animated SVG (`animatedFile`). Parse the timeline and verify the artboard is uniquely visible at hold points.
+   - Render a Sketch version from the same compiled result with `sketch: true`: per-artboard `sketchLight` / `sketchDark` export copies, the `sketch` object (`staticSvg` / `animated` / `animatedFile` / `canvases` / `groups`), with Sketch and SVG sharing layout and canvas size; switch with `R` in the page.
+   - In all SVGs, background rectangles whose dimensions are close to the whole canvas get `data-canvas="1"`, which the page uses to locate them when switching canvas backgrounds.
+6. Estimate the page's default "fit width" zoom from canvas size (referencing a 1440×900 viewport, up to 2× enlargement); warn below 45%, suggesting shortening the main chain.
+7. Bundle payload injected into `assets/page.template.html`: `mode` (`static` / `animated`, which one the page opens by default) / `lang` (detected or explicitly configured diagram language; applied to the diagram frame and exported SVG, while page chrome stays English) / `canvases` (canvas sizes of the two SVG versions) / `containers` (classes for container grouping, i.e. base64 of IDs of shapes with children, so border styles treat them differently) / `title` / `description` / `fileName` (taken from the output HTML filename, used for download naming) / `d2Version` / `layout` / `generatedAt` / `titleBlock` (title-block classes and crop delta for the Title toggle) / artboards (including `light` / `dark` / `sketchLight` / `sketchDark`) / `staticSvg` / `animated` / `animatedFile` / `sketch` (Sketch render mode's static, animated, canvas sizes, and offsets) / and `source` (the `.d2` source text, shown read-only in the bottom "D2 source" panel, copyable/downloadable, not involved in rendering).
 
-## 页面内改字（临时预览）
+## In-page text editing (temporary preview)
 
-- 入口：控制坞「改字」按钮（`T`）进入改字模式后单击标签，或任意时候双击标签。
-- 实现：标签是 `<text>` + 每行一个 `<tspan>`；编辑时按 `\n` 拆行重写 `tspan`（首行 `dy="0"`，其余沿用原行距，`x` 与 `text-anchor` 不变），不重新编译 D2。
-- 改动按「原标签文本 → 新文本」记在内存 `textEdits`，`mount()` 之后重放，所以切静态/动态、SVG/Sketch、背景/边框/划线都不会丢；刷新页面即失效，不写回文件。
-- 导出跟随：`svgOf()` 链路最前面加 `editsText()`，SVG / PNG / 动画 SVG / GIF 都带上改字结果。
-- 源码回写：`sourceWithEdits()` 把原文本换成源码里的字面形式（换行是 `\n`）做整串替换，并对反斜杠与引号转义；复制 / 下载 `.d2` 用它。
-- 限制：只能改文字，不能改结构、样式类、颜色与连线方向；文字变长不会撑宽卡片（`text-anchor: middle` 下向两侧溢出）；两个标签原文完全相同时会一起被改。
-- 自检：`edit:` 断言页面、导出、源码三处都跟随；`check.mjs` 对 `source:` / `edit:` 失败会报错。内嵌两套渲染会让页面体积约为纯 SVG 时的 3–4 倍，仍受 4 MB 告警约束。
+- Entry: control dock's "Edit text" button (`T`) enters text-edit mode then click a label, or double-click a label at any time.
+- Implementation: labels are `<text>` + one `<tspan>` per line; editing splits by `\n` and rewrites `tspan`s (first line `dy="0"`, rest keep original line spacing, `x` and `text-anchor` unchanged), without recompiling D2.
+- Changes are recorded in memory `textEdits` as "original label text → new text" and replayed after `mount()`, so switching static/animated, SVG/Sketch, background/border/line style doesn't lose them; refreshing the page discards them, and they're not written back to the file.
+- Export follows: prepend `editsText()` to the start of the `svgOf()` chain so SVG / PNG / animated SVG / GIF all include edits.
+- Source write-back: `sourceWithEdits()` replaces the original text with its literal form in the source (newlines as `\n`) via whole-string replacement, escaping backslashes and quotes; copy / download `.d2` uses it.
+- Limitations: only text can be edited — not structure, style classes, colors, or connection direction; longer text doesn't widen cards (under `text-anchor: middle` it overflows to both sides); two labels with identical original text are edited together.
+- Self-check: `edit:` asserts that the page, exports, and source all follow; `check.mjs` errors on `source:` / `edit:` failures. Embedding two render sets makes the page about 3–4× the size of pure SVG, still subject to the 4 MB warning.
 
-## 页面（模板）行为
+## Page (template) behavior
 
-- 布局：顶栏（文件名 + `?` 快捷键入口）→ 标题 → 网格画布（图居中，四角裁切标记即导出范围，左上角实时显示画布尺寸与缩放比例）→ 导出按钮网格 → D2 源码折叠面板 → 精简页脚（生成时间 · D2 版本 · 布局引擎）。页面不再展示副标题、图注说明与技术参数表，保持简洁直观。
-- 画布：底色由画布背景预设决定，切换时同步改画布底色矩形、连线标签遮罩（`.fill-N7`）与画布容器底色；导出的 SVG / PNG 也跟随当前预设。竖长图（高 > 宽 × 1.2）允许更高的显示高度。
-  - 页面里画布底色矩形不描边（舞台圆角 + 裁切角标已是两层框），导出副本保留描边作为图片外框。
-  - 系统深色时默认用"夜间"预设，跟随系统深浅色实时切换；用户手动选过背景后不再自动跟随。
-- 边框风格：九种预设——卡片（默认，模板原样：无边框 + 卡片阴影）、白卡（白底、无描边、圆角 6、投影、靛蓝文字）、霓虹（深色卡 `#0F172A` + 青色描边 `#67E8F9` + 发光，导出时发光自动降级为 1.6px 描边）、极简（保留语义色、去描边去阴影、圆角 8）、线稿（白底黑字 1px 黑边，适合打印）、叠层（在卡片背后垫一层错位 7px 的 `#E6EBF1` 副本，表达多份/集合/备份）、线框（1.5px 实线、去阴影）、工程（1px 实线、矩形直角）、草稿（1.5px 虚线、圆角 6）。玻璃、渐变、便签已移除：与"简洁、可打印、国际化"的产品方向冲突。
-  - 白卡需要阴影时由页面注入 `<defs>` 里的 `d2-card-shadow`（优先复用文档已有的 shadow filter），导出副本同样带上；霓虹在页面注入 `d2-card-glow` 柔光滤镜，导出不写滤镜只保留较粗描边；叠层的错位副本用 `data-b-extra` 标记，切回卡片时随原值恢复一起移除。
-  - ER 表（`sql-table`）在所有边框预设下保持浅色表体与深色文字，只重绘主外框描边（手绘模式下外框 = 表头之前的底色块与手绘描边线两条路径），行分隔线、表头与手绘覆盖层保持原样——深色填充（霓虹）不套在表体上，避免深底深字不可读。普通节点的字色覆盖写成行内样式（同时保留 `fill` 属性）：sketch 模式与 theme-overrides 下文字颜色挂在 class 上，只改属性会被 class CSS 盖掉，霓虹深卡上的文字会保持深色看不清。
-- 画布背景：九种预设——浅灰蓝 / 纯白 / 暖米 / 淡青 / 夜间 / 点阵 / 蓝图 / 渐变 / 透明。夜间会把图内文字与连线提亮、卡片填充压暗（按 HSL 换色，记录 `data-n-fill` / `data-n-stroke` 以便还原）；D2 主题色 class（容器白底 `fill-B4/B5`、默认文字 `fill-N1/N2`、线条 `stroke-B*`）写在 `<style>` 里改不到属性，由 `nightClassRules` 生成覆盖规则注入画布样式；无彩色向画布藏青色相靠拢，容器按嵌套层级（B4 < B5 < B6）逐级提亮、卡片再亮一档，保留层次；点阵与蓝图注入 `<pattern>`（`d2-bg-dots` / `d2-bg-grid`），渐变注入 `d2-bg-gradient`，画布矩形引用它们；透明底导出 PNG / GIF 时不填充底色。
-  - 边框颜色取节点自己的文字色（`<text fill>`），保留模板语义配色；容器（`payload.containers`）用更细更淡的边框；ER 表头（`.class_header`）与所有连线不受影响。圆角只对矩形有效，云、圆柱、人形等路径形状只改线宽与线型。
-  - 页面与导出共用 `paintBorders`：直接改属性与行内样式（不靠 CSS `!important`），导出时用 `DOMParser` 解析副本重画再序列化，SVG / PNG / 动画 SVG 都跟随当前风格，在 Figma / Illustrator 里打开也一致。页面里改之前把原值存进 `data-b-*`，切回卡片原样恢复。
-- 划线风格：六种预设循环切换——原样（默认，模板语义：主线实线、异步/事件虚线）、实线、虚线（`10 8`）、点线（`1.5 4`）、主链强调（主线加粗至 1.6 倍、其余变细至 0.6 倍并降到 0.5 透明度）、圆头（`stroke-linecap` / `stroke-linejoin: round`）。
-  - 页面与导出共用 `paintLines`：只改 `path.connection` 的虚线、端点、线宽与透明度，不动颜色、箭头与标签；动画流动线（`.animated-connection`）的虚线属于动画本身，保持原样。页面里改之前把原值存进 `data-l-style`，切回原样后恢复；导出用 `lineText` 解析副本重画再序列化，SVG / PNG / 动画 SVG 都跟随当前风格。
-- 悬浮控制坞收成四组：播放（仅动态模式） | `静态｜动态` 分段控件 | 外观四项（背景 / 边框 / 连线 / 渲染）、改字 | 视图（显示当前缩放档位）。
-  - 外观四项直接放在一级菜单：背景（当前色块）、边框（当前迷你卡片）、连线（当前线样）、渲染（`SVG` / `手绘`）按钮各自显示当前状态预览，按 `B/E/L/R` 循环切换时同步刷新；点击任一按钮只打开对应项的二级菜单，选项排成单行（宽度随选项数量收紧，约 213–360px），右上角"恢复默认"重置全部外观项。`1120px` 以下只保留预览图标，`1024px` 以下回退为单个「外观」入口并在浮层中显示全部四行。二级菜单在画布内弹出、水平对齐触发按钮并夹在画布内（全屏时同样可用），点外面或按 `Esc` 关闭（焦点回到触发按钮）；单选组为 `role="radio"` + `aria-checked`，方向键 / Home / End 在组内移动并选中。手机上改为底部面板，选项放大到适合手指点按。
-  - 视图二级菜单：缩放三档分段控件 + 全屏（`F`）排成单行，宽度随内容收紧（极窄时保持单行可横向滑动），与外观四项的单行二级菜单一致。
-  - 速查卡：顶栏"?"按钮或 `?` 键打开，列出全部快捷键；`Esc` 或"完成"关闭，焦点留在卡内。
-- 播放/暂停（两套机制一起控制：连线流动 `style.animated` 是 CSS 动画，走 Web Animations API；图标沿线传输 `icon.style.animated` 是 SMIL `<animateMotion>`，不在 `getAnimations()` 里，挂在内层 `svg.d2-svg` 自己的时钟上，须对外层和内层 `<svg>` 都调用 `pauseAnimations()` / `unpauseAnimations()`。自检会断言暂停后两者都停）。缩放三档：铺满宽度（默认，最多放大到 2 倍，纵向超出随页面滚动）/ 适应窗口 / 实际尺寸（可拖拽平移）。控件一律显示"当前状态"。单画板时隐藏"打包下载"、上一板/下一板、标签页、计数与进度条。
-- 渲染模式：页面同时内嵌 SVG 与 Sketch（D2 `sketch: true` 手绘风）两套静态 / 动态图，按 `R` 或外观的"渲染"二级菜单切换；切换时沿用当前 静态/动态 模式并重绑画布、背景、边框、划线风格与导出。Sketch 导出文件名带 `-sketch` 后缀；参数表的"渲染模式"与页脚会显示当前模式。
-- 切换模式或渲染模式会整张换图并重绑状态：动画、缩放、播放控件都按新模式重置；静态与动态、SVG 与 Sketch 的画布尺寸可能略有差异，缩放按各自尺寸重算。
-- 静态模式（默认打开）：隐藏播放/暂停、进度条与"动画 SVG / GIF 动图"导出项；切到动态模式后显示。
-- GIF 导出：动态模式下点击「GIF 动图」，页面把当前动画 SVG 按 8fps 逐帧冻结（CSS 动画用 Web Animations `currentTime`、SMIL 用 `setCurrentTime`，把 `stroke-dashoffset`、`opacity`、`animateMotion` 位移矩阵烘焙进克隆 SVG），每帧画到 canvas 后取像素，经中位切分量化到 256 色、再内嵌的 LZW 编码器写成循环 GIF89a；最长边 2400px（常见画板保持原尺寸），跟随当前渲染模式、画布背景预设、边框与划线风格，导出提示实时显示帧进度（`k/总数`）。全程不依赖网络或原生工具，生成期间临时暂停动画，结束后恢复原来的播放/暂停状态。
-- 快捷键（不打开浮层也能用，`B / E / L / R` 循环切换）：`M` 静态/动态，`R` SVG / 手绘，`B` 画布背景，`E` 边框风格，`L` 连线风格，`T` 改字，`Space` 播放/暂停，`0` 切换缩放（按物理键位判断，AZERTY 键盘同样有效），`F` 全屏，`?` 快捷键速查卡，`Esc` 关闭浮层，`←` / `→` 切换画板（多画板时）。
-- 图注：`description` 与 `vars.d2-config.data.root` 仅保留在 payload 中，页面不再显示副标题或图注说明（避免与图面和标题重复）。
-- 下载：导出区按「矢量 / 位图 / 动图」分组展示紧凑按钮，只显示格式名称——矢量：SVG；位图：PNG @1x/2x/3x、WebP @2x（保留透明，体积更小）、JPG @2x（强制不透明底，兼容只收 JPG 的平台）；动图：动画 SVG、GIF 动图（整组仅动态模式显示），不展示文件名与像素尺寸；另有全部 PNG/ZIP、全部 SVG/ZIP（单画板时隐藏）。位图由浏览器把 SVG 画到 canvas 导出（`toRaster`），PNG / WebP 填充色取画布背景并跟随透明预设，JPG 始终铺底；主题跟随系统深浅色。
-- 视觉：浅色/深色跟随系统；三级文字色在各自背景上均 ≥ 4.5:1（WCAG AA；浅色 `#1D1D1F / #515154 / #6E6E73`，深色 `#F5F5F7 / #B4B4B9 / #8E8E93`）；强调色与模板 `main` 主线同色（浅 `#2F6FDE` / 深 `#6E9BFF`）；只用系统字体（SF Pro / PingFang SC / Segoe UI / 微软雅黑），技术数据用等宽字体，完全离线。
-- 自检：`?selftest=1` 会切到动态图播放 3.5 秒验证推进与暂停、切回静态图确认没有残留动画、逐个切换画布背景确认底色变化与导出跟随、逐个切换边框风格确认描边与阴影变化、导出跟随且切回卡片后原样恢复、逐个切换划线风格确认连线虚实变化、导出跟随且切回原样后恢复、切换到 Sketch 确认手绘覆盖层生效且动画与导出正常、切回 SVG 确认不残留、用小尺寸少帧合成一次 GIF 校验 GIF89a 头 / 循环扩展 / 结束块，然后导出画板 PNG 与两个 ZIP，并把结果和 base64 写进 DOM 供 `scripts/check.mjs` 收集。
-- `prefers-reduced-motion`：不自动播放。
+- Layout: top bar (filename + `?` shortcut entry) → title → grid canvas (diagram centered, corner crop marks indicate the export bounds, top-left shows live canvas size and zoom) → export button grid → collapsible D2 source panel → compact footer (generation time · D2 version · layout engine). The page no longer shows subtitles, caption notes, or a technical parameter table, keeping it clean and intuitive.
+- Canvas: background color is determined by the canvas background preset; switching updates the canvas background rectangle, connection label mask (`.fill-N7`), and canvas container background together; exported SVG / PNG follow the current preset. Tall diagrams (height > width × 1.2) allow a taller display height.
+  - In the page, the canvas background rectangle has no stroke (stage rounded corners + crop marks are already two layers of framing); export copies keep the stroke as the image frame.
+  - When the system is dark, the "Night" preset is used by default and follows system light/dark in real time; once the user manually chooses a background, it no longer follows automatically.
+- Border styles: nine presets (UI names in parentheses) — Card (default, template as-is: no border + card shadow), White card (white background, no stroke, radius 6, drop shadow, indigo text), Neon (dark card `#0F172A` + cyan stroke `#67E8F9` + glow; glow downgrades to 1.6px stroke on export), Flat (keep semantic colors, remove strokes and shadows, radius 8), Outline (white background, black text, 1px black border, good for printing), Stacked (adds a 7px offset `#E6EBF1` copy behind the card to express multiple/set/backup), Wireframe (1.5px solid, no shadow), Blueprint (1px solid, square corners), Draft (1.5px dashed, radius 6). Glass, Gradient, and Sticky Note have been removed: they conflict with the "clean, printable, international" product direction.
+  - When White card needs a shadow, the page injects `d2-card-shadow` into `<defs>` (preferring to reuse an existing shadow filter in the document), and export copies carry it too; Neon injects a `d2-card-glow` soft glow filter in the page, while exports write no filter and keep a thicker stroke; Stacked's offset copy is marked with `data-b-extra` and removed together with restoring original values when switching back to Card.
+  - ER tables (`sql-table`) keep light body and dark text under all border presets; only the main outer frame stroke is repainted (in sketch mode the outer frame = the background block before the header and the sketch stroke line, two paths), leaving row separators, header, and sketch overlay unchanged — dark fills (Neon) are not applied to the table body, avoiding unreadable dark-on-dark. Text color overrides for normal nodes are written as inline styles (keeping the `fill` attribute too): under sketch mode and theme-overrides, text color is attached to the class, so changing only the attribute would be overridden by class CSS, and text on Neon dark cards would remain dark and unreadable.
+- Canvas backgrounds: nine presets — Mist (light gray-blue) / White / Sand / Mint / Night / Dots / Blueprint / Gradient / Transparent. Night brightens in-diagram text and connections and darkens card fills (HSL color shift, recording `data-n-fill` / `data-n-stroke` for restoration); D2 theme color classes (container white `fill-B4/B5`, default text `fill-N1/N2`, lines `stroke-B*`) are written in `<style>` so attributes can't change them, and `nightClassRules` generates override rules injected into canvas styles; achromatic colors shift toward canvas navy; containers brighten by nesting level (B4 < B5 < B6), cards one more level, preserving hierarchy; Dots and Blueprint inject `<pattern>` (`d2-bg-dots` / `d2-bg-grid`), Gradient injects `d2-bg-gradient`, referenced by the canvas rectangle; transparent background exports PNG / GIF without filling a background color.
+  - Border color takes the node's own text color (`<text fill>`), keeping template semantic colors; containers (`payload.containers`) use a thinner, lighter border; ER headers (`.class_header`) and all connections are unaffected. Radius applies only to rectangles; path shapes like cloud, cylinder, person only change line width and dash pattern.
+  - Page and export share `paintBorders`: directly modify attributes and inline styles (not relying on CSS `!important`); export parses a copy with `DOMParser`, repaints, and re-serializes, so SVG / PNG / animated SVG all follow the current style, consistent when opened in Figma / Illustrator. Before changing in the page, original values are stored in `data-b-*` and restored exactly when switching back to Card.
+- Line styles: six presets cycling — Original (default, template semantics: solid main lines, dashed async/event), Solid, Dashed (`10 8`), Dotted (`1.5 4`), Main path (main lines thickened to 1.6×, others thinned to 0.6× and reduced to 0.5 opacity), Round (`stroke-linecap` / `stroke-linejoin: round`).
+  - Page and export share `paintLines`: only change dash, caps, stroke width and opacity of `path.connection`, not colors, arrowheads, or labels; the dashes of animated flow lines (`.animated-connection`) belong to the animation itself and stay as-is. Before changing in the page, original values are stored in `data-l-style` and restored when switching back to As-is; export parses a copy with `lineText`, repaints, and re-serializes, so SVG / PNG / animated SVG all follow the current style.
+- Floating control dock grouped into four: Playback (animated mode only) | `Static|Animated` segmented control | Appearance four items (Background / Border / Lines / Renderer), Edit text | View (shows current zoom level).
+  - The four appearance items are directly in the first-level menu: background (current swatch), border (current mini card), connection (current line sample), renderer (`SVG` / `Sketch`) buttons each show a preview of the current state, refreshed in sync when cycling with `B/E/L/R`; clicking any button only opens that item's secondary menu, with options in a single row (width tightens with option count, about 213–360px); "Reset defaults" at the top right resets all appearance items. Below `1120px` only preview icons remain; below `1024px` it falls back to a single "Appearance" entry showing all four rows in a popover. Secondary menus pop up within the canvas, horizontally aligned to the trigger button and clamped inside the canvas (also usable in fullscreen); click outside or press `Esc` to close (focus returns to the trigger button); radio groups use `role="radio"` + `aria-checked`, with arrow keys / Home / End moving and selecting within the group. On mobile it becomes a bottom sheet with options enlarged for finger tapping.
+  - View secondary menu: zoom three-level segmented control + fullscreen (`F`) in a single row, width tightens with content (keeps a single row horizontally scrollable when very narrow), consistent with the single-row secondary menus of appearance items.
+  - Cheat sheet: top bar "?" button or `?` key opens it, listing all shortcuts; `Esc` or "Done" closes it, with focus kept inside the card.
+- Play/pause (controls two mechanisms together: connection flow `style.animated` is a CSS animation via Web Animations API; icon transport `icon.style.animated` is SMIL `<animateMotion>`, not in `getAnimations()`, attached to the inner `svg.d2-svg`'s own clock, so `pauseAnimations()` / `unpauseAnimations()` must be called on both outer and inner `<svg>`. Self-check asserts both stop after pausing). Zoom three levels: Fit width (default, up to 2×, vertical overflow scrolls with the page) / Fit window / Actual size (drag to pan). Controls always show "current state". For single artboard, hide "Download bundle", previous/next artboard, tabs, counter, and progress bar.
+- Renderer mode: the page embeds both SVG and Sketch (D2 `sketch: true` hand-drawn) static/animated diagrams; switch with `R` or the appearance "Renderer" secondary menu; switching keeps the current Static/Animated mode and rebinds canvas, background, border, line style, and exports. Sketch export filenames carry a `-sketch` suffix; the parameter table's "Renderer" and the footer show the current mode.
+- Switching mode or renderer replaces the whole diagram and rebinds state: animation, zoom, and playback controls reset for the new mode; static vs animated and SVG vs Sketch canvas sizes may differ slightly, and zoom is recomputed for each size.
+- Static mode (default open): hides play/pause, progress bar, and "Animated SVG / GIF" export items; they appear after switching to animated mode.
+- GIF export: in animated mode, clicking "GIF" freezes the current animated SVG frame by frame at 8fps (Web Animations `currentTime` for CSS animations, `setCurrentTime` for SMIL, baking `stroke-dashoffset`, `opacity`, and `animateMotion` translation matrices into a cloned SVG), draws each frame to a canvas and reads pixels, median-cuts and quantizes to 256 colors, then writes a looping GIF89a with the embedded LZW encoder; longest edge 2400px (common artboards keep original size), follows the current renderer mode, canvas background preset, border, and line styles, and the export hint shows live frame progress (`k/total`). Fully offline with no native tools; temporarily pauses animation during generation and restores the previous play/pause state afterward.
+- Shortcuts (work without opening popovers; `B / E / L / R` cycle): `M` static/animated, `R` SVG / Sketch, `B` canvas background, `E` border style, `L` line style, `T` edit text, `Space` play/pause, `0` toggle zoom (judged by physical key position, works on AZERTY keyboards too), `F` fullscreen, `?` shortcut cheat sheet, `Esc` close popover, `←` / `→` switch artboard (when multiple).
+- Captions: `description` and `vars.d2-config.data.root` are kept only in the payload; the page no longer shows a subtitle or caption note (avoiding duplication with the diagram and title).
+- Download: the export area groups compact buttons by "Vector / Bitmap / Animation" and shows only format names — Vector: SVG; Bitmap: PNG @1x/2x/3x, WebP @2x (keeps transparency, smaller size), JPG @2x (forces opaque background, compatible with platforms that only accept JPG); Animation: Animated SVG, GIF (the whole group shows only in animated mode), without showing filename or pixel dimensions; plus All PNG/ZIP and All SVG/ZIP (hidden for single artboard). Bitmaps are exported by the browser drawing SVG to canvas (`toRaster`); PNG / WebP fill color takes the canvas background and follows the transparent preset, while JPG always fills a background; themes follow system light/dark.
+- Visuals: light/dark follows the system; all three text color levels have ≥ 4.5:1 contrast on their backgrounds (WCAG AA; light `#1D1D1F / #515154 / #6E6E73`, dark `#F5F5F7 / #B4B4B9 / #8E8E93`); accent color matches the template's `main` main line (light `#2F6FDE` / dark `#6E9BFF`); system fonts only (SF Pro / PingFang SC / Hiragino Sans / Yu Gothic / Apple SD Gothic Neo / Malgun Gothic / Segoe UI / Microsoft YaHei), monospace for technical data, fully offline.
+- Self-check: `?selftest=1` switches to the animated diagram and plays for 3.5 seconds verifying progression and pause, switches back to static to confirm no residual animation, cycles through canvas backgrounds confirming background color changes and export following, cycles through border styles confirming strokes and shadows change and export follows and Card restores exactly, cycles through line styles confirming connection dashes change and export follows and As-is restores, switches to Sketch confirming the sketch overlay takes effect and animation and export work, switches back to SVG confirming no residue, checks the in-diagram title hide / restore (when the diagram has a title block), verifies the diagram language is applied to the diagram frame and exports while page chrome stays `lang="en"`, synthesizes a small low-frame GIF to validate the GIF89a header / loop extension / trailer, then exports artboard PNG and two ZIPs, writing results and base64 into the DOM for `scripts/check.mjs` to collect.
+- `prefers-reduced-motion`: don't autoplay.
 
-## check.mjs 做了什么
+## What check.mjs does
 
-用无头浏览器（Chrome/Edge/Chromium，CDP 协议）打开页面 `?selftest=1`：
+Opens the page `?selftest=1` with a headless browser (Chrome/Edge/Chromium, CDP protocol):
 
-- 等待 `#selftest` 出现（默认 90s；`--wait` 可调）；
-- **继续等待逐板 PNG 与两个 ZIP 的 base64 全部写入 DOM**（`#selftest` 先于它们出现，早收集会漏文件）；
-- 断言：`ready=true`、播放推进（结束时间 > 开始时间）、暂停后 SMIL 时钟不再前进且没有仍在运行的 Web Animation（`pause:ok`）、切回静态图后没有残留动画（`static:ok`）、画布背景预设切换后底色确实变化且导出的 SVG 跟随预设、边框风格切换后描边宽度/虚线/阴影符合预设且导出跟随、切回卡片后无残留（`border:ok`）、划线风格切换后连线虚实符合预设且导出跟随、切回原样后无残留（`line:ok`）、SVG / Sketch 渲染模式切换后手绘覆盖层生效且导出跟随、切回 SVG 无残留（`renderer:ok`）、GIF 合成生成合法的 GIF89a 数据（`gif:ok`）、无浏览器报错/资源加载失败；
-- 可选 `--out <dir>`：写入 `<slug>.png`（2x）、`<slug>.svg`，`all-boards@2x.zip`，`--anim` 再写 `*-animated.svg`（页面始终内嵌动画 SVG）；
-- 可选 `--screenshot <png>` 截页面图（`--board N` 指定画板）。
+- Wait for `#selftest` to appear (default 90s; adjustable via `--wait`);
+- **Keep waiting until per-artboard PNGs and both ZIPs' base64 are all written into the DOM** (`#selftest` appears before them; collecting too early misses files);
+- Assertions: `ready=true`, playback advances (end time > start time), after pause the SMIL clock no longer advances and no Web Animations remain running (`pause:ok`), no residual animation after switching back to static (`static:ok`), canvas background preset switching changes the background color and exported SVG follows the preset, border style switching matches preset stroke width/dash/shadow and export follows, no residue after switching back to Card (`border:ok`), line style switching matches preset dashes and export follows, no residue after switching back to As-is (`line:ok`), SVG / Sketch renderer switching activates the sketch overlay and export follows, no residue after switching back to SVG (`renderer:ok`), GIF synthesis produces valid GIF89a data (`gif:ok`), no browser errors or resource load failures;
+- Optional `--out <dir>`: write `<slug>.png` (2x), `<slug>.svg`, `all-boards@2x.zip`, and with `--anim` also `*-animated.svg` (the page always embeds animated SVG);
+- Optional `--screenshot <png>` captures a page screenshot (`--board N` selects the artboard).
 
-## 已知限制与取舍
+## Known limitations and trade-offs
 
-- 只走 WASM 渲染：能出 SVG / 动画 SVG / PNG / ZIP；**GIF 由页面内逐帧合成**（最长边 2400px（常见画板保持原尺寸）、约 8fps、256 色，体积与清晰度受 GIF 格式限制，首尾循环不一定与各条动画周期严格对齐）；**MP4、WebM、PDF、PPTX、ASCII 需要原生 D2 CLI**，本 skill 不依赖。
-- D2 的动画是 alpha 特性，行为可能随版本变化；依赖固定在 package.json 的 `@d2lang/d2`。
-- 远程图标/图片会让离线页面缺图，PNG 导出复杂化——优先使用纯形状/颜色。
-- 中文字体：D2 内嵌字体不含 CJK，中文标签依赖系统字体渲染，截图/PNG 在不同机器上会有细微差异。
-- TALA 布局有随机性，只作为架构类图过宽时的备选；改布局引擎后应重跑 `check.mjs` 并查看完整 PNG，确认缩放提升没有以主链方向混乱或连线绕行增加为代价。
+- WASM rendering only: can produce SVG / animated SVG / PNG / ZIP; **GIF is synthesized frame by frame inside the page** (longest edge 2400px (common artboards keep original size), about 8fps, 256 colors; size and clarity are bounded by the GIF format, and the loop start/end may not align strictly with individual animation periods); **MP4, WebM, PDF, PPTX, ASCII require the native D2 CLI**, which this skill does not depend on.
+- D2 animation is an alpha feature and behavior may change across versions; the dependency is pinned to `@d2lang/d2` in package.json.
+- Remote icons/images cause missing images in offline pages and complicate PNG export — prefer pure shapes/colors.
+- CJK and other non-Latin fonts: D2's embedded font doesn't include CJK; CJK labels rely on system fonts, so screenshots/PNGs can differ slightly across machines.
+- TALA layout is random and only a fallback for architecture diagrams that are too wide; after changing the layout engine, rerun `check.mjs` and inspect the full PNG to confirm the zoom improvement didn't come at the cost of a scrambled main chain direction or more connection detours.

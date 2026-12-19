@@ -5,10 +5,10 @@ vars: {
     dark-theme: 200
     theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
     dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
-    title: D2 渲染流程
-    description: 单画板示例：一份 .d2 源码如何被编译、布局并渲染成图
+    title: D2 rendering pipeline
+    description: Single-board example: how a .d2 source is compiled, laid out and rendered into a diagram
     data: {
-      root: "渲染流程|人或 AI 写 .d2 源码，编译器校验并布局，渲染成多种格式"
+      root: "Rendering pipeline|A person or AI writes .d2 source; the compiler validates and lays it out, then renders it to several formats"
     }
   }
 }
@@ -20,7 +20,7 @@ style: {
   border-radius: 12
 }
 
-# ---- 统一样式（所有模板共用，保持不变）----
+# ---- Shared styles (used by all templates; keep unchanged) ----
 classes: {
   actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
   entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
@@ -44,22 +44,22 @@ classes: {
 
 direction: right
 
-agent: AI 助手 {class: actor}
-source: .d2 源码 {class: doc}
-compiler: D2 编译器 {shape: hexagon; class: core}
-layout: 布局引擎 {
+agent: Agent {class: actor}
+source: .d2 source {class: doc}
+compiler: D2 compiler {shape: hexagon; class: core}
+layout: Layout engines {
   dagre: Dagre
   elk: ELK
   tala: TALA
 }
-output: 输出格式 {
+output: Output formats {
   svg: SVG
   png: PNG
   pdf: PDF
 }
 
-agent -> source: 写 .d2 {class: main}
-source -> compiler: 编译校验 {class: data}
-compiler -> layout: 布局 {class: main}
-layout -> output: 渲染 {class: event}
+agent -> source: Write .d2 {class: main}
+source -> compiler: Validate and compile {class: data}
+compiler -> layout: Layout {class: main}
+layout -> output: Render {class: event}
 agent -> compiler: d2 mcp {class: async}

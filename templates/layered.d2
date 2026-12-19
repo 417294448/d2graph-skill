@@ -1,16 +1,16 @@
-# 模板: 分层架构图 (layered)
-# 回答: 系统自上而下分几层、每层有哪些能力/组件、请求如何逐层向下依赖
-# 适用: 整体技术架构、技术栈全景、平台能力分层、中台/交易平台全景、"一张图看懂系统"
-# 预算: 1 个调用方 + 5 层能力带（每层 3–5 个组件），约 20 个形状 / 6 条连线
-# 改写:
-#   - 保留 classes 块（本模板专属，全图统一），只改 vars title / description / data.root、顶部 title 标题块与正文
-#   - 结构固定为「调用方 + platform 平台盒」：platform 用 platform_box（grid-columns: 1 / grid-rows: 5 / grid-gap: 20）自上而下堆叠 5 条能力带，层数变化时同步改 grid-rows
-#   - 每条能力带用一个 band_* 类（band_slate 接入 / band_indigo 编排与核心交易 / band_teal 能力 / band_amber 数据与资源），层内组件数变化时同步改该带 grid-columns，并按列数改卡片 width（3 列 316 / 4 列 231 / 5 列 180）
-#   - 组件类按语义选：card_entry 接入入口、card_core 编排与关键步骤（描边加粗）、card_muted 辅助组件、card_cap 能力引擎（青色）、card_store 数据存储（琥珀）、card_ext 外部生态（虚线）
-#   - 层与层之间不画连线（grid 格子连边会打乱布局），层次关系靠上下顺序表达；只有 02 编排层到 03 核心交易层的五步流水线用 step_line 串成链
-#   - 顶层只保留 caller -> platform（main_line，靛蓝动效）与 platform -> caller（back_line，青绿动效）两条独立往返连线并写明业务语义，禁止写成双向箭头
-#   - 顶部保留 title markdown 标题块（near: top-center、透明无边框）：一级标题写图名，下一行写请求流向说明；vars.title 与标题一致
-#   - 配色靠 vars 的 theme: 0 + dark-theme: 200 + theme-overrides 统一控制，不另写节点级颜色
+# Template: Layered Architecture Diagram (layered)
+# Answers: Which layers does the system have from top to bottom, what capabilities/components live in each layer, and how do requests depend downward layer by layer?
+# Use for: overall technical architecture, full technology stack overview, platform capability layering, middle-platform/trading platform panorama, "understand the system in one diagram"
+# Budget: 1 caller + 5 capability bands (3–5 components per band), about 20 shapes / 6 edges
+# Adaptation rules:
+#   - Keep the classes block (template-specific, unified across the diagram); only change vars title / description / data.root, the top title block, and the body
+#   - Structure is fixed to "caller + platform box": platform uses platform_box (grid-columns: 1 / grid-rows: 5 / grid-gap: 20) to stack 5 capability bands top to bottom; update grid-rows if the number of layers changes
+#   - Each capability band uses one band_* class (band_slate Access / band_indigo Orchestration & Core Trade / band_teal Capabilities / band_amber Data & Resources); update the band's grid-columns when the component count changes, and adjust card widths by column count (3 columns 316 / 4 columns 231 / 5 columns 180)
+#   - Pick component classes by semantics: card_entry access entry, card_core orchestration and key steps (heavier stroke), card_muted supporting components, card_cap capability engines (teal), card_store data storage (amber), card_ext external ecosystem (dashed)
+#   - Do not draw edges between layers (edges on grid cells scramble the layout); the layering is conveyed by top-to-bottom order; only the five-step pipeline from the 02 orchestration layer to the 03 core trade layer is chained with step_line
+#   - At the top level keep only two independent round-trip edges, caller -> platform (main_line, indigo animated) and platform -> caller (back_line, teal animated), with clear business semantics; never write bidirectional arrows
+#   - Keep the top title markdown block (near: top-center, transparent borderless): the H1 is the diagram name and the next line explains the request flow; vars.title matches the title
+#   - Colors are controlled uniformly by vars theme: 0 + dark-theme: 200 + theme-overrides; do not add node-level colors
 
 vars: {
   d2-config: {
@@ -37,10 +37,10 @@ vars: {
       AB4: "#6772E5"
       AB5: "#E6EBF1"
     }
-    title: 企业统一交易与履约中台分层架构
-    description: 请求自接入层进入，经编排层驱动标准五步交易流水线，向下依赖风控、算价、分布式事务与存储能力
+    title: Enterprise Unified Trade & Fulfillment Platform Layers
+    description: Requests enter at the access layer, flow through orchestration into the standard five-step trade pipeline, and depend downward on risk control, pricing, distributed transactions, and storage
     data: {
-      root: "交易中台分层架构|接入 → 编排 → 五步交易流水线 → 能力层 → 数据与基础资源"
+      root: "Trade Platform Layers|Access → Orchestration → Five-step Trade Pipeline → Capabilities → Data & Infrastructure"
     }
   }
 }
@@ -48,8 +48,8 @@ vars: {
 direction: down
 
 title: ||md
-  # 企业统一交易与履约中台分层架构
-  请求自接入层进入，经编排层驱动标准五步交易流水线，向下依赖风控、算价、分布式事务与存储能力
+  # Enterprise Unified Trade & Fulfillment Platform
+  Requests enter at the access layer, flow through orchestration into the standard five-step trade pipeline, and depend on risk control, pricing, distributed transactions, and storage
 || {
   near: top-center
   style: {
@@ -258,63 +258,63 @@ classes: {
   }
 }
 
-caller: "业务端调用方 (Web / App / 开放平台)" {
+caller: "Callers (Web / App / Open Platform)" {
   class: actor_card
 }
 
-platform: "企业统一交易与履约中台 (Trade & Fulfillment Platform)" {
+platform: "Unified Trade & Fulfillment Platform" {
   class: platform_box
 
-  access: "01 · 接入与集成 (Access & Integration)" {
+  access: "01 · Access & Integration" {
     class: band_slate
     grid-columns: 3
 
-    api: "请求接入\nREST / gRPC 网关接口" {class: card_entry; width: 316; style.bold: true}
-    record: "流水登记\n请求幂等与日志留痕" {class: card_muted; width: 316}
-    notify: "结果回调\nWebhook · 消息同步" {class: card_muted; width: 316}
+    api: "Request Ingress\nREST / gRPC Gateway" {class: card_entry; width: 316; style.bold: true}
+    record: "Flow Logging\nIdempotency & Request Audit" {class: card_muted; width: 316}
+    notify: "Result Callback\nWebhook · Message Sync" {class: card_muted; width: 316}
   }
 
-  orch: "02 · 编排层 (Orchestration)" {
+  orch: "02 · Orchestration" {
     class: band_indigo
     grid-columns: 3
 
-    trade: "TradeOrchestrator\n交易流程核心编排" {class: card_core; width: 316}
-    fsm: "StateMachineService\n订单状态机管理" {class: card_entry; width: 316}
-    ctx: "TradeContext\n全链路共享上下文" {class: card_muted; width: 316}
+    trade: "TradeOrchestrator\nCore Trade Flow Orchestration" {class: card_core; width: 316}
+    fsm: "StateMachineService\nOrder State Machine" {class: card_entry; width: 316}
+    ctx: "TradeContext\nShared End-to-End Context" {class: card_muted; width: 316}
   }
 
-  pipeline: "03 · 核心交易层 (五步标准交易流水线)" {
+  pipeline: "03 · Core Trade (Five-step Standard Pipeline)" {
     class: band_indigo
     grid-columns: 5
 
-    validate: "01 校验与鉴权\n风控 · 限流" {class: card_entry; width: 180}
-    pricing: "02 计价与算费\n优惠 · 运费" {class: card_entry; width: 180}
-    lock: "03 资源预占\n库存 · 权益锁定" {class: card_core; width: 180}
-    settle: "04 落库与支付\n事务 · 收单" {class: card_entry; width: 180}
-    fulfill: "05 履约派单\n发货 · 凭证" {class: card_entry; width: 180}
+    validate: "01 Validate & Auth\nRisk · Rate Limit" {class: card_entry; width: 180}
+    pricing: "02 Price & Charge\nDiscount · Shipping" {class: card_entry; width: 180}
+    lock: "03 Reserve Stock\nInventory · Benefits" {class: card_core; width: 180}
+    settle: "04 Persist & Pay\nTx · Acquiring" {class: card_entry; width: 180}
+    fulfill: "05 Fulfillment\nDispatch · Proof" {class: card_entry; width: 180}
 
     validate -> pricing -> lock -> settle -> fulfill: {class: step_line}
   }
 
-  capability: "04 · 能力层 (Core Capabilities)" {
+  capability: "04 · Core Capabilities" {
     class: band_teal
     grid-columns: 4
 
-    risk: "风控决策引擎\n反欺诈 · 频控拦截" {class: card_cap; width: 231; style.bold: true}
-    promo: "营销算价引擎\n优惠券 · 阶梯满减" {class: card_cap; width: 231}
-    tx: "分布式事务协调\nTCC / SAGA 补偿" {class: card_cap; width: 231}
-    msg: "消息触达引擎\n短信 · 邮件 · Push" {class: card_cap; width: 231}
+    risk: "Risk Decision Engine\nAnti-fraud · Rate Limits" {class: card_cap; width: 231; style.bold: true}
+    promo: "Promotion Pricing\nCoupons · Tiered Offers" {class: card_cap; width: 231}
+    tx: "Distributed Transactions\nTCC / SAGA Compensation" {class: card_cap; width: 231}
+    msg: "Messaging Engine\nSMS · Email · Push" {class: card_cap; width: 231}
   }
 
-  data: "05 · 数据与基础资源 (Data & External)" {
+  data: "05 · Data & External" {
     class: band_amber
     grid-columns: 3
 
-    db: "交易主库\nMySQL 分库分表集群" {class: card_store; width: 316}
-    cache: "分布式缓存\nRedis 库存扣减与锁" {class: card_store; width: 316}
-    gateway: "外部生态网关\n三方支付 · 物流接口" {class: card_ext; width: 316}
+    db: "Primary Trade DB\nMySQL Sharded Cluster" {class: card_store; width: 316}
+    cache: "Distributed Cache\nRedis Stock Deduction & Locks" {class: card_store; width: 316}
+    gateway: "External Ecosystem Gateway\nThird-party Pay · Logistics" {class: card_ext; width: 316}
   }
 }
 
-caller -> platform: "下单请求" {class: main_line}
-platform -> caller: "结果响应" {class: back_line}
+caller -> platform: "Order request" {class: main_line}
+platform -> caller: "Result response" {class: back_line}

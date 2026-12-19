@@ -1,0 +1,168 @@
+<div align="center">
+
+# d2graph-skill
+
+**コードリポジトリ、ドキュメント、口頭での説明から 1 枚の図を描き、オフラインで開ける単一 HTML として出力します。**
+
+[English](README.md) | [简体中文](README.zh-CN.md) | 日本語 | [한국어](README.ko.md)
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](#インストール)
+[![Renderer: D2 (WASM)](https://img.shields.io/badge/renderer-D2%20WASM-6C5CE7.svg)](https://d2lang.com)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
+</div>
+
+`d2graph-skill` は [Claude Code](https://claude.com/claude-code) 向けのスキルです。システムを任意の言語で説明するか、リポジトリやドキュメントを指定すると、13 種類の組み込みシナリオテンプレートから選んで**1 枚**の図を描きます。成果物は自己完結型のオフライン HTML ページで、SVG、PNG、WebP、JPG、アニメーション SVG、GIF、ZIP を書き出せます。
+
+レンダリングには [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2)（WASM）を使用し、ネイティブの D2 CLI も管理者権限も不要です。`.d2` ソースは一時的にシステムの一時ディレクトリへ置かれ、生成ページは作業フォルダの `.d2-page/<slug>/` に書き出されます。ページには `.d2` ソースを表示するパネルが組み込まれ、コピーやダウンロードができます。ページ内で編集したテキストもそれらに反映されます。
+
+## 目次
+
+- [特長](#特長)
+- [テンプレート](#テンプレート)
+- [インストール](#インストール)
+- [使い方](#使い方)
+- [多言語入力](#多言語入力)
+- [生成されるページ](#生成されるページ)
+- [プロジェクト構成](#プロジェクト構成)
+- [制限事項](#制限事項)
+- [コントリビューション](#コントリビューション)
+- [ライセンス](#ライセンス)
+- [謝辞](#謝辞)
+
+## 特長
+
+- **13 種類のシナリオテンプレート**：そのままビルドできる `.d2` ファイルで、先頭に用途、ノード数の目安、書き換えルールが記載されています。
+- **入力言語を問いません**：中国語、日本語、韓国語、英語などで依頼や資料を渡せます。図中の文字は依頼の言語に従います。[多言語入力](#多言語入力)を参照してください。
+- **1 回に 1 枚**：単一アートボード、単一 HTML、完全オフライン。
+- **静止版とアニメーション版を同時に内蔵**：ページは静止版で開き、`M` で切り替えます。`--animated` を付けてビルドするとアニメーション版で開きます（線の流れ、アイコンの移動）。
+- **操作できる見た目**：SVG / Sketch（手描き風）レンダラー、キャンバス背景 9 種類、ノード枠スタイル 9 種類、線スタイル 6 種類、ズーム 3 段階、全画面、ページ内テキスト編集、ロゴと署名、図内タイトルの表示切り替え。
+- **見たままを書き出し**：SVG、PNG @1x/@2x/@3x、WebP @2x、JPG @2x、ZIP。アニメーションモードではアニメーション SVG とループ GIF も書き出せます（ブラウザ内でフレームごとに合成するためネイティブツールは不要）。
+- **自動レイアウト調整**：左から右へのツリー、スイムレーン、レイヤー構成の行を自動で揃え、等間隔に配置し、直交線を引き直します。
+- **内蔵セルフテスト**：ヘッドレスブラウザですべての書き出しとモードを検証し、画像をディスクに保存します。
+
+## テンプレート
+
+| カテゴリ | テンプレート |
+|---|---|
+| 技術アーキテクチャ | レイヤー構成 `layered`、サービス構成 `microservices`、デプロイ構成 `deployment`、データパイプライン `data-pipeline`、CI/CD `cicd` |
+| プロセスと対話 | 業務フロー図 `flowchart`、スイムレーン図 `swimlane`、シーケンス図 `sequence`、状態遷移図 `state-machine` |
+| データと構造 | ER 図 `er`、マインドマップ `mindmap`、組織図 `org-chart`、ロードマップ `timeline` |
+
+テンプレートの選び方は [references/templates.md](references/templates.md) を参照してください。
+
+## インストール
+
+**必要なもの**：Node.js 18 以上。セルフテストにはさらに Node.js 22 以上と、ローカルの Chrome、Edge、Chromium が必要です。
+
+```bash
+git clone https://github.com/417294448/d2graph-skill.git
+cd d2graph-skill
+npm install
+```
+
+このディレクトリを Claude Code のスキルフォルダ（例：`~/.claude/skills/d2graph-skill`）へ置くか、シンボリックリンクを貼ります。あとは Claude に「このプロジェクトをアーキテクチャ図にして」「ログインフローのシーケンス図を描いて」のように話しかけるだけです。ワークフローの全体は [SKILL.md](SKILL.md) にあります。
+
+## 使い方
+
+### スキルとして使う
+
+Claude と任意の言語で会話します。アーキテクチャ図、フローチャート、シーケンス図、ER 図、マインドマップなどを求めるとスキルが起動し、入力の読み取り、テンプレートの選択、`.d2` の一時ディレクトリへの書き出し、作業フォルダの `.d2-page/<slug>/` へのページのビルド、HTML の場所の案内までを行います。
+
+### コマンドライン
+
+```bash
+# ビルド：単一アートボードの .d2 → 単一 HTML
+# （既定では静止版で開く。--animated を付けるとアニメーション版で開く。
+#  --layout を省略すると .d2 に宣言された layout-engine を使用）
+node scripts/build.mjs <input.d2> <output.html>
+
+# セルフテスト：書き出し、再生/一時停止、静止/アニメーション、SVG / Sketch、
+# 背景、枠、線スタイル、GIF 合成を検証し、画像をディスクに保存
+node scripts/check.mjs <output.html> --out <images-dir> --screenshot <shot.png> --anim
+```
+
+| オプション | 説明 |
+|---|---|
+| `build.mjs --animated` | ページを既定でアニメーション版で開く |
+| `build.mjs --lang <code>` | 図の言語を明示的に指定（自動判定を上書き。`vars.d2-config.data.lang` でも指定可能） |
+| `build.mjs --layout <engine>` | レイアウトエンジンを上書き：`elk`、`dagre`、`tala` |
+| `build.mjs --pad <px>` | キャンバスの余白（既定は `.d2` の `pad`、なければ 40） |
+| `build.mjs --theme <id>` / `--dark-theme <id>` | ライト / ダーク図の D2 テーマ id |
+| `build.mjs --interval <ms>` / `--duration <ms>` | アニメーションのタイミング（既定：2600 ms / 400 ms） |
+| `check.mjs --out <dir>` | アートボードの PNG、SVG、アニメーション SVG（`--anim`）、ZIP を指定ディレクトリへ書き出す |
+| `check.mjs --screenshot <file>` / `--board <n>` | ページのスクリーンショットを保存 / キャプチャするアートボードを指定 |
+
+試してみる：
+
+```bash
+node scripts/build.mjs templates/microservices.d2 .d2-page/demo/demo.html
+node scripts/build.mjs examples/i18n/hello.ja.d2 .d2-page/demo/hello-ja.html
+```
+
+ビルド結果にはアートボードのサイズ、図形と接続の数、既定の「Fit width」ズームの推定値が表示されます。45% を下回ると図が横に広すぎて読みにくいため、[references/templates.md](references/templates.md) の "Readability tuning" を参照して調整してください。
+
+## 多言語入力
+
+入力側も出力側も言語を限定しません：
+
+- **どの言語で書いても構いません。** アシスタントはあなたの言語で返答します。
+- **図中の文字は依頼の言語に従います。** タイトル、ノードラベル、接続ラベル、凡例は、別の指定がない限り依頼に使った言語で書かれます。コードの識別子、製品名、略語はソースの表記のままです。
+- **随所で Unicode に対応。** `.d2` は UTF-8 で、中国語、日本語、韓国語、キリル文字、ギリシャ文字などはページを開くマシンのシステムフォントで描画されます。ビルド時に図の言語（`zh-CN` / `zh-TW`、`ja`、`ko`、`ru`、`ar`、`he`、`el`、`hi`、`th`。その他のラテン文字は `en`、ロシア語以外のキリル文字は `ru`）を判定し、図のフレームと書き出し SVG に適用するため、漢字は適切な地域の字形になります。ページのツールバーとパネルは英語のままです。判定が曖昧なテキスト（フランス語や仮名のない日本語など）は、`vars.d2-config.data.lang` または `--lang` で明示的に指定できます。
+- **ASCII の出力パス。** 作業フォルダとファイル名には英語の kebab-case スラッグを使うため、どのファイルシステムでも安全です。
+- **右から左へ書く文字**（アラビア語、ヘブライ語）は D2 のレイアウトで並べ替えられません。ラベルは短くしてください。詳細は [references/d2-syntax.md](references/d2-syntax.md) を参照してください。
+
+各言語のサンプルソースは [`examples/i18n/`](examples/i18n/) にあります。
+
+## 生成されるページ
+
+- 書き出し範囲を示すトリムマーク付きのグリッドキャンバス。左上にキャンバスサイズとズーム率を表示。
+- `Static` / `Animated` 切り替え（`M`）とキャンバス背景（`B`）：`Mist`、`White`、`Sand`、`Mint`、`Night`、`Dots`、`Blueprint`、`Gradient`、`Transparent`。`Night` はシステムのダークモードに従い、`Transparent` は PNG と WebP で塗りつぶさず、JPG は常に不透明です。
+- ノード枠スタイル（`E`）：`Card`、`White card`、`Neon`、`Flat`、`Outline`、`Stacked`、`Wireframe`、`Blueprint`、`Draft`。
+- レンダラー（`R`）：`SVG` または `Sketch`。ビルド時に両方を事前レンダリングするため切り替えは即座に行われ、書き出しも現在の選択に従います（Sketch ファイル名には `-sketch` が付きます）。
+- 線スタイル（`L`）：`Original`、`Solid`、`Dashed`、`Dotted`、`Main path`、`Round`。書き出しも従います。
+- ブランディング（ツールバーの `Branding`）：ロゴ（150×40 に収まるよう縮小）と署名（20px、15 種類のフォントスタイル、中国語・日本語・韓国語・英語に対応し、Windows と macOS のシステムフォントを使用）を四隅のいずれかに配置します。書き出しにも含まれ、設定はブラウザの localStorage に保存されます。
+- 図内タイトルの切り替え（ツールバーの `Title` または `H`。URL に `?title=0` を付けると非表示で開く）：テンプレート上部のタイトルブロックと凡例を隠し、上部の余白を詰めます。ページとすべての書き出しで一致します。図内タイトルのないテンプレート（ER 図、マインドマップ、シーケンス図、状態遷移図）ではボタンが表示されません。
+- テキスト編集（`T` またはラベルのダブルクリック）：ノードと接続のテキストをその場で編集できます。変更はメモリ上のみで再読み込みすると失われますが、ソースパネルの `Copy` や `Download .d2` には反映されます。
+- 書き出しグループ：`Vector`（SVG）、`Raster`（PNG @1x/@2x/@3x、WebP @2x、JPG @2x）、`Animated`（アニメーション SVG、GIF。アニメーションモードのみ表示、大きなボードは長辺 2400px、約 8fps）。
+- 下部のドック：`Play`（アニメーションモード）｜`Static` / `Animated`｜`Background`、`Border`、`Lines`、`Renderer`、`Edit text`、`Title`、`Branding`｜`Fit width`、`Fit window`、`Actual size`、`Fullscreen`。`?` でショートカット一覧を表示します。スマートフォンではパネルがボトムシートになります。
+- 下部に `D2 source` パネルがあり、`Copy` と `Download .d2` を備えています。
+- ライト / ダークテーマはシステムに従い、文字のコントラストは WCAG AA を満たします。
+
+## プロジェクト構成
+
+```text
+SKILL.md                    スキルのエントリポイントとワークフロー
+scripts/build.mjs           .d2 -> 単一 HTML
+scripts/check.mjs           ヘッドレスブラウザによるセルフテストと画像書き出し
+assets/page.template.html   ページテンプレート
+templates/                  13 種類のシナリオテンプレート
+references/                 テンプレート選択、情報抽出、D2 構文、アニメーションとビルドパイプライン
+examples/single-arch.d2     単一アートボードの例
+examples/i18n/              多言語サンプルソース（en / zh-CN / ja / ko）
+.github/                    issue / PR テンプレートと CI ワークフロー
+README.{zh-CN,ja,ko}.md     README の翻訳（英語版が基準）
+CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
+```
+
+## 制限事項
+
+- WASM レンダラーのみを使用します。SVG、アニメーション SVG、PNG、WebP、JPG、ZIP を出力でき、GIF はページ内で合成します（256 色のためサイズと鮮明さは GIF の制約を受けます）。MP4、PDF、PPTX にはネイティブ D2 CLI が必要です。
+- D2 のアニメーションはまだアルファ機能のため、`@d2lang/d2` のバージョンは `package-lock.json` で固定しています。
+- 日本語など非ラテン文字はシステムフォントを使用するため、PNG や GIF の書き出しはマシンによってわずかに異なる場合があります。
+- 言語判定はヒューリスティックです：ラテン文字の言語は既定で `en`、ロシア語以外のキリル文字は `ru`、仮名のない日本語は中国語と判定されます。必要に応じて `vars.d2-config.data.lang` か `--lang` で指定してください。
+- 署名フォントのプリセットは中国語・英語・日本語・韓国語に対応し、その他の文字はシステムフォントにフォールバックします。
+- 生成ページの UI は英語です。
+
+## コントリビューション
+
+テンプレート、言語対応、バグ報告、ドキュメント、翻訳のコントリビューションを歓迎します。まず [CONTRIBUTING.md](CONTRIBUTING.md) と[行動規範](CODE_OF_CONDUCT.md)をお読みください。セキュリティ問題は [SECURITY.md](SECURITY.md) の手順で報告し、リリースノートは [CHANGELOG.md](CHANGELOG.md) を参照してください。
+
+## ライセンス
+
+[MIT](LICENSE)。`@d2lang/d2` と D2 はそれぞれ独自のライセンス（MPL-2.0）で配布されています。インストール後に `node_modules/@d2lang/d2/LICENSE.txt` を参照してください。
+
+## 謝辞
+
+Terrastruct の [D2](https://d2lang.com) を基に構築されています。

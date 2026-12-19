@@ -1,28 +1,28 @@
-# 模板: CI/CD 流水线图 (cicd)
-# 回答: 代码从提交到上线经过哪些阶段、卡点/门禁/回滚在哪里、平台底座提供什么支撑
-# 适用: DevSecOps 流水线、构建发布流程、GitOps 发布规范、平台工程底座说明
-# 预算: 4 个阶段列（每列 4 个节点）+ 1 条平台底座（4 个节点），约 26 个形状 / 19 条连线
-# 改写:
-#   - 保留 vars 的 layout-engine: tala、theme: 200、pad: 36 与全部 classes，只改 vars title / description / data.root、顶部 title 标题块与正文
-#   - 结构固定为「上层四阶段横排 + 下方平台底座」：外层 pipeline 用 pipeline_stack（label: ""、direction: down、透明无边框）把 stages 与 platform 上下堆叠；stages 用 stages_grid（grid-rows: 1 / grid-columns: 4 / grid-gap: 48）横排 s1–s4，每个阶段列用 col_base（grid-columns: 1 / grid-rows: 4 / grid-gap: 24）竖排 4 个节点，并在节点上写本阶段描边色与标题色
-#   - 阶段内步进用 step_line 连成链（s1_1 -> s1_2 -> s1_3 -> s1_4），跨阶段交付用 handoff_line 从上一阶段末节点连到下一阶段首节点并写动作标签（推送镜像 / 同步预发 / 晋级生产）
-#   - s4 生产发布列用 2×2 子网格（grid-rows: 2 / grid-columns: 2）：第一行 金丝雀灰度 → SLO 巡检，第二行 全量上线 / 异常回滚 分别由 SLO 巡检分出，避免健康与异常两条线叠在同一竖轴、穿过卡片
-#   - 节点类：card_pill_start 蓝色起点胶囊（源码提交）、card_pill_end 绿色终点胶囊（全量上线）、card_std 常规步骤卡片、card_gate 琥珀门禁卡片（◆ 开头）、card_store 紫色制品卡片（[制品] 开头）、card_rollback 红色虚线回滚卡片（↺ 开头）、card_ops 平台底座卡片
-#   - 连线语义：蓝实线 step_line 阶段内步进、绿动效 handoff_line 跨阶段交付晋级（animated: true）、红虚线 rollback_line SLO 异常自动回滚、琥珀点线 ops_line 平台底座支撑；健康/异常分支用 handoff_line / rollback_line 分别标注
-#   - 平台底座 platform 容器用 platform_bar（4 列虚线深色条，标题 label.near: bottom-center 放底部，避免四条 ops_line 穿过标题），由每个阶段容器各连一条 ops_line 向下连到对应底座节点，不要汇总成一条，也不要让底座跑到画布右侧
-#   - 布局固定 tala：跨阶段交付线走直角折线、不穿过卡片；底座卡片按上方阶段列定宽逐列对齐（card_ops 宽 268 = s1–s3 列宽，最后一个底座节点写 width: 656 = s4 两列子网格宽），ops_line 从列中心垂直落下；改了卡片宽度或 s4 网格时同步调整这两个宽度
-#   - 顶部保留 title markdown 标题块（near: top-center、透明无边框）：一级标题写图名（可附英文名），下一行写四类连线语义；vars.title 与标题一致
-#   - 全局为深色主题（画布 #0B1120、卡片 #1E293B、浅色文字），自带专属 classes，不套用其他模板的统一白卡片 classes / theme-overrides
+# Template: CI/CD Pipeline Diagram (cicd)
+# Answers: Which stages does code pass from commit to production, where are the gates/checkpoints/rollbacks, and what does the platform base provide?
+# Use for: DevSecOps pipelines, build & release processes, GitOps release standards, platform engineering foundation overviews
+# Budget: 4 stage columns (4 nodes each) + 1 platform base bar (4 nodes), about 26 shapes / 19 edges
+# Adaptation rules:
+#   - Keep vars layout-engine: tala, theme: 200, pad: 36, and all classes; only change vars title / description / data.root, the top title block, and the body
+#   - Structure is fixed to "four horizontal stages on top + platform base below": the outer pipeline uses pipeline_stack (label: "", direction: down, transparent borderless) to stack stages and platform vertically; stages uses stages_grid (grid-rows: 1 / grid-columns: 4 / grid-gap: 48) to line up s1–s4 horizontally, and each stage column uses col_base (grid-columns: 1 / grid-rows: 4 / grid-gap: 24) to stack 4 nodes vertically, with the stage's stroke and title color set on the node
+#   - In-stage steps are chained with step_line (s1_1 -> s1_2 -> s1_3 -> s1_4); cross-stage handoffs use handoff_line from the last node of one stage to the first node of the next, with an action label (Push image / Sync staging / Promote to prod)
+#   - The s4 production release column uses a 2×2 subgrid (grid-rows: 2 / grid-columns: 2): row 1 is Canary rollout → SLO checks, row 2 splits Full rollout / Auto-rollback out of SLO checks, so the healthy and unhealthy paths do not stack on one vertical axis and cross cards
+#   - Node classes: card_pill_start blue start pill (source commit), card_pill_end green end pill (full rollout), card_std regular step card, card_gate amber gate card (starts with ◆), card_store purple artifact card (starts with [Artifact]), card_rollback red dashed rollback card (starts with ↺), card_ops platform base card
+#   - Edge semantics: blue solid step_line in-stage steps, green animated handoff_line cross-stage delivery/promotion (animated: true), red dashed rollback_line SLO anomaly auto-rollback, amber dotted ops_line platform base support; label healthy/unhealthy branches with handoff_line / rollback_line respectively
+#   - The platform base container uses platform_bar (4-column dashed dark bar, title label.near: bottom-center at the bottom so the four ops_line edges do not cross the title); connect one ops_line downward from each stage container to its matching base node — do not merge them into one line, and do not let the base drift to the right of the canvas
+#   - Layout is fixed to tala: cross-stage handoffs use right-angle polylines that do not cross cards; base cards align column by column at the width of the stage columns above (card_ops width 268 = s1–s3 column width, the last base node sets width: 656 = s4 two-column subgrid width), with ops_line dropping vertically from the column center; adjust both widths if you change card widths or the s4 grid
+#   - Keep the top title markdown block (near: top-center, transparent borderless): the H1 is the diagram name (an English subtitle is optional), and the next line explains the four edge types; vars.title matches the title
+#   - The whole diagram uses a dark theme (canvas #0B1120, cards #1E293B, light text) with dedicated classes; do not use other templates' shared white-card classes / theme-overrides
 
 vars: {
   d2-config: {
     layout-engine: tala
     theme: 200
     pad: 36
-    title: 云原生 DevSecOps CI/CD 流水线蓝图
-    description: 源码提交后经 CI 质量与安全门禁、制品签名与 GitOps 配置、预发验证签核，最终金丝雀灰度上生产，SLO 异常自动回滚，平台底座提供安全、策略、压测与可观测支撑
+    title: Cloud-Native DevSecOps CI/CD Pipeline Blueprint
+    description: Source commits pass CI quality and security gates, artifact signing and GitOps config, staging validation and sign-off, then canary rollout to production with SLO-driven auto-rollback, all backed by platform security, policy, load-testing, and observability services
     data: {
-      root: "DevSecOps 流水线|CI → 制品与配置 → 预发验证 → 生产发布；异常自动回滚，平台底座横向支撑"
+      root: "DevSecOps Pipeline|CI → Artifacts & Config → Staging Validation → Production Release; automatic rollback on anomalies, backed horizontally by the platform base"
     }
   }
 }
@@ -30,8 +30,8 @@ vars: {
 direction: down
 
 title: ||md
-  # 云原生 DevSecOps CI/CD 流水线蓝图 (Midnight Engineering Edition)
-  蓝实线：阶段内步进流　|　绿动效线：跨阶段交付晋级　|　红虚线：SLO 异常自动回滚　|　琥珀点线：平台底座支撑
+  # Cloud-Native DevSecOps CI/CD Pipeline Blueprint (Midnight Engineering Edition)
+  Blue solid: in-stage steps  |  Green animated: cross-stage handoff  |  Red dashed: SLO auto-rollback  |  Amber dotted: platform base support
 || {
   near: top-center
   style: {
@@ -240,46 +240,46 @@ pipeline: {
   stages: {
     class: stages_grid
 
-    s1: "01 · 持续集成 (CI & Build)" {
+    s1: "01 · Continuous Integration" {
       class: col_base
       style.stroke: "#3B82F6"
       style.font-color: "#93C5FD"
 
-      s1_1: "▶ 源码提交与 MR\nGitLab · Webhook 触发" {class: card_pill_start}
-      s1_2: "并行质量与安全检查\nSAST · 密钥 · 单测 >= 80%" {class: card_std; style.stroke: "#3B82F6"}
-      s1_3: "容器多阶段构建\nDocker BuildKit · 层缓存" {class: card_std; style.stroke: "#3B82F6"}
-      s1_4: "◆ CI 镜像安全门禁\nTrivy CVE 高危漏洞阻断" {class: card_gate}
+      s1_1: "▶ Source Commit & MR\nGitLab · Webhook Trigger" {class: card_pill_start}
+      s1_2: "Quality & Security Checks\nSAST · Secrets · Unit ≥80%" {class: card_std; style.stroke: "#3B82F6"}
+      s1_3: "Multi-stage Container Build\nDocker BuildKit · Caching" {class: card_std; style.stroke: "#3B82F6"}
+      s1_4: "◆ CI Image Security Gate\nBlock Trivy High CVEs" {class: card_gate}
 
       s1_1 -> s1_2 -> s1_3 -> s1_4: {class: step_line}
     }
 
-    s2: "02 · 制品与配置 (GitOps)" {
+    s2: "02 · Artifacts & Config (GitOps)" {
       class: col_base
       style.stroke: "#8B5CF6"
       style.font-color: "#C4B5FD"
 
-      s2_1: "[制品] 镜像签名入库\nHarbor · Cosign 数字签名" {class: card_store}
-      s2_2: "Helm 清单版本更新\n自动写入不可变镜像 Tag" {class: card_std; style.stroke: "#8B5CF6"}
-      s2_3: "◆ 策略合规检查\nOPA · 基线配置安全审计" {class: card_gate}
-      s2_4: "[制品] GitOps 清单归档\n生产发布分支锁定" {class: card_store}
+      s2_1: "[Artifact] Signed Image\nHarbor · Cosign Signature" {class: card_store}
+      s2_2: "Helm Manifest Update\nPin Immutable Image Tag" {class: card_std; style.stroke: "#8B5CF6"}
+      s2_3: "◆ Policy Compliance Check\nOPA · Baseline Config Audit" {class: card_gate}
+      s2_4: "[Artifact] GitOps Manifest\nLock Production Branch" {class: card_store}
 
       s2_1 -> s2_2 -> s2_3 -> s2_4: {class: step_line; style.stroke: "#A78BFA"}
     }
 
-    s3: "03 · 预发验证 (Staging QA)" {
+    s3: "03 · Staging Validation (QA)" {
       class: col_base
       style.stroke: "#06B6D4"
       style.font-color: "#67E8F9"
 
-      s3_1: "ArgoCD 预发自动同步\nStaging 集群滚动部署" {class: card_std; style.stroke: "#06B6D4"}
-      s3_2: "自动化接口与契约测试\nAPI E2E 全量回归验证" {class: card_std; style.stroke: "#06B6D4"}
-      s3_3: "性能压测与渗透扫描\nDAST · P99 延迟基线" {class: card_std; style.stroke: "#06B6D4"}
-      s3_4: "◆ 预发准出签核门禁\nQA & Tech Lead 审批" {class: card_gate}
+      s3_1: "ArgoCD Auto-sync Staging\nRolling Deploy to Cluster" {class: card_std; style.stroke: "#06B6D4"}
+      s3_2: "API & Contract Testing\nFull API E2E Regression" {class: card_std; style.stroke: "#06B6D4"}
+      s3_3: "Load Test & Penetration Scan\nDAST · P99 Latency Baseline" {class: card_std; style.stroke: "#06B6D4"}
+      s3_4: "◆ Staging Exit Gate\nQA & Tech Lead Sign-off" {class: card_gate}
 
       s3_1 -> s3_2 -> s3_3 -> s3_4: {class: step_line; style.stroke: "#22D3EE"}
     }
 
-    s4: "04 · 生产发布 (Production)" {
+    s4: "04 · Production Release" {
       class: col_base
       grid-rows: 2
       grid-columns: 2
@@ -287,33 +287,33 @@ pipeline: {
       style.stroke: "#10B981"
       style.font-color: "#6EE7B7"
 
-      s4_1: "金丝雀灰度发布\nArgo Rollouts · 10%→50%" {class: card_std; style.stroke: "#10B981"; style.bold: true}
-      s4_2: "◆ SLO 指标自动巡检\n错误率 · 耗时实时校验" {class: card_gate}
-      s4_3: "✓ 全量生产上线\n100% 流量切换 · 稳定运行" {class: card_pill_end}
-      s4_4: "↺ 异常秒级自动回滚\n恢复上一稳定制品版本" {class: card_rollback}
+      s4_1: "Canary Progressive Rollout\nArgo Rollouts · 10%→50%" {class: card_std; style.stroke: "#10B981"; style.bold: true}
+      s4_2: "◆ Automated SLO Checks\nError Rate · Latency Check" {class: card_gate}
+      s4_3: "✓ Full Production Rollout\n100% Traffic · Stable Run" {class: card_pill_end}
+      s4_4: "↺ Auto-rollback in Seconds\nRestore Last Stable Build" {class: card_rollback}
 
       s4_1 -> s4_2: {class: step_line; style.stroke: "#34D399"}
-      s4_2 -> s4_3: "健康" {class: handoff_line}
-      s4_2 -> s4_4: "异常" {class: rollback_line}
+      s4_2 -> s4_3: "Healthy" {class: handoff_line}
+      s4_2 -> s4_4: "Error" {class: rollback_line}
     }
 
-    s1.s1_4 -> s2.s2_1: "推送镜像" {class: handoff_line}
-    s2.s2_4 -> s3.s3_1: "同步预发" {class: handoff_line}
-    s3.s3_4 -> s4.s4_1: "晋级生产" {class: handoff_line}
+    s1.s1_4 -> s2.s2_1: "Push image" {class: handoff_line}
+    s2.s2_4 -> s3.s3_1: "Sync staging" {class: handoff_line}
+    s3.s3_4 -> s4.s4_1: "Promote to prod" {class: handoff_line}
   }
 
-  platform: "05 · 平台工程、安全与可观测底座 (Platform Engineering & Observability)" {
+  platform: "05 · Platform Engineering & Observability" {
     class: platform_bar
 
-    p_sec: "密钥与签名中心\nHashiCorp Vault · KMS" {class: card_ops}
-    p_policy: "集群审计与策略引擎\nKyverno · 操作审计日志" {class: card_ops}
-    p_test: "弹性压测与 Mock 资源池\nK8s Runner · 流量回放" {class: card_ops}
-    p_obs: "全链路监控与 IM 播报\nPrometheus · 飞书/钉钉告警" {class: card_ops; width: 656}
+    p_sec: "Secrets & Signing Center\nHashiCorp Vault · KMS" {class: card_ops}
+    p_policy: "Cluster Audit & Policy\nKyverno · Audit Logs" {class: card_ops}
+    p_test: "Elastic Load & Mock Pool\nK8s Runner · Traffic Replay" {class: card_ops}
+    p_obs: "Full-stack Monitoring & Alerts\nPrometheus · Feishu / DingTalk Alerts" {class: card_ops; width: 656}
   }
 
-  stages.s1 -> platform.p_sec: "签名凭据校验" {class: ops_line}
-  stages.s2 -> platform.p_policy: "变更审计留痕" {class: ops_line}
-  stages.s3 -> platform.p_test: "动态调度资源" {class: ops_line}
-  stages.s4 -> platform.p_obs: "SLI 采集与播报" {class: ops_line}
+  stages.s1 -> platform.p_sec: "Signing credential check" {class: ops_line}
+  stages.s2 -> platform.p_policy: "Change audit trail" {class: ops_line}
+  stages.s3 -> platform.p_test: "Dynamic resource pool" {class: ops_line}
+  stages.s4 -> platform.p_obs: "SLI collection & alerts" {class: ops_line}
   stages -> platform: {style.opacity: 0}
 }

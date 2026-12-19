@@ -1,76 +1,168 @@
+<div align="center">
+
 # d2graph-skill
 
-一个 Claude Code skill（`d2-arch-page`）：把代码仓库、文档或口述的系统画成**一张**图，输出可离线打开的单文件 HTML，支持导出 SVG、PNG（1x/2x/3x）、WebP @2x、JPG @2x 和 ZIP。页面同时内嵌静态与动态两份图，默认打开静态图，页面内可切换 静态 / 动态（`M`）、SVG / Sketch 渲染模式（`R`）、画布背景（`B`）、方框边框风格（`E`）与连线划线风格（`L`：原样 / 实线 / 虚线 / 点线）；用户明确要求动态效果时，构建加 `--animated` 让页面默认打开动态图（连线流动 / 图标传输动画），动态模式下还可导出动画 SVG 与循环 GIF 动图（页面内逐帧合成，无需原生 D2 CLI）。
+**Turn a codebase, a document, or a verbal description into one architecture diagram, delivered as a single offline HTML page.**
 
-渲染用 `@d2lang/d2`（WASM），不需要安装原生 D2 CLI，也不需要管理员权限。`.d2` 只是临时中间产物，写在系统临时目录、不进你的项目；产物页面底部附只读源码面板，可复制 / 下载。
+English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-## 内置 13 套场景模板
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](#installation)
+[![Renderer: D2 (WASM)](https://img.shields.io/badge/renderer-D2%20WASM-6C5CE7.svg)](https://d2lang.com)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-| 类别 | 模板 |
+</div>
+
+`d2graph-skill` is a [Claude Code](https://claude.com/claude-code) skill. Describe a system in any language, or point it at a repository or a document, and it draws **one** diagram from 13 built-in scenario templates. The result is a self-contained, offline HTML page that exports SVG, PNG, WebP, JPG, animated SVG, GIF and ZIP.
+
+Rendering uses [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2) (WASM); neither the native D2 CLI nor administrator rights are required. The `.d2` source is a temporary intermediate kept in the system temp directory, and the generated page is written to `.d2-page/<slug>/` in your workspace. The page embeds the `.d2` source in a source panel so it can be copied or downloaded, including in-page text edits.
+
+## Table of Contents
+
+- [Features](#features)
+- [Templates](#templates)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Multilingual input](#multilingual-input)
+- [The generated page](#the-generated-page)
+- [Project layout](#project-layout)
+- [Limitations](#limitations)
+- [Contributing](#contributing)
+- [License](#license)
+- [Acknowledgements](#acknowledgements)
+
+## Features
+
+- **13 scenario templates** — buildable `.d2` files, each with a header that states when to use it, the node budget and the rewrite rules.
+- **Any input language** — request or source material in Chinese, Japanese, Korean, English or another language; diagram text follows the language of the request. See [Multilingual input](#multilingual-input).
+- **One diagram per run** — single artboard, single HTML file, fully offline.
+- **Static and animated versions** — both are embedded. The page opens static by default; toggle with `M`, or build with `--animated` to open the animated diagram (flowing lines and icon transfer).
+- **Interactive appearance** — SVG or Sketch (hand-drawn) renderer, 9 canvas backgrounds, 9 node border styles, 6 line styles, three zoom modes, fullscreen, in-page text editing, Logo and signature branding, and an in-diagram title toggle.
+- **Exports that match the page** — SVG, PNG @1x/@2x/@3x, WebP @2x, JPG @2x, ZIP; in animated mode also animated SVG and looping GIF (composed in the browser, no native tools).
+- **Automatic layout polish** — left-to-right trees, swimlanes and layered rows are aligned, evenly spaced and re-routed automatically.
+- **Built-in self-test** — drives a headless browser through every export and mode and writes the images to disk.
+
+## Templates
+
+| Category | Templates |
 |---|---|
-| 技术架构 | 分层架构 `layered`、服务组件架构 `microservices`、部署架构 `deployment`、数据管道 `data-pipeline`、CI/CD `cicd` |
-| 流程与交互 | 业务流程图 `flowchart`、泳道图 `swimlane`、时序图 `sequence`、状态机 `state-machine` |
-| 数据与结构 | ER 图 `er`、思维导图 `mindmap`、组织架构 `org-chart`、路线图 `timeline` |
+| Technical architecture | Layered `layered`, service components `microservices`, deployment `deployment`, data pipeline `data-pipeline`, CI/CD `cicd` |
+| Process and interaction | Business flowchart `flowchart`, swimlane `swimlane`, sequence `sequence`, state machine `state-machine` |
+| Data and structure | ER diagram `er`, mind map `mindmap`, org chart `org-chart`, roadmap `timeline` |
 
-每套都是能直接构建的 `.d2`，文件头写明适用场景、节点预算和改写规则；如何按需求选模板见 [references/templates.md](references/templates.md)。
+For help choosing a template, see [references/templates.md](references/templates.md).
 
-## 安装
+## Installation
 
-需要 Node 18+（自检脚本需要 Node 22+ 和本机 Chrome / Edge / Chromium）。
+**Requirements:** Node.js 18 or newer. The self-test additionally requires Node.js 22+ and a local Chrome, Edge or Chromium.
 
 ```bash
+git clone https://github.com/417294448/d2graph-skill.git
+cd d2graph-skill
 npm install
 ```
 
-把本目录放到（或软链接到）Claude Code 的 skills 目录，例如 `~/.claude/skills/d2-arch-page`，之后对 Claude 说"把这个项目画成架构图""给登录流程画个时序图"即可触发。完整工作流见 [SKILL.md](SKILL.md)。
+Place or symlink the directory into your Claude Code skills folder, for example `~/.claude/skills/d2graph-skill`. Then ask Claude in natural language, such as "draw this project as an architecture diagram" or "draw a sequence diagram for the login flow". The full workflow is documented in [SKILL.md](SKILL.md).
 
-## 手动使用
+## Usage
+
+### As a skill
+
+Talk to Claude in any language. Requests for an architecture diagram, flowchart, sequence diagram, ER diagram, mind map and so on trigger the skill: it reads your input, selects a template, writes the `.d2` to the temp directory, builds the page into `.d2-page/<slug>/`, and tells you where the HTML file is.
+
+### From the command line
 
 ```bash
-# 构建：单画板 .d2 → 单文件 HTML（默认打开静态图；加 --animated 默认打开动态图；--layout 不传时读取 .d2 里的 layout-engine）
+# Build: single-artboard .d2 -> single-file HTML
+# (opens static by default; add --animated to open animated;
+#  without --layout the layout-engine declared in the .d2 is used)
 node scripts/build.mjs <input.d2> <output.html>
 
-# 自检：导出是否正常，并检查动态播放/暂停、静态无残留动画、SVG / Sketch 渲染模式、画布背景、边框风格、划线风格与 GIF 合成，同时把图片落盘
+# Self-test: verifies exports, play/pause, static/animated, SVG/Sketch,
+# backgrounds, borders, line styles and GIF composition, and writes images to disk
 node scripts/check.mjs <output.html> --out <images-dir> --screenshot <shot.png> --anim
 ```
 
-构建回执会给出页面默认"铺满宽度"时的缩放估算（最多放大到 2 倍），低于 45% 说明图太宽、文字难以阅读，调整办法见 [references/templates.md](references/templates.md) 的「可读性调整」。页面与导出直接使用 D2 原生渲染结果，连线保持布局引擎（ELK / dagre）的原生路由，不做曲线平滑或往返线偏移。仅横向铺开的画布（各列从左到右、连线都指向右侧，如思维导图）会触发纵向压缩：节点包围盒高度超过宽度两倍时，构建自动把卡片之间的纵向空白压到 8px，卡片大小、字号与横向坐标不变，连线同步平移；纵向延伸的流程图、组织图等不压缩，含容器、表格或时序图时也不压缩。左到右的树形结构（如思维导图）会自动把同一层级的卡片左边缘对齐、等距重排子节点，并按 D2 原生 dagre 风格重算连线曲线，保持与样例一致的弧度、默认蓝色描边与箭头。泳道图（外层等宽泳道竖排 + 泳道内节点连线）会先把同泳道卡片垂直居中对齐、跨泳道水平投影重叠的卡片按竖列水平居中对齐，只有一条可见连线的卡片优先从边中点/椭圆极点/菱形顶点接入；可见连线自动重算为避开卡片的圆角直角折线（满足 15°–75°、不压卡片、不交叉、端点不拥挤的短分支保留斜直线，不必强行改成圆角直角折线），再由 D2 原生渲染器绘制圆角与箭头；隐藏连线（`style.opacity: 0`）保持不可见、不重算。
+| Option | Description |
+|---|---|
+| `build.mjs --animated` | Open the page on the animated diagram by default |
+| `build.mjs --lang <code>` | Explicit diagram language (overrides detection; also `vars.d2-config.data.lang`) |
+| `build.mjs --layout <engine>` | Override the layout engine: `elk`, `dagre` or `tala` |
+| `build.mjs --pad <px>` | Canvas padding (defaults to `pad` in the `.d2`, otherwise 40) |
+| `build.mjs --theme <id>` / `--dark-theme <id>` | D2 theme ids for light and dark diagrams |
+| `build.mjs --interval <ms>` / `--duration <ms>` | Animation timing (defaults: 2600 ms / 400 ms) |
+| `check.mjs --out <dir>` | Export board PNG, SVG, animated SVG (`--anim`) and ZIP bundle to a directory |
+| `check.mjs --screenshot <file>` / `--board <n>` | Capture a page screenshot / choose the board to capture |
 
-试一下：
+Try it:
 
 ```bash
 node scripts/build.mjs templates/microservices.d2 .d2-page/demo/demo.html
+node scripts/build.mjs examples/i18n/hello.ja.d2 .d2-page/demo/hello-ja.html
 ```
 
-## 产物页面
+The build receipt reports the artboard size, shape and connection counts, and an estimate of the default "Fit width" zoom. Below 45% the diagram is too wide to read; see "Readability tuning" in [references/templates.md](references/templates.md).
 
-- 网格画布，裁切角标标出导出范围，左上角显示画布尺寸与缩放比例；
-- 静态 / 动态切换（`M`）与画布背景预设切换（`B`：浅灰蓝 / 纯白 / 暖米 / 淡青 / 夜间 / 点阵 / 蓝图 / 渐变 / 透明）。夜间会把图内文字与连线提亮、卡片填充压暗，系统深色时默认使用；点阵与蓝图注入 pattern，渐变注入 gradient；透明底导出 PNG / WebP 不填底色，JPG 固定不透明底。导出的 PNG / WebP / JPG 跟随当前背景；
-- 方框边框风格切换（`E`：卡片 / 白卡 / 霓虹 / 极简 / 线稿 / 叠层 / 线框 / 工程 / 草稿）：白卡把节点统一成白底、无描边、圆角 6、带阴影、靛蓝文字；霓虹为深色卡 + 青色描边与发光（导出时降级为更粗描边）；极简保留语义色但去描边去阴影；线稿为白底黑字 1px 黑边，适合打印；叠层在卡片背后垫一层错位副本。其余风格沿用各节点的语义颜色，容器更轻。导出的 SVG / PNG / 动画 SVG / GIF 跟随当前风格，在 Figma、Illustrator 里打开也一致；
-- 渲染模式动态切换（`R`：SVG / Sketch 手绘）：构建时同时预渲染 SVG 与 Sketch 两份静态 / 动态图，页面内即时切换，导出跟随当前渲染模式（Sketch 导出的文件名带 `-sketch` 后缀）；
-- 连线划线风格切换（`L`：原样 / 实线 / 虚线 / 点线 / 主链强调 / 圆头）：原样保留模板语义（主线实线、异步/事件虚线），其余档位统一改写连线虚线；主链强调把主线加粗、其余变细变淡；圆头把端点改为圆角。导出同样跟随；
-- 标识（工具栏「标识」）：页面内上传 Logo、填写签名文字，各选左上 / 右上 / 左下 / 右下之一；Logo 固定在 150×40 内等比缩放，签名固定 20px，导出的 SVG / PNG / 动画 SVG / GIF 都会带上。签名字体可选 11 种风格（中文 黑体 / 宋体 / 楷体 / 行楷 / 隶书 / 手写，英文 优雅花体 / 书法斜体 / 手写签名 / 笔刷 / 随手写），每种同时覆盖 Windows 与 macOS 的系统字体，下拉框里标出本机实际用到的字体，缺失的风格禁用。图片转成 PNG 内嵌（保持离线单文件），设置存在本机浏览器的 localStorage，下次打开自动带出，点「清除」即可移除；
-- 图内标题显示 / 隐藏（工具栏「标题」按钮，或按 `H`；隐藏时按钮高亮并带斜杠）：模板顶部的 markdown 标题块（`title` / `header`，含图例行）可一键隐藏，同时裁掉它占的顶部留白，页面与导出的 SVG / PNG / WebP / JPG / 动画 SVG / GIF 一致；裁剪量由构建时去掉标题块重渲染得到。默认显示，状态不保存；URL 加 `?title=0` 打开即隐藏。没有图内标题的图（分层、思维导图、ER、时序、状态机）不显示这个按钮；
-- 动态模式下可导出循环 GIF 动图：页面内把动画 SVG 逐帧冻结、画到 canvas 并用内嵌的调色板 / LZW 编码器合成 GIF（最长边 2400px（常见画板保持原尺寸）、约 8fps，进度显示在导出提示里），同样跟随当前渲染模式、背景、边框与划线风格；
-- 底部控制条四组：播放（动态模式）｜ `静态｜动态` ｜ 外观四项（背景、边框、连线、渲染直接显示当前状态预览，点击各项打开单行二级菜单；1120px 以下只留预览图标，1024px 以下收为单个“外观”入口）、改字 ｜ 视图（铺满宽度 / 适应窗口 / 实际尺寸 + 全屏，二级菜单单行排列）；按 `?` 打开快捷键速查卡；手机上浮层改为底部面板；
-- 系统深色时画布默认用"夜间"；文字对比度达到 WCAG AA；
-- 页面保持简洁：只显示标题、画布、导出按钮网格与精简页脚，不展示副标题、图注说明和技术参数表；浅色 / 深色跟随系统。
-- 静态图片导出按「矢量 / 位图 / 动图」分组：矢量 SVG，位图 PNG @1x/@2x/@3x、WebP @2x（保留透明，体积更小）、JPG @2x（不透明底，兼容只收 JPG 的平台），动态模式另有动画 SVG 与循环 GIF。
-- 页面底部「D2 源码」折叠面板：只读展示 `.d2` 原文，可复制 / 下载。
-- 改字（`T` 或双击标签）：在页面里直接改节点与连线文字，实时生效并跟随导出；改动只存在内存，刷新即失效，不会写回文件——复制 / 下载 `.d2` 时会把当前改字写回源码。
+## Multilingual input
 
-## 目录
+The skill is language-agnostic on both sides:
 
+- **You write in any language.** The assistant replies in your language.
+- **Diagram text follows your request.** Titles, node labels, connection labels and legends use the language you wrote in, unless you ask for another one. Code identifiers, product names and acronyms stay as they appear in the source.
+- **Unicode throughout.** `.d2` files are UTF-8; Chinese, Japanese, Korean, Cyrillic, Greek and other scripts render with the system fonts of the machine that opens the page. The build detects the diagram language (`zh-CN` / `zh-TW`, `ja`, `ko`, `ru`, `ar`, `he`, `el`, `hi`, `th`; other Latin-script text defaults to `en`, non-Russian Cyrillic to `ru`) and applies it to the diagram frame and exported SVGs so Han characters use the right regional glyphs. The page toolbar and panels stay English. For ambiguous text (for example French or kanji-only Japanese), set `lang` explicitly with `vars.d2-config.data.lang` or `--lang`.
+- **ASCII output paths.** The workspace folder and file names use an English kebab-case slug, so they are safe on every file system.
+- **Right-to-left scripts** (Arabic, Hebrew) are not re-ordered by D2's layout; keep those labels short. Details are in [references/d2-syntax.md](references/d2-syntax.md).
+
+Sample sources in several languages live in [`examples/i18n/`](examples/i18n/).
+
+## The generated page
+
+- Grid canvas with crop marks showing the export area; canvas size and zoom in the top-left corner.
+- `Static` / `Animated` switch (`M`) and canvas background (`B`): `Mist`, `White`, `Sand`, `Mint`, `Night`, `Dots`, `Blueprint`, `Gradient`, `Transparent`. `Night` follows the system dark mode; `Transparent` leaves PNG and WebP unfilled while JPG is always opaque.
+- Node border styles (`E`): `Card`, `White card`, `Neon`, `Flat`, `Outline`, `Stacked`, `Wireframe`, `Blueprint`, `Draft`.
+- Renderer (`R`): `SVG` or `Sketch`. Both are pre-rendered at build time, switching is instant, and exports follow the current choice (Sketch files use a `-sketch` suffix).
+- Line styles (`L`): `Original`, `Solid`, `Dashed`, `Dotted`, `Main path`, `Round`. Exports follow.
+- Branding (toolbar `Branding`): upload a Logo (fitted within 150×40) and enter a signature (20px, 15 font styles covering Chinese, Japanese, Korean and English with Windows and macOS system font stacks), each pinned to a corner. Exports include them; settings are stored in localStorage.
+- In-diagram title toggle (toolbar `Title`, or `H`; `?title=0` in the URL opens it hidden): hides the template's title block and legend and trims the blank space, consistently across the page and every export. Not shown for templates without an in-diagram title (ER diagram, mind map, sequence, state machine).
+- Text editing (`T` or double-click a label): edit node and connection text in place. Changes live in memory only and are lost on refresh; `Copy` or `Download .d2` in the source panel includes them.
+- Export groups: `Vector` (SVG), `Raster` (PNG @1x/@2x/@3x, WebP @2x, JPG @2x) and `Animated` (Animated SVG, GIF; animated mode only, longest side 2400px for large boards, about 8 fps).
+- Bottom dock: `Play` (animated mode) | `Static` / `Animated` | `Background`, `Border`, `Lines`, `Renderer`, `Edit text`, `Title`, `Branding` | `Fit width`, `Fit window`, `Actual size`, `Fullscreen`. Press `?` for the shortcut sheet; on phones the panels become bottom sheets.
+- A `D2 source` panel at the bottom with `Copy` and `Download .d2`.
+- Light and dark themes follow the system; text contrast meets WCAG AA.
+
+## Project layout
+
+```text
+SKILL.md                    skill entry point and workflow
+scripts/build.mjs           .d2 -> single-file HTML
+scripts/check.mjs           headless-browser self-test and image export
+assets/page.template.html   page template
+templates/                  13 scenario templates
+references/                 template selection, extraction, D2 syntax, animation and build pipeline
+examples/single-arch.d2     single-artboard example
+examples/i18n/              multilingual sample sources (en / zh-CN / ja / ko)
+.github/                    issue / PR templates and CI workflow
+README.{zh-CN,ja,ko}.md     README translations (English is the source of truth)
+CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
 ```
-SKILL.md                  skill 入口与工作流
-scripts/build.mjs         .d2 → 单文件 HTML
-scripts/check.mjs         无头浏览器自检 + 导出图片
-assets/page.template.html 产物页面模板
-templates/                13 套场景模板
-references/               模板选择、抽取方法、D2 语法、动画与构建管线
-examples/single-arch.d2   单画板示例
-```
 
-## 限制
+## Limitations
 
-只走 WASM 渲染：能出 SVG、动画 SVG、PNG、ZIP；GIF 由页面内逐帧合成（最长边 2400px（常见画板保持原尺寸）、约 8fps、256 色，体积和清晰度受 GIF 格式限制）；MP4、PDF、PPTX 需要原生 D2 CLI。D2 的动画仍是 alpha 特性，`@d2lang/d2` 版本已在 `package-lock.json` 中锁定。中文依赖系统字体渲染，不同机器上的 PNG / GIF 会有细微差异。
+- Only the WASM renderer is used. It produces SVG, animated SVG, PNG, WebP, JPG and ZIP; GIF is composed in the page (256 colors, so size and sharpness follow GIF limits). MP4, PDF and PPTX require the native D2 CLI.
+- D2 animation is still an alpha feature, so the `@d2lang/d2` version is pinned in `package-lock.json`.
+- CJK and other non-Latin text uses system fonts, so PNG and GIF exports may differ slightly between machines.
+- Language detection is heuristic: Latin-script languages default to `en`, non-Russian Cyrillic to `ru`, and kanji-only Japanese is reported as Chinese. Set `vars.d2-config.data.lang` or `--lang` when it matters.
+- Signature font presets cover Chinese, English, Japanese and Korean; other scripts use the system fallback.
+- The generated page UI is English.
+
+## Contributing
+
+Contributions are welcome: templates, language support, bug reports, documentation and translations. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md) first. Report security issues as described in [SECURITY.md](SECURITY.md); release notes live in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE). `@d2lang/d2` and D2 are distributed under their own licenses (MPL-2.0); see `node_modules/@d2lang/d2/LICENSE.txt` after installing.
+
+## Acknowledgements
+
+Built on [D2](https://d2lang.com) by Terrastruct.
