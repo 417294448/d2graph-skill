@@ -1299,6 +1299,32 @@ function freeze(diagram) {
   return still;
 }
 
+// 图内标题块：位于全部内容上方、不连线的顶层 markdown 文本（模板里 near: top-center 的 title / header）。
+function titleShapes(diagram) {
+  const shapes = diagram.shapes || [];
+  const linked = new Set((diagram.connections || []).flatMap((c) => [c.src, c.dst]));
+  const candidates = shapes.filter((s) => s.level === 1 && s.language === 'markdown' && s.pos && !linked.has(s.id));
+  const rest = shapes.filter((s) => s.pos && !candidates.includes(s));
+  if (!candidates.length || !rest.length) return [];
+  const contentTop = Math.min(...rest.map((s) => s.pos.y));
+  return candidates.filter((s) => s.pos.y + s.height <= contentTop);
+}
+
+// 页面可隐藏图内标题并裁掉它占的留白：去掉标题块再渲染一次，直接取 D2 自己算出的新 viewBox，
+// 与原 viewBox 的差值就是裁剪量（不自己推算包围盒，避免与 D2 的边界规则不一致）。
+async function measureTitleBlock(still, renderSvg) {
+  const shapes = titleShapes(still);
+  if (!shapes.length) return null;
+  const ids = new Set(shapes.map((s) => s.id));
+  const innerBox = (svg) => ((svg.match(/<svg\b[^>]*class="[^"]*\bd2-svg\b[^"]*"[^>]*>/) || [''])[0].match(/viewBox="([^"]+)"/) || [])[1]?.split(/\s+/).map(Number);
+  const full = innerBox(await renderSvg(still));
+  const cropped = innerBox(await renderSvg({ ...still, shapes: still.shapes.filter((s) => !ids.has(s.id)) }));
+  if (!full || !cropped || full.length !== 4 || cropped.length !== 4) return null;
+  const [dx, dy, dw, dh] = cropped.map((value, i) => value - full[i]);
+  if (dh >= 0 && dw >= 0) return null;
+  return { classes: [...ids].map((id) => Buffer.from(id).toString('base64')), dx, dy, dw, dh };
+}
+
 // 给画布底色矩形打上 data-canvas="1"，页面切换画布背景时靠它定位。
 // 只有尺寸接近整张画布的矩形才是画布底色，避免误伤表格、节点等形状。
 function tagCanvas(svg) {
@@ -1403,6 +1429,7 @@ try {
   const title = String(diagram.config?.title || path.basename(inputPath, path.extname(inputPath)));
   const description = String(diagram.config?.description || '');
 
+  let titleBlock = null;
   for (const [index, board] of boards.entries()) {
     const cap = parseCaption(captions[board.path === '' ? 'root' : board.path]);
     board.name = cap.name || board.rawName || (board.path === '' ? '总览' : board.path);
@@ -1438,6 +1465,7 @@ try {
     const size = board.light.match(/<svg[^>]*\swidth="(\d+)"\sheight="(\d+)"/);
     board.width = size ? Number(size[1]) : 0;
     board.height = size ? Number(size[2]) : 0;
+    if (index === 0) titleBlock = await measureTitleBlock(still, (diagramOf) => d2.render(diagramOf, { ...base, themeID: theme, darkThemeID: null }));
 
     if (board.shapes > maxShapesPerBoard) {
       console.log(`[warning] ${board.path || 'root'} 有 ${board.shapes} 个形状，超过建议上限 ${maxShapesPerBoard}，考虑拆成多个画板`);
@@ -1524,6 +1552,8 @@ try {
     })),
     groups,
     containers,
+    // 图内标题块的 class 与隐藏后 viewBox 的变化量；没有标题块时为 null，页面不显示开关。
+    titleBlock,
     staticSvg,
     animated: animatedSvg,
     animatedFile,
@@ -1558,6 +1588,7 @@ try {
   console.log(`  标题: ${title}`);
   console.log(`  模式: 默认打开${animatedMode ? '动态（--animated）' : '静态（默认）'}，页面内可切换 静态 / 动态、SVG / Sketch 与画布背景`);
   console.log(`  画板: ${boards.length} 个，布局 ${layout}，D2 ${d2Version}`);
+  if (titleBlock) console.log(`  图内标题: 可用工具栏「标题」按钮隐藏（隐藏后画布 ${staticCanvas[0] + titleBlock.dw}x${staticCanvas[1] + titleBlock.dh}）`);
   for (const b of boards) {
     console.log(`    ${b.slug.padEnd(40)} ${b.width}x${b.height}  ${b.shapes} 形状 / ${b.connections} 连接  ${b.name}`);
   }

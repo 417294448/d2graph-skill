@@ -267,6 +267,9 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const brandMatch = selftest.match(/brand:(ok|fail)\(([^)]*)\)/);
     if (!brandMatch) problems.push('缺少标识（Logo / 签名）检查记录');
     else if (brandMatch[1] !== 'ok') problems.push(`标识未同步到页面 / 导出（${brandMatch[2]}）`);
+    const titleMatch = selftest.match(/title:(ok|fail|none)(?:\(([^)]*)\))?/);
+    if (!titleMatch) problems.push('缺少图内标题检查记录');
+    else if (titleMatch[1] === 'fail') problems.push(`图内标题隐藏 / 恢复未同步到页面 / 导出（${titleMatch[2]}）`);
     if (logs.length) problems.push(`页面报错: ${logs.join(' | ')}`);
 
     if (outDir) {
@@ -305,7 +308,9 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     console.log(`  模式: 默认打开${initialMode === 'animated' ? '动态' : '静态'}，页面内可切换 静态 / 动态、SVG / Sketch 与画布背景`);
     console.log(`  ${selftest.replace(/\s+/g, ' ').slice(0, 400)}`);
     console.log(`  页面状态: 按钮=${state.play} 当前标签=${state.tab} 页码=${state.counter} 动画数=${state.anims}`);
-    if (state.zoom) console.log(`  铺满宽度缩放: ${state.zoom}（1440×1000 视口实测，低于 45% 时文字难以阅读）`);
+    const titleState = (selftest.match(/title:(ok|fail|none)(?:\(([^)]*)\))?/) || [])[1];
+    if (titleState) console.log(`  图内标题: ${titleState === 'none' ? '无（不显示开关）' : `可隐藏，隐藏 / 恢复检查${titleState === 'ok' ? '通过' : '失败'}`}`);
+    if (state.zoom) console.log(`  铺满宽度缩放:${state.zoom}（1440×1000 视口实测，低于 45% 时文字难以阅读）`);
     if (outDir) console.log(`  已导出: ${outDir}（${state.slugs.length} 张 PNG + SVG，${saveAnim && state.animatedFile ? '含动画 SVG，' : ''}all-boards@2x.zip）`);
     if (screenshotPath) console.log(`  截图: ${screenshotPath}（${statSync(screenshotPath).size} 字节）`);
     if (problems.length) {

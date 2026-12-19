@@ -308,6 +308,9 @@
 
   /* 标识（Logo / 签名）浮层 */
   .tool[data-on="1"] { color: var(--accent); }
+  .tool[hidden] { display: none; }
+  #title-btn .strike { opacity: 0; }
+  #title-btn[data-on="1"] .strike { opacity: 1; }
   .pop-brand { width: min(360px, calc(100% - 24px)); }
   .pop-brand .pop-row-inline { grid-template-columns: 3em 1fr; gap: 8px; }
   .pop-brand .seg { width: 100%; }
@@ -392,7 +395,8 @@
   /* 工具栏空间有限：1120px 以下外观四项只留当前状态预览，1024px 以下回退为单个「外观」入口。 */
   @media (max-width: 1120px) {
     .look-sub .lbl { display: none; }
-    .look-sub { width: 36px; padding: 0; justify-content: center; }
+    .look-sub, #title-btn { width: 36px; padding: 0; justify-content: center; }
+    #title-btn .lbl { display: none; }
   }
   @media (max-width: 1024px) {
     .look-tools { display: none; }
@@ -451,6 +455,7 @@
       <div><dt><kbd>L</kbd></dt><dd>连线</dd></div>
       <div><dt><kbd>R</kbd></dt><dd>SVG / 手绘</dd></div>
       <div><dt><kbd>T</kbd></dt><dd>改字</dd></div>
+      <div id="key-title"><dt><kbd>H</kbd></dt><dd>图内标题</dd></div>
       <div><dt><kbd>0</kbd></dt><dd>缩放</dd></div>
       <div><dt><kbd>F</kbd></dt><dd>全屏</dd></div>
       <div class="multi"><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>上一张 / 下一张</dd></div>
@@ -519,6 +524,10 @@
         <button class="tool" id="edit" type="button" aria-pressed="false" title="改字（T）：单击标签直接改文字，刷新后失效">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 3.5h7M6 3.5v9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.5 5.5v6M11.3 5.5h2.4M11.3 11.5h2.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
           <span class="lbl" id="edit-label">改字</span>
+        </button>
+        <button class="tool" id="title-btn" type="button" aria-pressed="false" title="标题（H）：隐藏图内标题与图例，导出的图片同步" hidden>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M5 5.8h6M5 8.8h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path class="strike" d="M2.5 13.5 13.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <span class="lbl">标题</span>
         </button>
         <button class="tool" id="brand-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="brand-panel" title="标识：在四角加 Logo / 签名，导出的图片会带上">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><rect x="9" y="9" width="3.2" height="2.6" rx=".6" fill="currentColor"/></svg>
@@ -746,7 +755,45 @@
     animated: data.animated,
     animatedFile: data.animatedFile,
   });
-  const box = () => variant().canvases[mode];
+  // 图内标题块（模板顶部的 markdown 标题 + 图例）：工具栏「标题」按钮可隐藏，隐藏时连同它占的留白一起裁掉，
+  // 裁剪量由构建时去掉标题块重渲染得到；页面与所有导出共用 cropTitle。没有标题块的图不显示开关。
+  const titleBlock = data.titleBlock;
+  let titleHidden = false;
+  const box = () => {
+    const base = variant().canvases[mode];
+    return titleBlock && titleHidden ? { width: base.width + titleBlock.dw, height: base.height + titleBlock.dh } : base;
+  };
+  function cropTitle(root) {
+    if (!titleBlock || !titleHidden) return;
+    const { dx, dy, dw, dh } = titleBlock;
+    for (const g of [...root.getElementsByTagName('g')]) {
+      if (titleBlock.classes.some((cls) => g.classList.contains(cls))) g.remove();
+    }
+    const shift = (el, attrs, deltas) => attrs.forEach((name, i) => {
+      if (el.hasAttribute(name)) el.setAttribute(name, String(Number(el.getAttribute(name)) + deltas[i]));
+    });
+    const shiftBox = (el, deltas) => {
+      const vb = (el.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+      if (vb.length === 4 && !vb.some(Number.isNaN)) el.setAttribute('viewBox', vb.map((v, i) => v + deltas[i]).join(' '));
+      shift(el, ['width', 'height'], [dw, dh]);
+    };
+    // 最外层画布原点不动只缩尺寸；内层 d2-svg 的视口随内容平移；画布底色矩形同步平移并缩小。
+    shiftBox(root, [0, 0, dw, dh]);
+    for (const inner of root.getElementsByTagName('svg')) {
+      if (inner.classList.contains('d2-svg')) shiftBox(inner, [dx, dy, dw, dh]);
+    }
+    const rect = root.querySelector('[data-canvas]');
+    if (rect) shift(rect, ['x', 'y', 'width', 'height'], [dx, dy, dw, dh]);
+  }
+  function titleText(text) {
+    if (!titleBlock || !titleHidden) return text;
+    const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    if (doc.querySelector('parsererror')) return text;
+    cropTitle(doc.documentElement);
+    const out = new XMLSerializer().serializeToString(doc.documentElement);
+    const declaration = (text.match(/^\s*<\?xml[^>]*\?>/) || [''])[0];
+    return declaration ? `${declaration}\n${out}` : out;
+  }
 
   // ---------- 标识：Logo / 签名 ----------
   // 画在最外层 SVG（坐标 0..W × 0..H）的最后一层，页面与所有导出共用 paintBrand；
@@ -1550,6 +1597,7 @@
     frame.insertAdjacentHTML('afterbegin', mode === 'animated' ? source.animated : source.staticSvg);
     svg = frame.querySelector('svg');
     applyTextEdits(svg);
+    cropTitle(svg);
     // 给外层 SVG 写入固有尺寸，CSS 才能在"适应窗口"时等比缩小、在"实际尺寸"时按 1:1 显示。
     const dims = box();
     svg.setAttribute('width', String(dims.width));
@@ -1809,6 +1857,25 @@
     $('brand-btn').dataset.on = brandActive() ? '1' : '';
     $('brand-clear').hidden = !brandActive();
   }
+  // 隐藏 / 显示图内标题：画布尺寸会变，整张重新挂载，沿用当前模式、画板与外观设置。
+  function setTitleHidden(next) {
+    if (!titleBlock || next === titleHidden) return;
+    titleHidden = next;
+    mount(mode);
+    show(current);
+    autoPlay();
+    syncTitleBtn();
+  }
+  function syncTitleBtn() {
+    const btn = $('title-btn');
+    btn.setAttribute('aria-pressed', String(titleHidden));
+    btn.dataset.on = titleHidden ? '1' : '';
+    btn.title = titleHidden ? '标题（H）：已隐藏，点击显示图内标题' : '标题（H）：隐藏图内标题与图例，导出的图片同步';
+  }
+  $('title-btn').hidden = !titleBlock;
+  $('key-title').style.display = titleBlock ? '' : 'none';
+  $('title-btn').addEventListener('click', () => setTitleHidden(!titleHidden));
+  syncTitleBtn();
   function applyBrand() {
     paintBrand(svg);
     syncBrand();
@@ -1930,11 +1997,17 @@
     else if (key === 'l') setLine(lineIndex + 1);
     else if (key === 'r') setRenderer(renderer === 'sketch' ? 'svg' : 'sketch');
     else if (key === 't') $('edit').click();
+    else if (key === 'h') setTitleHidden(!titleHidden);
     // 按物理键位判断数字 0：法语 AZERTY 等键盘上 0 需要 Shift，event.key 不是 '0'
     else if (key === '0' || event.code === 'Digit0' || event.code === 'Numpad0') cycleZoom();
   });
 
   const params = new URLSearchParams(location.search || location.hash.replace(/^#/, '?'));
+  // ?title=0 打开即隐藏图内标题，便于直接分享无标题版本。
+  if (titleBlock && params.get('title') === '0') {
+    titleHidden = true;
+    syncTitleBtn();
+  }
   // ---------- 改字（临时预览，不落盘）----------
   // 改动按「原标签文本 → 新文本」记在内存里：切模式 / 渲染器 / 风格后重放，刷新即失效。
   const textEdits = new Map();
@@ -2125,7 +2198,7 @@
     const source = renderer === 'sketch'
       ? (isDark() ? board.sketchDark : board.sketchLight)
       : (isDark() ? board.dark : board.light);
-    return brandText(lineText(borderText(paintText(editsText(source)))));
+    return brandText(lineText(borderText(paintText(titleText(editsText(source))))));
   };
   const hint = $('hint');
 
@@ -2531,7 +2604,7 @@
         save(zip(files), `${data.fileName}${sfx}-png.zip`);
         hint.textContent = `已保存 ${boards.length} 个 PNG`;
       } else if (action === 'anim') {
-        save(new Blob([brandText(lineText(borderText(paintText(variant().animatedFile))))], { type: 'image/svg+xml;charset=utf-8' }), `${data.fileName}${sfx}-animated.svg`);
+        save(new Blob([brandText(lineText(borderText(paintText(titleText(variant().animatedFile)))))], { type: 'image/svg+xml;charset=utf-8' }), `${data.fileName}${sfx}-animated.svg`);
         hint.textContent = '已保存动画 SVG';
       } else if (action === 'gif') {
         hint.textContent = '正在生成 GIF…';
@@ -2855,6 +2928,53 @@
       Object.assign(brand, brandSaved);
       applyBrand();
       lines.push(`brand:${brandProblems.length ? 'fail' : 'ok'}(${brandProblems.length ? brandProblems.join(',') : 'page,export,corners,fonts,png,clear'})`);
+
+      // 图内标题：隐藏后标题组消失、画布按构建时的裁剪量缩小（页面 / 导出 / 动画 SVG / Sketch / 动态一致），显示后完全恢复。
+      if (titleBlock) {
+        const titleProblems = [];
+        const hasTitle = (root) => [...root.getElementsByTagName('g')].some((g) => titleBlock.classes.some((cls) => g.classList.contains(cls)));
+        const vbOf = (root) => (root.getAttribute('viewBox') || '').trim().split(/\s+/).map(Number);
+        const innerOf = (root) => [...root.getElementsByTagName('svg')].find((el) => el.classList.contains('d2-svg'));
+        const parse = (text) => new DOMParser().parseFromString(text, 'image/svg+xml').documentElement;
+        const base = { ...box() };
+        const baseInner = vbOf(innerOf(svg));
+        const baseRect = Number(svg.querySelector('[data-canvas]')?.getAttribute('height'));
+        const wantW = base.width + titleBlock.dw;
+        const wantH = base.height + titleBlock.dh;
+        const cropped = (root, tag) => {
+          const [, , w, h] = vbOf(root);
+          if (hasTitle(root)) titleProblems.push(`${tag}:group`);
+          if (w !== wantW || h !== wantH) titleProblems.push(`${tag}:size(${w}x${h})`);
+        };
+        if (!hasTitle(svg)) titleProblems.push('initial:missing');
+        setTitleHidden(true);
+        cropped(svg, 'page');
+        const inner = vbOf(innerOf(svg));
+        if (inner[1] !== baseInner[1] + titleBlock.dy || inner[3] !== baseInner[3] + titleBlock.dh) titleProblems.push('page:inner');
+        if (Number(svg.querySelector('[data-canvas]')?.getAttribute('height')) !== baseRect + titleBlock.dh) titleProblems.push('page:canvas');
+        if (box().height !== wantH || $('title-btn').dataset.on !== '1' || $('title-btn').getAttribute('aria-pressed') !== 'true') titleProblems.push('page:state');
+        cropped(parse(svgOf(boards[0])), 'export');
+        cropped(parse(titleText(variant().animatedFile)), 'anim');
+        try {
+          const bitmap = await createImageBitmap(await toPng(svgOf(boards[0]), 1));
+          if (bitmap.height !== wantH) titleProblems.push(`png:${bitmap.height}`);
+        } catch (error) { titleProblems.push('png'); }
+        setRenderer('sketch');
+        cropped(svg, 'sketch');
+        cropped(parse(svgOf(boards[0])), 'sketch-export');
+        setRenderer('svg');
+        mount('animated');
+        show(0);
+        cropped(svg, 'animated');
+        mount('static');
+        show(0);
+        setTitleHidden(false);
+        const [, , rw, rh] = vbOf(svg);
+        if (!hasTitle(svg) || rw !== base.width || rh !== base.height || !hasTitle(parse(svgOf(boards[0])))) titleProblems.push('restore');
+        lines.push(`title:${titleProblems.length ? 'fail' : 'ok'}(${titleProblems.length ? titleProblems.join(',') : 'page,export,anim,png,sketch,animated,restore'})`);
+      } else {
+        lines.push('title:none');
+      }
 
       const formatProblems = [];
       try {

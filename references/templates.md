@@ -8,7 +8,7 @@
 
 | 模板 | 回答的问题 | 典型信号（用户说法 / 输入特征） | 布局 |
 |------|-----------|-------------------------------|------|
-| `layered.d2` 分层架构 | 系统分几层、每层有什么 | 整体架构、技术栈、分层、全景图、"一张图看懂" | elk + grid |
+| `layered.d2` 分层架构 | 系统分几层、每层有什么 | 整体架构、技术栈、分层、全景图、"一张图看懂"、交易/中台分层 | elk + grid（调用方 + 五条能力带） |
 | `microservices.d2` 服务组件架构 | 由哪些服务组成、请求和数据怎么流转 | 微服务、系统架构、模块关系、调用关系、代码仓库结构 | tala |
 | `deployment.d2` 部署架构 | 部署在哪、流量怎么进来 | 部署、上线、K8s、集群、VPC、机房、网络拓扑、Dockerfile/Helm/Terraform | tala |
 | `data-pipeline.d2` 数据管道 | 数据从哪来、怎么处理、落到哪 | ETL、数仓、埋点、日志采集、实时/离线计算、Kafka/Flink/Spark | tala |
@@ -70,7 +70,7 @@
 
 连线 class 的动画默认不显示：页面默认打开静态图，流动与图标传输会被关掉，页面内可切到动态图；加 `--animated` 构建时默认打开动态图。
 
-> **例外：`mindmap.d2`、`er.d2`、`swimlane.d2`、`org-chart.d2`、`timeline.d2`、`data-pipeline.d2`、`deployment.d2`、`microservices.d2`、`flowchart.d2` 与 `cicd.d2`** 不使用上面这套统一风格块：思维导图沿用参考样例的「深色中心 + 彩色分支」风格（没有顶层 `style`、`theme-overrides` 和 `main/back` 等连线 class）；ER 图沿用 arka ER 样例的「浅底彩色表 + 默认蓝色圆角折线」风格（同样没有顶层 `style`、`theme-overrides` 与共用 classes）；泳道图保留顶层 `style` 与 `theme-overrides`，但使用自己的斑马纹泳道与描边卡片 classes（`lane_light` / `lane_tint` / `start` / `end` / `core` / `step` / `decision` / `doc` 与连线 `main` / `alt` / `warn` / `notify`），不使用 `actor` / `entry` / `store` 等共用节点类；组织架构图采用企业标准样式，使用自带 `ceo_node` / `staff_node` / `vp_base` / `team_group` / `team_card` / `direct_line` / `dotted_line`，不写 `theme-overrides`，也不使用共用节点类；路线图采用年度演进样式，使用自带 `phase_*` / `ms_*` / `node_*` / `axis_*` / `route_*` / `dep_line` / `spacer`，不写 `theme-overrides`，也不使用共用节点类；数据管道图采用流批一体样式，使用自带 `col_base` / `box_node` / `db_node` / `queue_node` / `lake_bronze` / `lake_silver` / `lake_gold` / `gov_node` 与 `stream_line` / `batch_line` / `serve_line` / `gov_line`，不写 `theme-overrides`，也不使用共用节点类；部署架构图采用企业级高可用样式，使用自带 `main_stack` / `tier_*` / `az_box` / `host_node` / `edge_card` / `dmz_card` / `pod_card` / `db_card` / `mq_card` / `ops_card` 与 `biz_line` / `data_line` / `ha_line` / `ops_line`，不写 `theme-overrides`，也不使用共用节点类；组件架构图采用电商微服务组件样式，使用自带 `main_stack` / `tier_edge` / `core_row` / `tier_core` / `tier_data` / `tier_ops` / `edge_card` / `svc_base` / `svc_promo` / `svc_core` / `svc_fulfill` / `svc_fin` / `db_card` / `mq_card` / `ops_card` 与 `sync_line` / `data_line` / `async_line` / `ext_line`，不写 `theme-overrides`，也不使用共用节点类；业务流程图采用企业审批四阶段样式，使用自带 `stage_grid` / `stage_1` / `stage_2` / `stage_3` / `stage_4` / `start_node` / `end_node` / `closed_node` / `step_node` / `core_node` / `doc_node` / `warn_node` / `decision_node` 与 `main_line` / `pass_line` / `branch_line` / `loop_line` / `reject_line`，不写 `theme-overrides`，也不使用共用节点类；CI/CD 流水线图采用深色 DevSecOps 样式（`theme: 200`、画布 `#0B1120`），使用自带 `pipeline_stack` / `stages_grid` / `col_base` / `platform_bar` / `card_std` / `card_pill_start` / `card_pill_end` / `card_gate` / `card_store` / `card_rollback` / `card_ops` 与 `step_line` / `handoff_line` / `rollback_line` / `ops_line`，不写 `theme-overrides`，也不使用共用节点类。分别见下文「泳道图（swimlane）」「思维导图（mindmap）」「ER 图（er）」「组织架构图（org-chart）」「时间线 / 路线图（timeline）」「数据管道图（data-pipeline）」「部署架构图（deployment）」「组件架构图（microservices）」「业务流程图（flowchart）」与「CI/CD 流水线图（cicd）」。
+> **例外：`mindmap.d2`、`er.d2`、`swimlane.d2`、`org-chart.d2`、`timeline.d2`、`data-pipeline.d2`、`deployment.d2`、`microservices.d2`、`flowchart.d2`、`cicd.d2` 与 `layered.d2`** 不使用上面这套统一风格块：思维导图沿用参考样例的「深色中心 + 彩色分支」风格（没有顶层 `style`、`theme-overrides` 和 `main/back` 等连线 class）；ER 图沿用 arka ER 样例的「浅底彩色表 + 默认蓝色圆角折线」风格（同样没有顶层 `style`、`theme-overrides` 与共用 classes）；泳道图保留顶层 `style` 与 `theme-overrides`，但使用自己的斑马纹泳道与描边卡片 classes（`lane_light` / `lane_tint` / `start` / `end` / `core` / `step` / `decision` / `doc` 与连线 `main` / `alt` / `warn` / `notify`），不使用 `actor` / `entry` / `store` 等共用节点类；组织架构图采用企业标准样式，使用自带 `ceo_node` / `staff_node` / `vp_base` / `team_group` / `team_card` / `direct_line` / `dotted_line`，不写 `theme-overrides`，也不使用共用节点类；路线图采用年度演进样式，使用自带 `phase_*` / `ms_*` / `node_*` / `axis_*` / `route_*` / `dep_line` / `spacer`，不写 `theme-overrides`，也不使用共用节点类；数据管道图采用流批一体样式，使用自带 `col_base` / `box_node` / `db_node` / `queue_node` / `lake_bronze` / `lake_silver` / `lake_gold` / `gov_node` 与 `stream_line` / `batch_line` / `serve_line` / `gov_line`，不写 `theme-overrides`，也不使用共用节点类；部署架构图采用企业级高可用样式，使用自带 `main_stack` / `tier_*` / `az_box` / `host_node` / `edge_card` / `dmz_card` / `pod_card` / `db_card` / `mq_card` / `ops_card` 与 `biz_line` / `data_line` / `ha_line` / `ops_line`，不写 `theme-overrides`，也不使用共用节点类；组件架构图采用电商微服务组件样式，使用自带 `main_stack` / `tier_edge` / `core_row` / `tier_core` / `tier_data` / `tier_ops` / `edge_card` / `svc_base` / `svc_promo` / `svc_core` / `svc_fulfill` / `svc_fin` / `db_card` / `mq_card` / `ops_card` 与 `sync_line` / `data_line` / `async_line` / `ext_line`，不写 `theme-overrides`，也不使用共用节点类；业务流程图采用企业审批四阶段样式，使用自带 `stage_grid` / `stage_1` / `stage_2` / `stage_3` / `stage_4` / `start_node` / `end_node` / `closed_node` / `step_node` / `core_node` / `doc_node` / `warn_node` / `decision_node` 与 `main_line` / `pass_line` / `branch_line` / `loop_line` / `reject_line`，不写 `theme-overrides`，也不使用共用节点类；CI/CD 流水线图采用深色 DevSecOps 样式（`theme: 200`、画布 `#0B1120`），使用自带 `pipeline_stack` / `stages_grid` / `col_base` / `platform_bar` / `card_std` / `card_pill_start` / `card_pill_end` / `card_gate` / `card_store` / `card_rollback` / `card_ops` 与 `step_line` / `handoff_line` / `rollback_line` / `ops_line`，不写 `theme-overrides`，也不使用共用节点类；分层架构图改为「深色调用方卡片 + 五条彩色能力带」样式，使用自带 `actor_card` / `platform_box` / `band_slate` / `band_indigo` / `band_teal` / `band_amber` / `card_entry` / `card_core` / `card_muted` / `card_cap` / `card_store` / `card_ext` 与 `main_line` / `back_line` / `step_line`，同样不写 `theme-overrides` 之外的节点级颜色。分别见下文「泳道图（swimlane）」「思维导图（mindmap）」「ER 图（er）」「组织架构图（org-chart）」「时间线 / 路线图（timeline）」「数据管道图（data-pipeline）」「部署架构图（deployment）」「组件架构图（microservices）」「业务流程图（flowchart）」「CI/CD 流水线图（cicd）」与「分层架构图（layered）」。
 
 ## 4. 已验证的布局要点
 
@@ -376,6 +376,31 @@ CI/CD 流水线采用「上层四阶段横排 + 下方平台底座」的深色�
 - **生产发布列用 2×2 子网格**：`s4` 覆盖 `grid-rows: 2`、`grid-columns: 2`、`grid-gap: 72`，四张卡片按书写顺序填成「金丝雀灰度 → SLO 巡检」上排、「全量上线 / 异常回滚」下排。单列 4 行时 `健康` 与 `异常` 两条出边共用同一竖轴，标签叠在中间卡片上、回滚线还会穿过全量上线卡片；`grid-gap` 需 ≥ 72 才能放下 `健康` / `异常` 两个标签（无标签的 24px 不够，会触发短连线 warning）。
 - 顶部保留 `title` markdown 标题块（`near: top-center`、透明无边框）：一级标题写图名（可附英文名），下一行写四类连线语义；`vars.title` 与标题一致。
 - 预算约 28 个形状 / 20 条连线，画布约 1896×1169，可读性缩放约 65%；构建与自检后查看完整 PNG，确认四阶段横排、生产列分支不重叠、底座卡片与阶段列对齐、四条运维线垂直不横穿阶段列。
+
+### 分层架构图（layered）：调用方 + 五条能力带样式与生成规则
+
+分层架构采用「深色调用方卡片 + 白色平台盒 + 五条彩色能力带」样式：**画布 `#F6F9FC`、平台盒 `#FFFFFF`、能力带按语义上色（灰蓝 / 靛蓝 / 青绿 / 琥珀）、组件卡片白底细描边**，配色通过 `vars` 的 `theme: 0` + `dark-theme: 200` + `theme-overrides` 统一控制。
+
+**结构与样式**
+
+| 区块 | 容器类 | 内容 |
+|---|---|---|
+| 调用方 | `actor_card`（316×64、深色底白字） | 业务端调用方，独立于平台盒之外 |
+| 平台盒 | `platform_box`（1 列 5 行、`grid-gap: 20`、白底阴影） | 自上而下堆叠 5 条能力带 |
+| 01 接入与集成 | `band_slate`（3 列） | 请求接入 / 流水登记 / 结果回调 |
+| 02 编排层 | `band_indigo`（3 列） | TradeOrchestrator / StateMachineService / TradeContext |
+| 03 核心交易层 | `band_indigo`（5 列） | 校验鉴权 → 计价算费 → 资源预占 → 落库支付 → 履约派单 |
+| 04 能力层 | `band_teal`（4 列） | 风控 / 算价 / 分布式事务 / 消息触达 |
+| 05 数据与基础资源 | `band_amber`（3 列） | 交易主库 / 分布式缓存 / 外部生态网关 |
+
+**布局要点**
+
+- 层内宽度按列数配平，保证五条带等宽：3 列 `316×3 + 24×2 = 996`、4 列 `231×4 + 24×3 = 996`、5 列 `180×5 + 24×4 = 996`；改列数时按同一总宽重算卡片宽度，不要只改 `grid-columns`。
+- 层与层之间不画连线（grid 格子连边会打乱布局），层次关系靠上下顺序表达；唯一例外是 03 核心交易层的五步流水线，用 `step_line` 连成链并写 `01`–`05` 序号。
+- 顶层只保留 `caller -> platform`（`main_line`）与 `platform -> caller`（`back_line`）两条独立往返连线，禁止双向箭头；**两条标签都要 ≤4 个字**（如「下单请求」「结果响应」），长标签会在同一水平位置互相压字——ELK 把往返线并排放在 90px 左右的间距内，超过 4 字必重叠。
+- 组件类按语义选：`card_entry` 普通入口、`card_core` 关键步骤（加粗）、`card_muted` 辅助组件、`card_cap` 能力引擎（青描边）、`card_store` 数据存储（琥珀）、`card_ext` 外部生态（虚线）。
+- 顶部保留 `title` markdown 标题块（`near: top-center`、透明无边框）：一级标题写图名，下一行写请求流向；`vars.title` 与标题一致。
+- 预算约 26 个形状 / 6 条连线，画布约 1165×1190，可读性缩放约 106%；构建与自检后查看完整 PNG，确认五条带左右对齐、流水线序号连续、往返两条连线标签不重叠。
 
 ### 连线颜色：按方向统一，不按业务名随意换色
 
