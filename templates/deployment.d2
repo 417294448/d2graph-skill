@@ -1,88 +1,545 @@
-# 模板: 部署架构图 (deployment)
-# 回答: 系统部署在哪里、流量怎么从公网进入、各组件跑在哪个网络/集群里
-# 适用: 云上部署、K8s 集群拓扑、机房/网络分区、上线方案评审
-# 预算: 10–22 个节点；嵌套 ≤ 3 层（云 → VPC/集群 → 工作负载）
+# 模板: 部署架构图 / 企业级高可用部署 (deployment)
+# 回答: 系统部署在哪里、流量怎么从公网进入、各组件跑在哪个可用区/节点/网络分区
+# 适用: 生产环境高可用部署、Multi-AZ 双活容灾、K8s 集群拓扑、DMZ/内网隔离、上线方案评审
+# 预算: 5 个平面（公网边缘 / DMZ 负载均衡 / 计算集群 / 数据层 / 运维平面），约 25–36 个形状
 # 改写:
-#   - 保留 classes 块，只改 vars 与正文
-#   - 嵌套表达"运行在哪"：云厂商/机房 → 网络(VPC/子网)或集群 → 工作负载
-#   - 多副本工作负载用 style.multiple: true 表示，不要画多个相同节点
-#   - 公网入口流量用 class: main，内部数据访问用 class: data，跨区复制/备份用 class: async
-#   - 只有单机/单集群时去掉一层嵌套，不要为了层次硬造容器
+#   - 保留 vars 的 layout-engine: tala、theme: 0、pad: 28、direction: down 与 classes，只改 vars title / description / data.root、顶部 title 标题块与正文
+#   - 固定 direction: down；main_plane 容器用 main_stack 纵向堆叠各层；每层是一个 width: 1120 的 tier_* 容器，内部用 grid-columns / grid-rows / grid-gap 排卡片
+#   - 五个层次从上到下：01 tier_edge 公网与边缘接入层（3 列）→ 02 tier_dmz 边界负载均衡区（2 列）→ 03 tier_compute 核心业务计算集群（2 个可用区容器 az_box，每个 2 台 host_node，每台 2 个 pod_card）→ 04 tier_data 私有数据存储与中间件区（4 列）→ 05 tier_ops 统一运维与可观测平面（4 列）
+#   - 节点类：edge_card 边缘/接入卡片、dmz_card 负载均衡卡片、host_node 物理/计算节点、pod_card 服务 Pod、db_card 数据库圆柱（height: 157，三行标签显示在柱体上）、mq_card 消息队列、ops_card 运维卡片；节点标签写「名称 + 规格/端口」两到三行
+#   - 连线语义：蓝色实线 biz_line 业务流量、青绿实线 data_line 数据访问、橙色虚线 ha_line 高可用心跳/主从复制（带流动动画）、琥珀点线 ops_line 运维与监控；连线标签写协议或端口
+#   - 间距按标签留：tier_edge 的 grid-gap: 104 容纳「HTTPS :443 / 智能解析」；tier_dmz 的 grid-gap: 110 容纳「VRRP 心跳」；az_box 的 grid-gap: 64 容纳「服务路由分发」；host_node 内部 Pod 之间、db_master → db_slave 不写标签（卡片已标注端口，橙色虚线表达主从复制），避免短间距压标签
+#   - 圆柱高度遵守「圆柱标签全局规则」：db_card 三行标签用 height: 157；改成两行文案时可同步降到 112（推荐 120）
+#   - 顶部保留 title markdown 标题块（near: top-center、无边框无填充）：一级标题写图名，下一行写「Multi-AZ 双活容灾 · 网络纵深隔离 · 统一运维与可观测」这类摘要；vars.title 与标题保持一致
+#   - 本模板自带专属样式（main_stack / tier_* / az_box / host_node / edge_card / dmz_card / pod_card / db_card / mq_card / ops_card / biz_line / data_line / ha_line / ops_line），不套用其他模板的统一 classes / theme-overrides
 
 vars: {
   d2-config: {
-    layout-engine: elk
+    layout-engine: tala
     theme: 0
-    dark-theme: 200
-    theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
-    dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
-    title: 生产环境部署架构
-    description: 公网流量经 CDN 与负载均衡进入 K8s 集群，数据层托管在云数据库
+    pad: 28
+    title: 企业级生产环境高可用部署架构
+    description: Multi-AZ 双活容灾、网络纵深隔离、统一运维与可观测的企业级生产环境部署
     data: {
-      root: "部署架构|用户 → CDN → 负载均衡 → K8s 工作负载 → 托管数据服务，数据库跨可用区备份"
+      root: "高可用部署架构|公网边缘 → DMZ 负载均衡 → K8s 双可用区计算集群 → 私有数据层；独立运维与可观测平面"
     }
+  }
+}
+
+direction: down
+
+title: |md
+  # 企业级生产环境高可用部署架构
+  Multi-AZ 双活容灾 · 网络纵深隔离 · 统一运维与可观测
+| {
+  near: top-center
+  style: {
+    fill: transparent
+    stroke-width: 0
+    font-color: "#0F172A"
   }
 }
 
 style: {
-  fill: "#F6F9FC"
-  stroke: "#CBD6E0"
-  stroke-width: 2
+  fill: "#F8FAFC"
+  stroke: "#E2E8F0"
+  stroke-width: 1
   border-radius: 12
+  font-color: "#1E293B"
+  font-size: 13
 }
 
-# ---- 统一样式（所有模板共用，保持不变）----
 classes: {
-  actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
-  entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
-  core: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"; bold: true}}
-  store: {shape: cylinder; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
-  queue: {shape: queue; style: {fill: "#FFE7CB"; stroke-width: 0; border-radius: 20; font-color: "#9E2146"}}
-  ext: {shape: cloud; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
-  muted: {style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
-  start: {shape: oval; style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 20; shadow: true; font-color: "#6772E5"}}
-  decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
-  io: {shape: parallelogram; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
-  doc: {shape: page; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
-  table: {style: {fill: "#E6EBF1"; stroke: "#FFFFFF"; stroke-width: 1; border-radius: 12; font-color: "#6772E5"; bold: true}}
-  main: {style: {stroke: "#6772E5"; stroke-width: 2; animated: true}}
-  data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
-  event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
-  async: {style: {stroke: "#8A94A6"; stroke-dash: 3}}
-  back: {style: {stroke: "#0E7C86"; stroke-width: 2}}
-  warn: {style.stroke: "#D14343"}
-}
-
-direction: right
-
-user: 用户 {class: actor}
-cdn: CDN {class: ext}
-
-cloud: 云平台 华东区 {
-  vpc: 生产 VPC {
-    slb: 负载均衡 {class: entry}
-    k8s: K8s 集群 {
-      ingress: Ingress {class: entry}
-      web: Web 前端 {style.multiple: true}
-      api: API 服务 {class: core; style.multiple: true}
-      worker: 异步 Worker {style.multiple: true}
+  main_stack: {
+    direction: down
+    style: {
+      fill: transparent
+      stroke-width: 0
     }
   }
-  managed: 托管服务 {
-    rds: RDS 主库 {class: store}
-    redis: Redis {class: store}
-    oss: 对象存储 {class: store}
+
+  tier_edge: {
+    width: 1120
+    grid-columns: 3
+    grid-rows: 1
+    grid-gap: 104
+    style: {
+      fill: "#EFF6FF"
+      stroke: "#BFDBFE"
+      stroke-width: 1
+      border-radius: 12
+      font-color: "#1E40AF"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  tier_dmz: {
+    width: 1120
+    grid-columns: 2
+    grid-rows: 1
+    grid-gap: 110
+    style: {
+      fill: "#F5F3FF"
+      stroke: "#C4B5FD"
+      stroke-width: 1
+      border-radius: 12
+      font-color: "#5B21B6"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  tier_compute: {
+    width: 1120
+    grid-columns: 2
+    grid-rows: 1
+    grid-gap: 30
+    style: {
+      fill: "#EEF2FF"
+      stroke: "#818CF8"
+      stroke-width: 2
+      border-radius: 14
+      font-color: "#312E81"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  az_box: {
+    width: 510
+    grid-columns: 1
+    grid-rows: 2
+    grid-gap: 64
+    style: {
+      fill: "#F8FAFF"
+      stroke: "#A5B4FC"
+      stroke-width: 1
+      stroke-dash: 4
+      border-radius: 10
+      font-color: "#3730A3"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  host_node: {
+    width: 470
+    grid-columns: 2
+    grid-rows: 1
+    grid-gap: 20
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#CBD5E1"
+      stroke-width: 1
+      border-radius: 8
+      font-color: "#334155"
+      font-size: 12
+      bold: true
+    }
+  }
+
+  tier_data: {
+    width: 1120
+    grid-columns: 4
+    grid-rows: 1
+    grid-gap: 22
+    style: {
+      fill: "#ECFDF5"
+      stroke: "#A7F3D0"
+      stroke-width: 1
+      border-radius: 12
+      font-color: "#065F46"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  tier_ops: {
+    width: 1120
+    grid-columns: 4
+    grid-rows: 1
+    grid-gap: 22
+    style: {
+      fill: "#FFFBEB"
+      stroke: "#FDE68A"
+      stroke-width: 1
+      border-radius: 12
+      font-color: "#92400E"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  edge_card: {
+    shape: rectangle
+    width: 290
+    height: 76
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#CBD5E1"
+      stroke-width: 1
+      border-radius: 8
+      shadow: true
+      font-color: "#0F172A"
+      font-size: 13
+    }
+  }
+
+  dmz_card: {
+    shape: rectangle
+    width: 390
+    height: 82
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#A78BFA"
+      stroke-width: 1.5
+      border-radius: 8
+      shadow: true
+      font-color: "#312E81"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  pod_card: {
+    shape: rectangle
+    width: 200
+    height: 66
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#BFDBFE"
+      stroke-width: 1
+      border-radius: 7
+      shadow: true
+      font-color: "#1E293B"
+      font-size: 12
+    }
+  }
+
+  db_card: {
+    shape: cylinder
+    width: 220
+    height: 157
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#10B981"
+      stroke-width: 1.5
+      font-color: "#065F46"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  mq_card: {
+    shape: queue
+    width: 220
+    height: 88
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#10B981"
+      stroke-width: 1.5
+      font-color: "#065F46"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  ops_card: {
+    shape: rectangle
+    width: 230
+    height: 82
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#FBBF24"
+      stroke-width: 1
+      border-radius: 8
+      shadow: true
+      font-color: "#78350F"
+      font-size: 13
+    }
+  }
+
+  biz_line: {
+    style: {
+      stroke: "#2563EB"
+      stroke-width: 2
+    }
+  }
+
+  data_line: {
+    style: {
+      stroke: "#0D9488"
+      stroke-width: 2
+    }
+  }
+
+  ha_line: {
+    style: {
+      stroke: "#EA580C"
+      stroke-width: 2
+      stroke-dash: 4
+      animated: true
+    }
+  }
+
+  ops_line: {
+    style: {
+      stroke: "#D97706"
+      stroke-width: 1.5
+      stroke-dash: 3
+    }
   }
 }
 
-backup: 异地备份 {class: store}
+# ============================================================
+# 01-04 核心业务区域
+# ============================================================
 
-user -> cdn: HTTPS {class: main}
-cdn -> cloud.vpc.slb: 回源 {class: main}
-cloud.vpc.slb -> cloud.vpc.k8s.ingress: 转发 {class: main}
-cloud.vpc.k8s.ingress -> cloud.vpc.k8s.web
-cloud.vpc.k8s.ingress -> cloud.vpc.k8s.api: /api {class: main}
-cloud.vpc.k8s.api -> cloud.managed.rds: 读写 {class: data}
-cloud.vpc.k8s.api -> cloud.managed.redis: 缓存
-cloud.vpc.k8s.worker -> cloud.managed.oss: 上传文件 {class: data}
-cloud.managed.rds -> backup: 每日备份 {class: async}
+main_plane: {
+  class: main_stack
+
+  label: ""
+
+  edge: "01  |  公网与边缘接入层 · Internet & Edge" {
+    class: tier_edge
+
+    clients: "终端用户流量\nWeb · App · OpenAPI" {
+      class: edge_card
+      style.stroke: "#94A3B8"
+      style.bold: true
+    }
+
+    cdn_waf: "CDN & 云 WAF 防火墙\nTLS 1.3 · DDoS 清洗 · Web 防护" {
+      class: edge_card
+      style.stroke: "#60A5FA"
+      style.bold: true
+    }
+
+    dns: "智能 DNS 调度\nGSLB · 多线解析 · 故障切换" {
+      class: edge_card
+    }
+
+    clients -> cdn_waf: "HTTPS :443" {
+      class: biz_line
+    }
+
+    dns -> cdn_waf: "智能解析" {
+      class: ops_line
+    }
+  }
+
+  dmz: "02  |  DMZ 边界负载均衡区 · 10.0.1.0/24 · VIP 10.0.1.10" {
+    class: tier_dmz
+
+    lb_master: "主负载均衡 SLB-01 · AZ-1\nNginx · Keepalived · 8C16G" {
+      class: dmz_card
+    }
+
+    lb_backup: "备负载均衡 SLB-02 · AZ-2\nNginx · Keepalived · 8C16G" {
+      class: dmz_card
+    }
+
+    lb_master -> lb_backup: "VRRP 心跳" {
+      class: ha_line
+    }
+  }
+
+  compute: "03  |  核心业务计算集群 · Kubernetes Production Cluster" {
+    class: tier_compute
+
+    az1: "可用区 A · AZ-1 · 10.0.10.0/24" {
+      class: az_box
+
+      node1: "接入计算节点 · Node-01 · 16C32G" {
+        class: host_node
+
+        ing1: "Ingress 网关\nEnvoy · :80/:443" {
+          class: pod_card
+        }
+
+        gw1: "API 网关\nAPISIX · :9080" {
+          class: pod_card
+        }
+
+        ing1 -> gw1: {
+          class: biz_line
+        }
+      }
+
+      node2: "业务计算节点 · Node-02 · 32C64G" {
+        class: host_node
+
+        ord1: "订单服务 Pod ×3\ngRPC · :9090" {
+          class: pod_card
+          style.stroke: "#3B82F6"
+          style.bold: true
+        }
+
+        pay1: "支付服务 Pod ×2\ngRPC · :9091" {
+          class: pod_card
+          style.stroke: "#3B82F6"
+          style.bold: true
+        }
+
+        ord1 -> pay1: {
+          class: biz_line
+        }
+      }
+
+      node1 -> node2: "服务路由分发" {
+        class: biz_line
+      }
+    }
+
+    az2: "可用区 B · AZ-2 · 10.0.20.0/24" {
+      class: az_box
+
+      node3: "接入计算节点 · Node-03 · 16C32G" {
+        class: host_node
+
+        ing2: "Ingress 网关\nEnvoy · :80/:443" {
+          class: pod_card
+        }
+
+        gw2: "API 网关\nAPISIX · :9080" {
+          class: pod_card
+        }
+
+        ing2 -> gw2: {
+          class: biz_line
+        }
+      }
+
+      node4: "业务计算节点 · Node-04 · 32C64G" {
+        class: host_node
+
+        ord2: "订单服务 Pod ×3\ngRPC · :9090" {
+          class: pod_card
+          style.stroke: "#3B82F6"
+          style.bold: true
+        }
+
+        pay2: "支付服务 Pod ×2\ngRPC · :9091" {
+          class: pod_card
+          style.stroke: "#3B82F6"
+          style.bold: true
+        }
+
+        ord2 -> pay2: {
+          class: biz_line
+        }
+      }
+
+      node3 -> node4: "服务路由分发" {
+        class: biz_line
+      }
+    }
+  }
+
+  data: "04  |  私有数据存储与中间件区 · 10.0.30.0/24 · 内网隔离" {
+    class: tier_data
+
+    redis_cluster: "Redis Cluster\n3 主 3 从\n10.0.30.20 · :6379" {
+      class: db_card
+    }
+
+    db_master: "MySQL Primary\n主库写入\n10.0.30.11 · :3306" {
+      class: db_card
+    }
+
+    db_slave: "MySQL Replica\n从库读取\n10.0.30.12 · :3306" {
+      class: db_card
+    }
+
+    kafka_cluster: "Kafka Cluster\n3 节点\n10.0.30.30 · :9092" {
+      class: mq_card
+    }
+
+    db_master -> db_slave: {
+      class: ha_line
+    }
+  }
+
+  # 跨层业务流
+  edge.cdn_waf -> dmz.lb_master: "HTTPS 回源 :443" {
+    class: biz_line
+  }
+
+  edge.cdn_waf -> dmz.lb_backup: "HTTPS 容灾 :443" {
+    class: biz_line
+  }
+
+  dmz.lb_master -> compute.az1.node1.ing1: "AZ-1 流量" {
+    class: biz_line
+  }
+
+  dmz.lb_backup -> compute.az2.node3.ing2: "AZ-2 流量" {
+    class: biz_line
+  }
+
+  # 数据访问
+  compute.az1.node2.ord1 -> data.redis_cluster: "缓存读写 :6379" {
+    class: data_line
+  }
+
+  compute.az1.node2.pay1 -> data.db_master: "主库写入 :3306" {
+    class: data_line
+  }
+
+  compute.az2.node4.ord2 -> data.db_slave: "从库读取 :3306" {
+    class: data_line
+  }
+
+  compute.az2.node4.pay2 -> data.kafka_cluster: "异步事件 :9092" {
+    class: data_line
+  }
+}
+
+# ============================================================
+# 05 独立运维平面
+# ============================================================
+
+ops_plane: "05  |  统一运维与可观测平面 · 10.0.40.0/24" {
+  class: tier_ops
+
+  bastion: "堡垒机与密钥中心\nJumpServer · KMS · SSH :22" {
+    class: ops_card
+  }
+
+  registry: "镜像与配置中心\nHarbor · Nacos · HTTPS :443" {
+    class: ops_card
+  }
+
+  logging: "日志与链路追踪\nELK · Jaeger · :9200" {
+    class: ops_card
+  }
+
+  monitor: "全栈监控与告警\nPrometheus · Grafana" {
+    class: ops_card
+  }
+}
+
+# ============================================================
+# 运维连接
+# ============================================================
+
+main_plane.dmz -> ops_plane.bastion: "SSH 运维审计" {
+  class: ops_line
+}
+
+main_plane.compute -> ops_plane.registry: "镜像与配置拉取" {
+  class: ops_line
+}
+
+main_plane.compute -> ops_plane.logging: "日志与 Trace" {
+  class: ops_line
+}
+
+main_plane.compute -> ops_plane.monitor: "Metrics :9100" {
+  class: ops_line
+}
+
+main_plane.data -> ops_plane.monitor: "DB / MQ 探针" {
+  class: ops_line
+}

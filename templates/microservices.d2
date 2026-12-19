@@ -1,92 +1,380 @@
-# 模板: 服务组件架构图 (microservices)
-# 回答: 系统由哪些服务组成、请求和数据怎么在它们之间流转
-# 适用: 微服务/后端系统架构、代码仓库模块关系、"这个项目由哪些部分组成"
-# 预算: 12–25 个节点；1 条主请求链 + ≤5 条支线；容器 ≤ 2 层嵌套
+# 模板: 组件架构图 / 微服务组件架构 (microservices)
+# 回答: 系统由哪些服务组件组成、同步调用 / 数据读写 / 异步事件怎么在它们之间流转
+# 适用: 微服务与后端系统架构、代码仓库模块关系、"这个项目由哪些部分组成"
+# 预算: 4 个平面（终端接入 / 核心服务矩阵 / 存储与事件总线 / 外部通道与可观测），约 25–34 个形状
 # 改写:
-#   - 保留 classes 块，只改 vars 与正文
-#   - 骨架固定为 调用方 -> 入口 -> 服务群 -> 存储/消息/外部 四段，从左到右
-#   - 主请求链用 class: main（流动），数据写入用 class: data（图标传输），异步事件用 class: event
-#   - 服务之间的同步依赖只画关键的 2–4 条，不要画全连接
-#   - 没有消息队列或外部系统时，删除对应节点及连线
-#   - 外部系统的连线从实际调用它的服务出发，不要汇总到一个"适配层"节点；往返流量（请求/响应、SSE、回调）拆成两条独立连线、各标方向，回程换用 data / async class
-#   - 有队列把受理与执行隔开时，按阶段拆成两个容器（受理 → 队列 → 执行），不要让连线出了容器又回到同一容器
-#   - 主链（调用方到外部服务）超过 5 段时先合并同步步骤；仍 ≥ 6 段改 direction: down（见 references/templates.md「可读性调整」）
+#   - 保留 vars 的 layout-engine: tala、theme: 0、pad: 36、direction: right 与 classes，只改 vars title / description / data.root、顶部 title 标题块与正文
+#   - 结构固定为四平面：01 tier_edge 终端接入与统一网关（4 列横排）→ 02 tier_core 核心微服务矩阵（2×4）→ 03 tier_data 存储与异步事件总线（4 列横排）；04 tier_ops 外部通道与横切支撑单独放在右侧竖排（grid-columns: 1 / grid-rows: 4）
+#   - main_stack 容器用 main_stack 类（label: ""、direction: down、透明无边框）把 01-03 竖向堆叠；布局固定 tala：ELK 会把三层顺序颠倒并让 ops 掉到底部，tala 才能保持 01 → 02 → 03 自上而下、ops 在右侧
+#   - 核心服务矩阵不用单个 2×4 grid：D2 的 grid 格子之间不能连边，直接放 8 个节点并连边会重叠。改为 tier_core（grid-rows: 2 / grid-columns: 1 / grid-gap: 16）里放 row_a、row_b 两个 core_row 行容器（4 列网格、gap 80、label: ""），服务节点放在行容器内，行内 / 跨行连线都写在 core 容器作用域里，用 row_a.order_svc、row_b.pay_svc 这类路径
+#   - 节点类按领域配色：edge_card 接入卡片、svc_base 用户/商品（蓝）、svc_promo 营销（紫）、svc_core 订单（靛蓝加粗）、svc_fulfill 库存/物流（青绿）、svc_fin 支付/财务（橙）、db_card 数据库圆柱（height: 120，两行标签落在柱体上，遵守圆柱标签全局规则）、mq_card 消息队列、ops_card 外侧支撑卡片
+#   - 连线语义：蓝实线 sync_line 同步 RPC / HTTP、青绿实线 data_line 数据存储读写、橙虚线 async_line 异步领域事件（animated: true）、灰点线 ext_line 外部生态与可观测；顶部 title 标题块一行说明四种线
+#   - 间距与标签：D2 grid 会把 grid-gap 同时算作外侧留白，gap 过大会整体膨胀。统一用 gap: 80 + width: 1272（4×210 卡片 + 5×80）；行内依赖标签压缩到 2 字（算价 / 核销 / 预占 / 收单 / 发货 / 入账）才能放在 80px 间距里，想写长标签必须同步加大 gap 并重跑构建确认无短连线 warning
+#   - 跨层连线写到具体服务：edge.api_gw → core.row_a.user_svc、core.row_b.inv_svc → data.mysql；外部通道从实际调用方出发（logistics_svc → ext_logistics、pay_svc → pay_channel、kafka → notify_center），不要汇总成适配层
+#   - 顶部保留 title markdown 标题块（near: top-center、透明无边框）：一级标题写图名（可附英文名），下一行写四种线语义；vars.title 与标题保持一致
+#   - 本模板自带专属样式（main_stack / tier_edge / core_row / tier_core / tier_data / tier_ops / edge_card / svc_* / db_card / mq_card / ops_card / sync_line / data_line / async_line / ext_line），不套用其他模板的统一 classes / theme-overrides
 
 vars: {
   d2-config: {
-    layout-engine: elk
+    layout-engine: tala
     theme: 0
-    dark-theme: 200
-    theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
-    dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
-    title: 订单系统服务架构
-    description: 下单请求从网关进入，经订单、库存、支付服务落库并异步通知
+    pad: 36
+    title: 电商平台核心微服务组件架构图
+    description: 全渠道终端经 API 网关与 BFF 进入 2×4 核心电商微服务矩阵，数据层持久化并通过领域事件总线异步协作
     data: {
-      root: "服务架构|主链路：客户端 → 网关 → 订单服务 → 数据库；支付结果通过消息队列异步回流"
+      root: "电商微服务组件架构|终端接入 → 网关/BFF → 2×4 微服务集群 → 存储与事件总线；右侧为外部通道与可观测支撑"
     }
   }
 }
 
-style: {
-  fill: "#F6F9FC"
-  stroke: "#CBD6E0"
-  stroke-width: 2
-  border-radius: 12
-}
-
-# ---- 统一样式（所有模板共用，保持不变）----
-classes: {
-  actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
-  entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
-  core: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"; bold: true}}
-  store: {shape: cylinder; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
-  queue: {shape: queue; style: {fill: "#FFE7CB"; stroke-width: 0; border-radius: 20; font-color: "#9E2146"}}
-  ext: {shape: cloud; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
-  muted: {style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
-  start: {shape: oval; style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 20; shadow: true; font-color: "#6772E5"}}
-  decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
-  io: {shape: parallelogram; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
-  doc: {shape: page; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
-  table: {style: {fill: "#E6EBF1"; stroke: "#FFFFFF"; stroke-width: 1; border-radius: 12; font-color: "#6772E5"; bold: true}}
-  main: {style: {stroke: "#6772E5"; stroke-width: 2; animated: true}}
-  data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
-  event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
-  async: {style: {stroke: "#8A94A6"; stroke-dash: 3}}
-  back: {style: {stroke: "#0E7C86"; stroke-width: 2}}
-  warn: {style.stroke: "#D14343"}
-}
-
 direction: right
 
-client: 客户端 {class: actor}
-
-edge: 接入 {
-  gw: API 网关 {class: entry}
-  auth: 鉴权服务
+title: ||md
+  # 电商平台核心微服务组件架构图 (E-Commerce Microservices Architecture)
+  蓝实线：同步 RPC / HTTP 调用　|　绿实线：数据存储读写　|　橙虚线：异步领域事件　|　灰点线：外部生态与可观测
+|| {
+  near: top-center
+  style: {
+    fill: transparent
+    stroke-width: 0
+  }
 }
 
-services: 业务服务 {
-  order: 订单服务 {class: core}
-  inventory: 库存服务
-  payment: 支付服务
-  notify: 通知服务
+style: {
+  fill: "#F8FAFC"
+  stroke: "#E2E8F0"
+  stroke-width: 1
+  border-radius: 16
 }
 
-infra: 基础设施 {
-  db: 订单库 {class: store}
-  cache: Redis 缓存 {class: store}
-  mq: 消息队列 {class: queue}
+classes: {
+  main_stack: {
+    label: ""
+    direction: down
+    style: {
+      fill: transparent
+      stroke-width: 0
+    }
+  }
+
+  tier_edge: {
+    width: 1272
+    grid-rows: 1
+    grid-columns: 4
+    grid-gap: 80
+    style: {
+      fill: "#F1F5F9"
+      stroke: "#CBD5E1"
+      stroke-width: 1
+      border-radius: 12
+      font-color: "#334155"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  core_row: {
+    label: ""
+    grid-rows: 1
+    grid-columns: 4
+    grid-gap: 80
+    style: {
+      fill: transparent
+      stroke-width: 0
+    }
+  }
+
+  tier_core: {
+    width: 1272
+    grid-rows: 2
+    grid-columns: 1
+    grid-gap: 16
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#4F46E5"
+      stroke-width: 2
+      border-radius: 12
+      font-color: "#312E81"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  tier_data: {
+    width: 1272
+    grid-rows: 1
+    grid-columns: 4
+    grid-gap: 80
+    style: {
+      fill: "#F2FBF7"
+      stroke: "#A7F3D0"
+      stroke-width: 1
+      border-radius: 12
+      font-color: "#065F46"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  tier_ops: {
+    grid-columns: 1
+    grid-rows: 4
+    grid-gap: 44
+    style: {
+      fill: "#FEFBF4"
+      stroke: "#FDE68A"
+      stroke-width: 1
+      stroke-dash: 4
+      border-radius: 12
+      font-color: "#92400E"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  edge_card: {
+    shape: rectangle
+    width: 210
+    height: 74
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#94A3B8"
+      stroke-width: 1
+      border-radius: 6
+      shadow: true
+      font-color: "#0F172A"
+      font-size: 13
+    }
+  }
+
+  svc_base: {
+    shape: rectangle
+    width: 210
+    height: 76
+    style: {
+      fill: "#F8FAFF"
+      stroke: "#3B82F6"
+      stroke-width: 1
+      border-radius: 6
+      shadow: true
+      font-color: "#0F172A"
+      font-size: 13
+    }
+  }
+
+  svc_promo: {
+    shape: rectangle
+    width: 210
+    height: 76
+    style: {
+      fill: "#F5F3FF"
+      stroke: "#8B5CF6"
+      stroke-width: 1
+      border-radius: 6
+      shadow: true
+      font-color: "#2E1065"
+      font-size: 13
+    }
+  }
+
+  svc_core: {
+    shape: rectangle
+    width: 210
+    height: 76
+    style: {
+      fill: "#EEF2FF"
+      stroke: "#4F46E5"
+      stroke-width: 2
+      border-radius: 6
+      shadow: true
+      font-color: "#1E1B4B"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  svc_fulfill: {
+    shape: rectangle
+    width: 210
+    height: 76
+    style: {
+      fill: "#F0FDFA"
+      stroke: "#0D9488"
+      stroke-width: 1
+      border-radius: 6
+      shadow: true
+      font-color: "#0F172A"
+      font-size: 13
+    }
+  }
+
+  svc_fin: {
+    shape: rectangle
+    width: 210
+    height: 76
+    style: {
+      fill: "#FFF7ED"
+      stroke: "#EA580C"
+      stroke-width: 2
+      border-radius: 6
+      shadow: true
+      font-color: "#431407"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  db_card: {
+    shape: cylinder
+    width: 210
+    height: 120
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#10B981"
+      stroke-width: 1
+      font-color: "#065F46"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  mq_card: {
+    shape: queue
+    width: 210
+    height: 76
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#EA580C"
+      stroke-width: 2
+      font-color: "#9A3412"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  ops_card: {
+    shape: rectangle
+    width: 224
+    height: 74
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#F59E0B"
+      stroke-width: 1
+      border-radius: 6
+      shadow: true
+      font-color: "#0F172A"
+      font-size: 13
+    }
+  }
+
+  sync_line: {
+    style: {
+      stroke: "#2563EB"
+      stroke-width: 2
+    }
+  }
+
+  data_line: {
+    style: {
+      stroke: "#0D9488"
+      stroke-width: 2
+    }
+  }
+
+  async_line: {
+    style: {
+      stroke: "#EA580C"
+      stroke-width: 2
+      stroke-dash: 4
+      animated: true
+    }
+  }
+
+  ext_line: {
+    style: {
+      stroke: "#64748B"
+      stroke-width: 1
+      stroke-dash: 3
+    }
+  }
 }
 
-third: 第三方支付 {class: ext}
+main_stack: {
+  class: main_stack
 
-client -> edge.gw: 下单请求 {class: main}
-edge.gw -> edge.auth: 校验令牌 {class: async}
-edge.gw -> services.order: 转发 {class: main}
-services.order -> services.inventory: 扣减库存
-services.order -> services.payment: 发起支付
-services.order -> infra.db: 写订单 {class: data}
-services.inventory -> infra.cache: 读写库存
-services.payment -> third: 调用支付 {class: async}
-services.payment -> infra.mq: 支付结果 {class: event}
-infra.mq -> services.notify: 消费事件 {class: event}
+  edge: "01 · 终端接入与统一网关层 (Clients & API Gateway)" {
+    class: tier_edge
+
+    clients: "全渠道终端\nWeb · App · 小程序 · 商家端" {class: edge_card; style.bold: true}
+    api_gw: "统一 API 网关 (APISIX)\n路由 · 限流熔断 · JWT 鉴权" {
+      class: edge_card
+      style.fill: "#EFF6FF"
+      style.stroke: "#3B82F6"
+      style.bold: true
+    }
+    bff: "电商 BFF 聚合层\n商详聚合 · 下单结算视图" {class: edge_card; style.stroke: "#3B82F6"}
+    open_cb: "开放与回调网关\n第三方回调 · 定时任务触发" {class: edge_card}
+
+    clients -> api_gw: "HTTPS" {class: sync_line}
+    api_gw -> bff: "转发" {class: sync_line}
+  }
+
+  core: "02 · 核心电商微服务集群 (Core E-Commerce Microservices · 2×4 领域矩阵)" {
+    class: tier_core
+
+    row_a: {
+      class: core_row
+      user_svc: "用户服务 (User)\n会员体系 · 收货地址 · RBAC" {class: svc_base}
+      promo_svc: "营销服务 (Promotion)\n优惠券 · 满减计算 · 秒杀" {class: svc_promo}
+      order_svc: "订单服务 (Order)\n购物车 · 下单拆单 · 状态机" {class: svc_core}
+      logistics_svc: "物流服务 (Logistics)\n仓储拣货 · 运单 · 签收同步" {class: svc_fulfill}
+    }
+
+    row_b: {
+      class: core_row
+      product_svc: "商品服务 (Product)\nSPU / SKU · 类目 · 价格" {class: svc_base}
+      inv_svc: "库存服务 (Inventory)\n可售预占 · 扣减 · 超时回滚" {class: svc_fulfill}
+      pay_svc: "支付服务 (Payment)\n收单路由 · 渠道交互 · 退款" {class: svc_fin}
+      finance_svc: "财务服务 (Finance)\n清分结算 · 复式记账 · 对账" {class: svc_fin; style.stroke: "#D97706"}
+    }
+
+    row_b.product_svc -> row_a.promo_svc: "算价" {class: sync_line}
+    row_a.promo_svc -> row_a.order_svc: "核销" {class: sync_line}
+    row_a.order_svc -> row_b.inv_svc: "预占" {class: sync_line}
+    row_a.order_svc -> row_b.pay_svc: "收单" {class: sync_line}
+    row_a.order_svc -> row_a.logistics_svc: "发货" {class: async_line}
+    row_b.pay_svc -> row_b.finance_svc: "入账" {class: sync_line}
+  }
+
+  data: "03 · 数据持久化与异步事件总线 (Storage & Event Bus)" {
+    class: tier_data
+
+    redis: "分布式缓存 (Redis)\n会话 · 商品热点 · 库存锁" {class: db_card}
+    mysql: "业务分库集群 (MySQL)\n用户 · 商品 · 订单分库" {class: db_card}
+    kafka: "领域事件总线 (Kafka)\n下单 · 支付 · 结算事件" {class: mq_card}
+    ledger_db: "强一致账务库 (TiDB)\n支付流水 · 财务总账分录" {class: db_card}
+  }
+
+  edge.api_gw -> core.row_a.user_svc: "Token 校验" {class: sync_line}
+  edge.bff -> core.row_a.order_svc: "提交 / 查单" {class: sync_line}
+  edge.open_cb -> core.row_a.logistics_svc: "轨迹回调" {class: async_line}
+
+  core.row_b.product_svc -> data.redis: "热点缓存 :6379" {class: data_line}
+  core.row_b.inv_svc -> data.mysql: "事务持久化 :3306" {class: data_line}
+  core.row_b.pay_svc -> data.kafka: "支付领域事件" {class: async_line}
+  core.row_b.finance_svc -> data.ledger_db: "总账分录写入" {class: data_line}
+}
+
+ops_plane: "04 · 外部通道与横切支撑 (External & Obs)" {
+  class: tier_ops
+
+  obs: "可观测与治理平台\nPrometheus · SkyWalking · ELK" {class: ops_card}
+  ext_logistics: "第三方物流网关\n顺丰 · 菜鸟 · 电子面单" {class: ops_card}
+  pay_channel: "第三方支付通道\n微信支付 · 支付宝 · 银联" {class: ops_card}
+  notify_center: "统一消息触达服务\n短信 · App Push · 模板消息" {class: ops_card}
+}
+
+main_stack.core -> ops_plane.obs: "Metrics / Trace / Logs" {class: ext_line}
+main_stack.core.row_a.logistics_svc -> ops_plane.ext_logistics: "运单下单 / 查询" {class: ext_line}
+main_stack.core.row_b.pay_svc -> ops_plane.pay_channel: "HTTPS 收单 / 退款" {class: ext_line}
+main_stack.data.kafka -> ops_plane.notify_center: "异步触发触达" {class: async_line}

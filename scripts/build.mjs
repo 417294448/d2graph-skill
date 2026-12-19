@@ -93,7 +93,7 @@ if (!(duration >= 0 && duration < interval)) {
 // 表现为形状数暴增、标题回退成文件名。
 const source = readFileSync(inputPath, 'utf8').replace(/^\uFEFF/, '');
 const template = readFileSync(templatePath, 'utf8');
-// 未传 --layout 时沿用 .d2 里 vars.d2-config.layout-engine 的声明（如流程图模板用 dagre），都没有则用 elk。
+// 未传 --layout 时沿用 .d2 里 vars.d2-config.layout-engine 的声明（如组织架构模板用 tala、业务流程图模板用 elk），都没有则用 elk。
 const declaredLayout = (source.match(/^\s*layout-engine:\s*(elk|dagre|tala)\b/m) || [])[1];
 const layout = String(flags.layout ?? declaredLayout ?? 'elk');
 // 未传 --pad 时沿用 vars.d2-config.pad（如泳道模板用 24），都没有则用 40。
@@ -1219,7 +1219,7 @@ function equalizeSiblingGaps(diagram) {
 
 // 横向铺开的画布过高（节点包围盒高度 > 2×宽度）时压缩纵向空白：把节点之间空出来的纵向带压到 MIN_TALL_GAP，
 // 卡片本身、字号与横向坐标保持不变；连线路径按同一分段映射同步平移，箭头仍贴合节点边缘。
-// 仅适用于各列从左到右排布、连线都指向右侧的画布（如思维导图）；纵向延伸的流程图/组织图等不压缩。
+// 仅适用于各列从左到右排布、连线都指向右侧的画布（如思维导图）；纵向延伸的业务流程图/组织图等不压缩。
 // 含容器/表格/时序图等复杂结构时不做，避免破坏嵌套或生命线布局。
 const MIN_TALL_GAP = 8;
 function compactTallDiagram(diagram) {
@@ -1584,27 +1584,91 @@ try {
     console.log(`[warning] 人形节点「${node.label}」标签约 ${node.width}px 宽，会把 person 形状压扁：把标签压到 3 个汉字以内，或在该节点上写 shape: rectangle 保留 actor 配色改成胶囊卡片`);
   }
 
-  // 圆柱（cylinder）顶、底各占固定 ry=24 的椭圆，直筒「肚子」只有 height-48；D2 又会把文字块整体下移约 13px，
+  // 圆柱（cylinder）标签全局规则（适用于所有模板，含自带 classes 的例外模板）：标签要落在直筒柱体上，不压顶部/底部椭圆。
+  // cylinder 顶、底各占固定 ry=24 的椭圆，直筒「肚子」只有 height-48；D2 又会把文字块整体下移约 13px，
   // 写死小高度时文字会压到底部椭圆。实测单行需 ≥92、两行需 ≥112、之后每多一行 +37；不写 height 时 D2 自动定高（约 118 / 129）足够安全。
-  const cylinderClasses = new Set();
-  for (const line of source.split(/\r?\n/)) {
-    const match = line.match(/^\s*([\w-]+)\s*:\s*\{[^}]*\bshape:\s*cylinder\b/);
-    if (match) cylinderClasses.add(match[1]);
+  const sourceLines = source.split(/\r?\n/);
+  const braceDelta = (text) => {
+    let n = 0;
+    for (const ch of text) { if (ch === '{') n++; else if (ch === '}') n--; }
+    return n;
+  };
+  // 收集 classes 块中所有 shape: cylinder 的类（支持单行类和多行类，如 data-pipeline 的 db_node），记录类默认 height。
+  const cylinderClasses = new Map(); // 类名 -> height | null
+  const classLines = new Array(sourceLines.length).fill(false);
+  let classesStart = -1;
+  let inClasses = false;
+  let classesDepth = 0;
+  for (let i = 0; i < sourceLines.length; i++) {
+    const line = sourceLines[i];
+    if (!inClasses) {
+      if (/^\s*classes\s*:\s*\{/.test(line)) {
+        inClasses = true;
+        classesStart = i;
+        classesDepth = braceDelta(line);
+        if (classesDepth <= 0) {
+          inClasses = false;
+          classLines[i] = true;
+        }
+      }
+      continue;
+    }
+    const entry = classesDepth === 1 && line.match(/^\s*([\w-]+)\s*:\s*\{/);
+    if (entry) {
+      const name = entry[1];
+      const delta = braceDelta(line);
+      if (delta === 0) {
+        // 单行类定义（如 store: {shape: cylinder; ...}）
+        const body = line.slice(line.indexOf('{') + 1);
+        if (/\bshape:\s*cylinder\b/.test(body)) {
+          const hm = body.match(/\bheight:\s*(\d+(?:\.\d+)?)/);
+          cylinderClasses.set(name, hm ? Number(hm[1]) : null);
+        }
+      } else {
+        // 多行类定义：收集整块直到回到 classes 块内的深度
+        let d = classesDepth + delta;
+        const block = [line];
+        let j = i + 1;
+        while (j < sourceLines.length && d > classesDepth) {
+          block.push(sourceLines[j]);
+          d += braceDelta(sourceLines[j]);
+          j++;
+        }
+        const body = block.join('\n');
+        if (/^\s*shape:\s*cylinder\b/m.test(body)) {
+          const hm = body.match(/^\s*height:\s*(\d+(?:\.\d+)?)/m);
+          cylinderClasses.set(name, hm ? Number(hm[1]) : null);
+        }
+        i = j - 1;
+      }
+      continue;
+    }
+    classesDepth += braceDelta(line);
+    if (classesDepth <= 0) {
+      inClasses = false;
+      if (classesStart >= 0) {
+        for (let k = classesStart; k <= i; k++) classLines[k] = true;
+        classesStart = -1;
+      }
+    }
   }
   const shortCylinderNodes = [];
-  for (const line of source.split(/\r?\n/)) {
-    if (/\bshape:\s*(?!cylinder\b)/.test(line)) continue; // 节点级改成了别的形状
-    const usesCylinder = /shape:\s*cylinder\b/.test(line)
-      || [...cylinderClasses].some((name) => new RegExp(`\\bclass:\\s*${name}\\b`).test(line));
-    if (!usesCylinder) continue;
-    const match = line.match(/^\s*[\w.-]+\s*:\s*(.+?)\s*\{([^}]*)\}/);
-    if (!match || /[{}]/.test(match[1])) continue; // 跳过 classes 里的类定义行
-    const heightMatch = match[2].match(/\bheight:\s*(\d+(?:\.\d+)?)/);
-    if (!heightMatch) continue; // 没写 height：D2 自动定高，文字落在肚子里
-    const label = match[1].trim().replace(/^["']|["']$/g, '');
+  const inspectCylinderNode = (rawLabel, body) => {
+    if (/\bshape:\s*(?!cylinder\b)/.test(body)) return; // 节点级改成了别的形状
+    const classNames = [...body.matchAll(/\bclass:\s*([\w-]+)\b/g)].map((m) => m[1]);
+    const usesCylinder = /shape:\s*cylinder\b/.test(body)
+      || classNames.some((name) => cylinderClasses.has(name));
+    if (!usesCylinder) return;
+    const nodeHeight = body.match(/\bheight:\s*(\d+(?:\.\d+)?)/);
+    let height = nodeHeight ? Number(nodeHeight[1]) : null;
+    if (height == null) {
+      const withHeight = classNames.find((name) => cylinderClasses.get(name) != null);
+      if (withHeight) height = cylinderClasses.get(withHeight);
+    }
+    if (height == null) return; // 没写 height（或类里也没写）：D2 自动定高，文字落在肚子里
+    const label = rawLabel.trim().replace(/^["']|["']$/g, '');
     const lineCount = label.split(/\\n/).length;
     const minHeight = lineCount === 1 ? 92 : 37 * lineCount + 38;
-    const height = Number(heightMatch[1]);
     if (height < minHeight) {
       shortCylinderNodes.push({
         label: label.replace(/\\n/g, ' '),
@@ -1614,6 +1678,30 @@ try {
         recommended: lineCount === 1 ? 96 : minHeight + 8,
       });
     }
+  };
+  for (let i = 0; i < sourceLines.length; i++) {
+    if (classLines[i]) continue;
+    const line = sourceLines[i];
+    // 单行节点：key: "label" {class: ...}
+    const single = line.match(/^\s*[\w.-]+\s*:\s*(.+?)\s*\{([^}]*)\}/);
+    if (single && !/[{}]/.test(single[1]) && !/\{\s*$/.test(line)) {
+      inspectCylinderNode(single[1], single[2]);
+      continue;
+    }
+    // 多行节点：key: "label" { 换行后写 class / height / style ... }
+    if (!/\{\s*$/.test(line)) continue;
+    const open = line.match(/^\s*[\w.-]+\s*:\s*(.+?)\s*\{\s*$/);
+    if (!open || /[{}]/.test(open[1])) continue;
+    const props = [];
+    let d = braceDelta(line);
+    let j = i + 1;
+    while (j < sourceLines.length && d > 0) {
+      const l = sourceLines[j];
+      if (d === 1 && !/[{}]/.test(l)) props.push(l); // 只取节点直属属性，排除 style 与子节点
+      d += braceDelta(l);
+      j++;
+    }
+    inspectCylinderNode(open[1], props.join('\n'));
   }
   for (const node of shortCylinderNodes.slice(0, 6)) {
     console.log(`[warning] 圆柱节点「${node.label}」${node.lineCount} 行文案但 height 只有 ${node.height}，文字会压到圆柱底部椭圆：把 height 提到至少 ${node.minHeight}（推荐 ${node.recommended}），或删掉 height 让 D2 自动定高`);

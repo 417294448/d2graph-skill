@@ -1,90 +1,288 @@
 # 模板: 时间线 / 路线图 (timeline)
-# 回答: 分几个阶段推进、每个阶段做什么、关键里程碑在哪
-# 适用: 项目计划、产品路线图、版本规划、迁移/重构分期方案、个人学习计划
-# 预算: 3–6 个阶段，每个阶段 2–4 项任务，里程碑 ≤ 1 个/阶段；总计 ≤ 28
+# 回答: 分几个阶段推进、每个阶段做什么、关键里程碑在哪、条线之间有什么依赖
+# 适用: 年度产品/技术路线图、版本规划、项目计划、迁移/重构分期方案、个人学习计划
+# 预算: 3–5 个阶段，每阶段 1 个里程碑 + 2–4 条演进线节点；总计 ≤ 26（含标题块与阶段容器）
 # 改写:
-#   - 保留 classes 块，只改 vars 与正文
-#   - 每个阶段一个容器，标签写"阶段名\n时间段"；阶段之间用 class: main 串成一条主线
-#   - 阶段内任务用 grid-rows（= 该阶段条目数）固定从上到下的书写顺序；里程碑/交付物用 class: doc 放在最后
-#   - 连线只连在阶段容器之间，不要给阶段内的任务连边（它们是 grid 格子，连边会打乱布局）
-#   - 当前进行中的阶段可把阶段容器设为 class: core 以示强调
+#   - 保留 vars 的 layout-engine: elk、theme: 0、pad: 32 与 classes，只改 vars 的 title / description / data.root、顶部 title 标题块与正文
+#   - 固定 direction: right，阶段容器 q1..q4 从左到右按时间顺序排开；顶部保留 title 标题块（markdown，near: top-center，透明无边框）说明粗轴 / 横线 / 跨线箭头的含义
+#   - 阶段状态类：phase_past（已完成，浅灰虚线容器）、phase_current（当前推进，浅蓝实线带阴影）、phase_future（规划中/远景，白底虚线容器）
+#   - 每阶段容器写 grid-rows（= 1 个里程碑 + 条线节点数，通常为 4），让里程碑与各条线节点自上而下竖排；不要写 ms -> prod -> tech -> biz 的隐藏连线，也不要把 direction: down 当作阶段内竖排的唯一手段（内置 D2 下容器方向会被画板 direction: right 覆盖，节点会横排导致画布数千像素宽）
+#   - 阶段之间用 q1 -> q2 -> q3 -> q4 的隐藏连线（class: spacer，opacity: 0）固定横向顺序；没有这些连线时，仅靠内部节点的跨阶段连线会把阶段容器竖排堆叠
+#   - 里程碑节点：ms_done（已完成，绿底白字）、ms_now（当前，蓝底白字加粗）、ms_plan（规划中，白底描边）；标签写「符号 + 月份里程碑」和版本/主题两行
+#   - 阶段内条线节点：node_done（浅绿完成）、node_wip（白底蓝框当前）、node_plan（浅灰虚线规划）；标签写「[条线] 事项」和「职责/产出」两行
+#   - 顶部时间轴：q1.ms -> q2.ms -> q3.ms -> q4.ms，用 axis_done / axis_wip / axis_plan 区分已完成、当前、规划段，标签写「Qx → Qy 主题」
+#   - 横向演进路径：同一泳道跨阶段连线 q1.prod -> q2.prod 等，用 route_done / route_wip / route_plan；标签 2–6 字；条线数量固定为 3 条（如产品 / 技术 / 商业）时不要增删
+#   - 跨线依赖：前置能力指向被解锁事项（如 q1.tech -> q2.prod），用 dep_line 橙色虚线，标签说明依赖内容；只画向前依赖，不要画回边
+#   - 本模板使用专属样式（phase_* / ms_* / node_* / axis_* / route_* / dep_line / spacer），不套用其他模板的统一 classes / theme-overrides
 
 vars: {
   d2-config: {
     layout-engine: elk
     theme: 0
-    dark-theme: 200
-    theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
-    dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
-    title: 单体拆分微服务路线图
-    description: 分四个阶段把单体应用平滑迁移到微服务架构
+    pad: 32
+    title: 2026 年度产品与技术演进路线图
+    description: 按四个季度推进产品、技术与商业三条演进线，顶部粗轴展示时间里程碑，横向连线展示条线演进路径，跨线箭头展示前置依赖解锁
     data: {
-      root: "迁移路线|先打基础设施与可观测性，再按业务域逐步拆分，最后下线单体；每阶段都有可验证的里程碑"
+      root: "年度路线图|顶部粗轴是时间里程碑，横向实/虚线是条线演进路径，跨线箭头表示前置依赖解锁"
     }
   }
 }
 
+direction: right
+
+title: ||md
+  # 2026 年度产品与技术演进路线图 (Timeline & Roadmap)
+  顶部粗轴：时间里程碑　|　横向实/虚线：条线演进路径　|　跨线箭头：前置依赖解锁
+|| {
+  near: top-center
+  style: {
+    fill: transparent
+    stroke-width: 0
+  }
+}
+
 style: {
-  fill: "#F6F9FC"
-  stroke: "#CBD6E0"
+  fill: "#F8FAFC"
+  stroke: "#E2E8F0"
   stroke-width: 2
   border-radius: 12
 }
 
-# ---- 统一样式（所有模板共用，保持不变）----
 classes: {
-  actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
-  entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
-  core: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"; bold: true}}
-  store: {shape: cylinder; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
-  queue: {shape: queue; style: {fill: "#FFE7CB"; stroke-width: 0; border-radius: 20; font-color: "#9E2146"}}
-  ext: {shape: cloud; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
-  muted: {style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
-  start: {shape: oval; style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 20; shadow: true; font-color: "#6772E5"}}
-  decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
-  io: {shape: parallelogram; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
-  doc: {shape: page; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
-  table: {style: {fill: "#E6EBF1"; stroke: "#FFFFFF"; stroke-width: 1; border-radius: 12; font-color: "#6772E5"; bold: true}}
-  main: {style: {stroke: "#6772E5"; stroke-width: 2; animated: true}}
-  data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
-  event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
-  async: {style: {stroke: "#8A94A6"; stroke-dash: 3}}
-  back: {style: {stroke: "#0E7C86"; stroke-width: 2}}
-  warn: {style.stroke: "#D14343"}
+  phase_past: {
+    direction: down
+    style: {
+      fill: "#F1F5F9"
+      stroke: "#CBD5E1"
+      stroke-width: 1
+      stroke-dash: 4
+      border-radius: 10
+      font-color: "#64748B"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  phase_current: {
+    direction: down
+    style: {
+      fill: "#EFF6FF"
+      stroke: "#3B82F6"
+      stroke-width: 2
+      border-radius: 10
+      shadow: true
+      font-color: "#1E40AF"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  phase_future: {
+    direction: down
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#CBD5E1"
+      stroke-width: 1
+      stroke-dash: 4
+      border-radius: 10
+      font-color: "#475569"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  ms_done: {
+    shape: oval
+    style: {
+      fill: "#059669"
+      stroke: "#047857"
+      stroke-width: 2
+      shadow: true
+      font-color: "#FFFFFF"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  ms_now: {
+    shape: oval
+    style: {
+      fill: "#2563EB"
+      stroke: "#1D4ED8"
+      stroke-width: 3
+      shadow: true
+      font-color: "#FFFFFF"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  ms_plan: {
+    shape: oval
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#64748B"
+      stroke-width: 2
+      font-color: "#1E293B"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  node_done: {
+    shape: rectangle
+    style: {
+      fill: "#ECFDF5"
+      stroke: "#34D399"
+      stroke-width: 1
+      border-radius: 6
+      font-color: "#065F46"
+      font-size: 13
+    }
+  }
+
+  node_wip: {
+    shape: rectangle
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#2563EB"
+      stroke-width: 2
+      border-radius: 6
+      shadow: true
+      font-color: "#1E40AF"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  node_plan: {
+    shape: rectangle
+    style: {
+      fill: "#F8FAFC"
+      stroke: "#94A3B8"
+      stroke-width: 1
+      stroke-dash: 3
+      border-radius: 6
+      font-color: "#475569"
+      font-size: 13
+    }
+  }
+
+  axis_done: {
+    style: {
+      stroke: "#059669"
+      stroke-width: 4
+    }
+  }
+
+  axis_wip: {
+    style: {
+      stroke: "#2563EB"
+      stroke-width: 4
+      animated: true
+    }
+  }
+
+  axis_plan: {
+    style: {
+      stroke: "#94A3B8"
+      stroke-width: 3
+      stroke-dash: 5
+    }
+  }
+
+  route_done: {
+    style: {
+      stroke: "#10B981"
+      stroke-width: 2
+    }
+  }
+
+  route_wip: {
+    style: {
+      stroke: "#3B82F6"
+      stroke-width: 2
+      animated: true
+    }
+  }
+
+  route_plan: {
+    style: {
+      stroke: "#94A3B8"
+      stroke-width: 2
+      stroke-dash: 4
+    }
+  }
+
+  dep_line: {
+    style: {
+      stroke: "#D97706"
+      stroke-width: 2
+      stroke-dash: 3
+    }
+  }
+
+  spacer: {
+    style.opacity: 0
+  }
 }
 
-direction: right
-
-p1: 阶段一 基础设施\n2027 Q1 {
-  grid-rows: 3
-  k8s: 搭建 K8s 集群
-  obs: 接入监控与链路追踪
-  m1: 里程碑：新服务可一键发布 {class: doc}
-}
-
-p2: 阶段二 拆分用户域\n2027 Q2 {
-  class: core
-  grid-rows: 3
-  user: 用户服务独立部署
-  gw: 引入 API 网关
-  m2: 里程碑：登录流量 100% 切换 {class: doc}
-}
-
-p3: 阶段三 拆分交易域\n2027 Q3 {
+q1: "Phase 1 · Q1 (1月 - 3月) [已完成]" {
+  class: phase_past
   grid-rows: 4
-  order: 订单服务
-  pay: 支付服务
-  mq: 引入消息队列
-  m3: 里程碑：大促零故障 {class: doc}
+  ms: "● 3月里程碑\nV1.0 底座筑基" {class: ms_done}
+  prod: "[产品] 工作台 2.0\n多租户与 RBAC 权限" {class: node_done}
+  tech: "[技术] 微服务上云\n全链路可观测平台" {class: node_done}
+  biz: "[数据] 统一埋点体系\n等保三级安全合规" {class: node_done}
 }
 
-p4: 阶段四 下线单体\n2027 Q4 {
-  grid-rows: 3
-  migrate: 剩余接口迁移
-  off: 单体只读后下线
-  m4: 里程碑：单体机器回收 {class: doc}
+q2: "▶ Phase 2 · Q2 (4月 - 6月) [当前推进中]" {
+  class: phase_current
+  grid-rows: 4
+  ms: "▶ 6月里程碑\nV2.0 商业化上线" {class: ms_now}
+  prod: "[产品] 计费订阅中心\n可视化审批流引擎" {class: node_wip}
+  tech: "[技术] 多 AZ 容灾\n核心库读写分离" {class: node_wip}
+  biz: "[商业] 用量自动对账\n客户健康度评分" {class: node_wip}
 }
 
-p1 -> p2: 平台就绪 {class: main}
-p2 -> p3: 网关可路由 {class: main}
-p3 -> p4: 核心域完成 {class: main}
+q3: "Phase 3 · Q3 (7月 - 9月) [规划中]" {
+  class: phase_future
+  grid-rows: 4
+  ms: "○ 9月里程碑\nV2.5 开放生态" {class: ms_plan}
+  prod: "[产品] OpenAPI 平台\nWebhook 事件开放" {class: node_plan}
+  tech: "[技术] 全球边缘加速\n自动化混沌演练" {class: node_plan}
+  biz: "[商业] 第三方插件市场\n多币种出海结算" {class: node_plan}
+}
+
+q4: "Phase 4 · Q4 (10月 - 12月) [远景]" {
+  class: phase_future
+  grid-rows: 4
+  ms: "★ 12月里程碑\nV3.0 AI 原生演进" {class: ms_plan}
+  prod: "[产品] AI Copilot 助手\n自然语言 BI 报表" {class: node_plan}
+  tech: "[技术] 向量检索底座\nGPU 推理池调度" {class: node_plan}
+  biz: "[商业] 流失智能预警\n行业大模型微调" {class: node_plan}
+}
+
+q1 -> q2: {class: spacer}
+q2 -> q3: {class: spacer}
+q3 -> q4: {class: spacer}
+
+q1.ms -> q2.ms: "Q1 → Q2 交付切换" {class: axis_done}
+q2.ms -> q3.ms: "Q2 → Q3 生态扩张" {class: axis_wip}
+q3.ms -> q4.ms: "Q3 → Q4 智能跃迁" {class: axis_plan}
+
+q1.prod -> q2.prod: "能力商业化" {class: route_done}
+q2.prod -> q3.prod: "接口平台化" {class: route_wip}
+q3.prod -> q4.prod: "交互智能化" {class: route_plan}
+
+q1.tech -> q2.tech: "高可用演进" {class: route_done}
+q2.tech -> q3.tech: "全球化部署" {class: route_wip}
+q3.tech -> q4.tech: "算力与 AI 基建" {class: route_plan}
+
+q1.biz -> q2.biz: "指标驱动营收" {class: route_done}
+q2.biz -> q3.biz: "生态变现" {class: route_wip}
+q3.biz -> q4.biz: "AI 商业赋能" {class: route_plan}
+
+q1.tech -> q2.prod: "云底座支撑订阅" {class: dep_line}
+q2.tech -> q3.biz: "高可用保障出海" {class: dep_line}
+q3.prod -> q4.biz: "生态数据反哺模型" {class: dep_line}

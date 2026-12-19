@@ -1,14 +1,16 @@
 # 模板: 状态机图 (state-machine)
 # 回答: 一个对象有哪些状态、在什么事件/条件下从一个状态转到另一个
 # 适用: 订单/工单/审批单状态流转、设备或连接的生命周期、业务对象状态设计评审
-# 预算: 4–12 个状态，转换 ≤ 18 条；只有 1 个初始状态，终态 1–3 个
+# 预算: 4–12 个状态（含统一黑色起点与终点），转换 ≤ 18 条；只有 1 个起点、1 个终点
 # 改写:
 #   - 保留 classes 块，只改 vars 与正文
 #   - 布局固定 layout-engine: dagre（状态机必然有环，ELK 会把初始状态排乱）
-#   - 初始与终态用 class: start；普通状态默认矩形，核心状态用 class: core
+#   - 统一使用黑色起点与黑色终点：begin: "" {class: start_dot; width: 18; height: 18}、end: "" {class: end_dot; width: 20; height: 20}；
+#     黑色起点用 main 连到第一个业务状态（标签写触发事件，如"下单""设备入库"），最后一个业务状态用 main 连到黑色终点（如"流程结束""退役完成"）
+#   - 业务状态用默认矩形，核心状态用 class: core；不要再给业务状态挂 class: start（start 椭圆只属于其他模板统一样式，本模板不再使用）
 #   - 每条转换都要带"事件"标签（如"支付成功""超时 30 分钟"），动词开头、≤ 8 个字
 #   - 正常主路径用 class: main，异常/取消路径用 class: warn，自动/定时触发用 class: async
-#   - 状态 key 用英文（pending、paid），label 用中文
+#   - 状态 key 用英文（pending、paid），label 用中文；有多个业务终态时都先用 main 汇入同一个黑色终点
 
 vars: {
   d2-config: {
@@ -42,6 +44,8 @@ classes: {
   ext: {shape: cloud; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
   muted: {style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
   start: {shape: oval; style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 20; shadow: true; font-color: "#6772E5"}}
+  start_dot: {shape: circle; style: {fill: "#111827"; stroke: "#111827"; stroke-width: 2}}
+  end_dot: {shape: circle; style: {fill: "#111827"; stroke: "#111827"; stroke-width: 2; double-border: true}}
   decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
   io: {shape: parallelogram; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
   doc: {shape: page; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
@@ -56,15 +60,18 @@ classes: {
 
 direction: down
 
-init: 创建订单 {class: start}
+begin: "" {class: start_dot; width: 18; height: 18}
+init: 创建订单
 pending: 待支付
 paid: 已支付 {class: core}
 shipped: 已发货
-completed: 已完成 {class: start}
-cancelled: 已取消 {class: start}
+completed: 已完成
+cancelled: 已取消
 refunding: 退款中
 refunded: 已退款
+end: "" {class: end_dot; width: 20; height: 20}
 
+begin -> init: 下单 {class: main}
 init -> pending: 提交 {class: main}
 pending -> paid: 支付成功 {class: main}
 pending -> cancelled: 超时 30 分钟 {class: async}
@@ -76,3 +83,7 @@ shipped -> completed: 7 天自动确认 {class: async}
 completed -> refunding: 售后退款 {class: warn}
 refunding -> refunded: 退款到账
 refunding -> paid: 撤销申请 {class: async}
+
+completed -> end: 订单完成 {class: main}
+cancelled -> end: 流程结束 {class: main}
+refunded -> end: 退款完成 {class: main}
