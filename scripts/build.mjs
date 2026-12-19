@@ -387,6 +387,7 @@ function alignLayeredRows(diagram) {
 
 // 泳道图识别：外层容器下的直接子容器为等宽、竖向排列的泳道，泳道内叶子节点之间存在连线。
 // 分层架构等图虽然也是等宽容器竖排，但连线只连到容器本身，不会命中这里的叶子连线条件。
+// 业务流程图的 stage_grid 四阶段容器在 tala 下同样等宽竖排，但阶段内有多行节点与回退闭环，不按泳道重排。
 function swimlaneLayout(diagram) {
   const shapes = diagram.shapes || [];
   const conns = diagram.connections || [];
@@ -395,6 +396,7 @@ function swimlaneLayout(diagram) {
   const hasChild = (id) => shapes.some((s) => s.id && s.id.startsWith(`${id}.`));
   for (const outer of shapes) {
     if (!outer.id || !outer.pos || !outer.width || !outer.height) continue;
+    if ((outer.classes || []).includes('stage_grid')) continue;
     const laneBoxes = directChildren(outer.id).filter((shape) => hasChild(shape.id));
     if (laneBoxes.length < 2) continue;
     const lanes = laneBoxes

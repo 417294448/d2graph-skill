@@ -192,7 +192,7 @@ users: {
 
 - `near`：标题/图例/说明放到画布边（`top-center`、`bottom-center`、`left-center` 等）或放到另一个节点旁（TALA）。
 - TALA 支持 `top` / `left` 锁定位置；本 skill 默认用 ELK 更稳定。
-- 布局引擎：`elk` 用于架构、部署、高密度拓扑、字段级端口、容器与 grid；`dagre` 用于线性步骤、条件分支、回退、状态机与泳道；`tala` 只作为架构类图过宽时的备选，有随机性且可能改变主链方向。在 `vars.d2-config.layout-engine` 声明即可，`build.mjs` 未传 `--layout` 时会读取它。
+- 布局引擎：`elk` 用于架构、部署、高密度拓扑、字段级端口、容器与 grid；`dagre` 用于线性步骤、条件分支、回退、状态机与泳道；`tala` 用于组织架构、数据管道、部署架构、组件架构与业务流程图模板（模板已固定），其他架构类图仅在过宽时作为备选，有随机性且可能改变主链方向。在 `vars.d2-config.layout-engine` 声明即可，`build.mjs` 未传 `--layout` 时会读取它。
 - 不要为了统一而改模板默认引擎：数据管道 / CI/CD 仅在主链明显线性且 ELK 不清晰时试 Dagre；架构类仅在简化结构后仍过宽时试 TALA。切换后必须重跑 `check.mjs` 并查看完整 PNG。
 - `sketch`（手绘）由构建脚本以渲染选项同时预渲染 SVG / Sketch 两套图，页面内按 `R` 切换，无需在 `.d2` 中配置。
 - `tooltip` / `link` 用于交互，但导出 PNG 时 tooltip 会变为附录编号；页面导出场景里非必要不要用。

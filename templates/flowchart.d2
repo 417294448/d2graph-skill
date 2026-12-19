@@ -3,9 +3,10 @@
 # 适用: 审批流程、业务办理流程、采购/付款/报销等企业流程、操作 SOP、故障处理步骤
 # 预算: 4 个阶段容器（stage_1 ~ stage_4），每阶段 4–6 个节点，约 25–35 个形状
 # 改写:
-#   - 保留 vars 的 layout-engine: elk、theme: 0、pad: 36、direction: down 与全部 classes，只改 vars title / description / data.root、顶部 title 标题块与正文
+#   - 保留 vars 的 layout-engine: tala、theme: 0、pad: 36、direction: down 与全部 classes，只改 vars title / description / data.root、顶部 title 标题块与正文
 #   - 结构固定为四阶段纵向流程：外层 flow 容器用 stage_grid（grid-columns: 1 / grid-rows: 4 / grid-gap: 44）把 p1–p4 从上到下排开，每个阶段容器 direction: right 让阶段内节点横向展开
-#   - 阶段配色：p1 用 stage_1 浅灰、p2 用 stage_2 浅蓝、p3 用 stage_3 浅青、p4 用 stage_4 浅绿；阶段名写「01 · 阶段名 (English)」
+#   - 布局固定 tala：四阶段容器等宽对齐、阶段内回退闭环由 tala 自动排布（不要改回 elk / dagre）；start_node / end_node / closed_node 带 label.near: center-center，防止 tala 把椭圆标签挪到形状外
+#   - 阶段配色：p1 用 stage_1 浅灰、p2 用 stage_2 浅蓝、p3 用 stage_3 浅青、p4 用 stage_4 浅琥珀；阶段名写「01 · 阶段名 (English)」
 #   - 节点类：start_node 深色起始椭圆、end_node 绿色结束椭圆、closed_node 淡红驳回终止椭圆、step_node 白色常规步骤卡片、core_node 靛蓝核心步骤、doc_node 淡黄产出文档（page）、warn_node 橙色异常处理、decision_node 紫色判断菱形（标签以"？"结尾）
 #   - 连线语义：main_line 蓝实线主干流程、pass_line 绿实线校验通过、branch_line 紫虚线分级分支、loop_line 橙虚线异常退回闭环、reject_line 红虚线驳回终止；判断节点的出边必须带标签（是/否 + 条件说明）
 #   - 阶段内闭环回退写在阶段容器内；跨阶段主链用 pass_line 连到下一阶段入口节点（如 p1.budget_gate -> p2.sourcing）
@@ -14,7 +15,7 @@
 
 vars: {
   d2-config: {
-    layout-engine: elk
+    layout-engine: tala
     theme: 0
     pad: 36
   }
@@ -94,11 +95,11 @@ classes: {
   stage_4: {
     direction: right
     style: {
-      fill: "#F2FBF7"
-      stroke: "#A7F3D0"
+      fill: "#FFFBEB"
+      stroke: "#FDE68A"
       stroke-width: 1
       border-radius: 12
-      font-color: "#065F46"
+      font-color: "#92400E"
       font-size: 14
       bold: true
     }
@@ -106,6 +107,7 @@ classes: {
 
   start_node: {
     shape: oval
+    label.near: center-center
     width: 188
     height: 64
     style: {
@@ -121,6 +123,7 @@ classes: {
 
   end_node: {
     shape: oval
+    label.near: center-center
     width: 188
     height: 64
     style: {
@@ -136,6 +139,7 @@ classes: {
 
   closed_node: {
     shape: oval
+    label.near: center-center
     width: 204
     height: 66
     style: {
@@ -226,6 +230,7 @@ classes: {
     style: {
       stroke: "#2563EB"
       stroke-width: 2
+      animated: true
     }
   }
 
@@ -233,6 +238,7 @@ classes: {
     style: {
       stroke: "#059669"
       stroke-width: 2
+      animated: true
     }
   }
 
@@ -241,6 +247,7 @@ classes: {
       stroke: "#7C3AED"
       stroke-width: 2
       stroke-dash: 4
+      animated: true
     }
   }
 
@@ -249,6 +256,7 @@ classes: {
       stroke: "#EA580C"
       stroke-width: 2
       stroke-dash: 3
+      animated: true
     }
   }
 
@@ -257,6 +265,7 @@ classes: {
       stroke: "#DC2626"
       stroke-width: 2
       stroke-dash: 4
+      animated: true
     }
   }
 }
