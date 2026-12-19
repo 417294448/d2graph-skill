@@ -1,95 +1,319 @@
 # 模板: CI/CD 流水线图 (cicd)
-# 回答: 代码从提交到上线经过哪些阶段、哪里有卡点/审批/回滚
-# 适用: 构建发布流程、DevOps 流水线、GitOps、发布规范说明
-# 预算: 3–5 个阶段容器，每阶段 2–4 个步骤；总计 ≤ 22
+# 回答: 代码从提交到上线经过哪些阶段、卡点/门禁/回滚在哪里、平台底座提供什么支撑
+# 适用: DevSecOps 流水线、构建发布流程、GitOps 发布规范、平台工程底座说明
+# 预算: 4 个阶段列（每列 4 个节点）+ 1 条平台底座（4 个节点），约 26 个形状 / 19 条连线
 # 改写:
-#   - 保留 classes 块，只改 vars 与正文
-#   - 阶段容器从左到右排列，连线只连在阶段容器之间；阶段内步骤不连线，用 grid-rows（= 步骤数）固定从上到下的顺序，并用"1. 2. 3."编号
-#   - 不要给阶段内的步骤连边（它们是 grid 格子，连边会打乱布局）
-#   - 人工审批/质量门禁用独立的 class: decision 节点放在阶段之间，失败回退用 class: warn 的连线
-#   - 主流程连线用 class: main；制品推送用 class: data；通知类用 class: async
-#   - 阶段内步骤 >4 个时合并成一个节点（如"单测 + 覆盖率"）
+#   - 保留 vars 的 layout-engine: tala、theme: 200、pad: 36 与全部 classes，只改 vars title / description / data.root、顶部 title 标题块与正文
+#   - 结构固定为「上层四阶段横排 + 下方平台底座」：外层 pipeline 用 pipeline_stack（label: ""、direction: down、透明无边框）把 stages 与 platform 上下堆叠；stages 用 stages_grid（grid-rows: 1 / grid-columns: 4 / grid-gap: 48）横排 s1–s4，每个阶段列用 col_base（grid-columns: 1 / grid-rows: 4 / grid-gap: 24）竖排 4 个节点，并在节点上写本阶段描边色与标题色
+#   - 阶段内步进用 step_line 连成链（s1_1 -> s1_2 -> s1_3 -> s1_4），跨阶段交付用 handoff_line 从上一阶段末节点连到下一阶段首节点并写动作标签（推送镜像 / 同步预发 / 晋级生产）
+#   - s4 生产发布列用 2×2 子网格（grid-rows: 2 / grid-columns: 2）：第一行 金丝雀灰度 → SLO 巡检，第二行 全量上线 / 异常回滚 分别由 SLO 巡检分出，避免健康与异常两条线叠在同一竖轴、穿过卡片
+#   - 节点类：card_pill_start 蓝色起点胶囊（源码提交）、card_pill_end 绿色终点胶囊（全量上线）、card_std 常规步骤卡片、card_gate 琥珀门禁卡片（◆ 开头）、card_store 紫色制品卡片（[制品] 开头）、card_rollback 红色虚线回滚卡片（↺ 开头）、card_ops 平台底座卡片
+#   - 连线语义：蓝实线 step_line 阶段内步进、绿动效 handoff_line 跨阶段交付晋级（animated: true）、红虚线 rollback_line SLO 异常自动回滚、琥珀点线 ops_line 平台底座支撑；健康/异常分支用 handoff_line / rollback_line 分别标注
+#   - 平台底座 platform 容器用 platform_bar（4 列虚线深色条，标题 label.near: bottom-center 放底部，避免四条 ops_line 穿过标题），由每个阶段容器各连一条 ops_line 向下连到对应底座节点，不要汇总成一条，也不要让底座跑到画布右侧
+#   - 布局固定 tala：跨阶段交付线走直角折线、不穿过卡片；底座卡片按上方阶段列定宽逐列对齐（card_ops 宽 268 = s1–s3 列宽，最后一个底座节点写 width: 656 = s4 两列子网格宽），ops_line 从列中心垂直落下；改了卡片宽度或 s4 网格时同步调整这两个宽度
+#   - 顶部保留 title markdown 标题块（near: top-center、透明无边框）：一级标题写图名（可附英文名），下一行写四类连线语义；vars.title 与标题一致
+#   - 全局为深色主题（画布 #0B1120、卡片 #1E293B、浅色文字），自带专属 classes，不套用其他模板的统一白卡片 classes / theme-overrides
 
 vars: {
   d2-config: {
-    layout-engine: elk
-    theme: 0
-    dark-theme: 200
-    theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
-    dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
-    title: 应用发布流水线
-    description: 代码提交触发构建测试，制品入库后经预发验证与人工审批灰度上线
+    layout-engine: tala
+    theme: 200
+    pad: 36
+    title: 云原生 DevSecOps CI/CD 流水线蓝图
+    description: 源码提交后经 CI 质量与安全门禁、制品签名与 GitOps 配置、预发验证签核，最终金丝雀灰度上生产，SLO 异常自动回滚，平台底座提供安全、策略、压测与可观测支撑
     data: {
-      root: "CI/CD|提交 → 构建测试 → 制品库 → 预发 → 审批 → 生产灰度，失败自动通知并回滚"
+      root: "DevSecOps 流水线|CI → 制品与配置 → 预发验证 → 生产发布；异常自动回滚，平台底座横向支撑"
     }
   }
 }
 
+direction: down
+
+title: ||md
+  # 云原生 DevSecOps CI/CD 流水线蓝图 (Midnight Engineering Edition)
+  蓝实线：阶段内步进流　|　绿动效线：跨阶段交付晋级　|　红虚线：SLO 异常自动回滚　|　琥珀点线：平台底座支撑
+|| {
+  near: top-center
+  style: {
+    fill: transparent
+    stroke-width: 0
+  }
+}
+
 style: {
-  fill: "#F6F9FC"
-  stroke: "#CBD6E0"
+  fill: "#0B1120"
+  stroke: "#1E293B"
   stroke-width: 2
-  border-radius: 12
+  border-radius: 16
 }
 
-# ---- 统一样式（所有模板共用，保持不变）----
 classes: {
-  actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
-  entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
-  core: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"; bold: true}}
-  store: {shape: cylinder; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
-  queue: {shape: queue; style: {fill: "#FFE7CB"; stroke-width: 0; border-radius: 20; font-color: "#9E2146"}}
-  ext: {shape: cloud; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
-  muted: {style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
-  start: {shape: oval; style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 20; shadow: true; font-color: "#6772E5"}}
-  decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
-  io: {shape: parallelogram; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
-  doc: {shape: page; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
-  table: {style: {fill: "#E6EBF1"; stroke: "#FFFFFF"; stroke-width: 1; border-radius: 12; font-color: "#6772E5"; bold: true}}
-  main: {style: {stroke: "#6772E5"; stroke-width: 2; animated: true}}
-  data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
-  event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
-  async: {style: {stroke: "#8A94A6"; stroke-dash: 3}}
-  back: {style: {stroke: "#0E7C86"; stroke-width: 2}}
-  warn: {style.stroke: "#D14343"}
+  pipeline_stack: {
+    label: ""
+    direction: down
+    style: {
+      fill: transparent
+      stroke-width: 0
+    }
+  }
+
+  stages_grid: {
+    label: ""
+    grid-rows: 1
+    grid-columns: 4
+    grid-gap: 48
+    style: {
+      fill: transparent
+      stroke-width: 0
+    }
+  }
+
+  col_base: {
+    grid-columns: 1
+    grid-rows: 4
+    grid-gap: 24
+    style: {
+      fill: "#111827"
+      stroke-width: 2
+      border-radius: 12
+      font-size: 14
+      bold: true
+    }
+  }
+
+  platform_bar: {
+    label.near: bottom-center
+    grid-rows: 1
+    grid-columns: 4
+    grid-gap: 48
+    style: {
+      fill: "#111827"
+      stroke: "#334155"
+      stroke-width: 1
+      stroke-dash: 4
+      border-radius: 12
+      font-color: "#E2E8F0"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  card_std: {
+    shape: rectangle
+    width: 220
+    height: 80
+    style: {
+      fill: "#1E293B"
+      stroke: "#334155"
+      stroke-width: 1
+      border-radius: 8
+      font-color: "#F1F5F9"
+      font-size: 13
+    }
+  }
+
+  card_pill_start: {
+    shape: rectangle
+    width: 220
+    height: 80
+    style: {
+      fill: "#1D4ED8"
+      stroke: "#60A5FA"
+      stroke-width: 2
+      border-radius: 40
+      font-color: "#FFFFFF"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  card_pill_end: {
+    shape: rectangle
+    width: 220
+    height: 80
+    style: {
+      fill: "#047857"
+      stroke: "#34D399"
+      stroke-width: 2
+      border-radius: 40
+      font-color: "#FFFFFF"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  card_gate: {
+    shape: rectangle
+    width: 220
+    height: 80
+    style: {
+      fill: "#271E13"
+      stroke: "#F59E0B"
+      stroke-width: 2
+      border-radius: 8
+      font-color: "#FDE68A"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  card_store: {
+    shape: rectangle
+    width: 220
+    height: 80
+    style: {
+      fill: "#1E1B3A"
+      stroke: "#8B5CF6"
+      stroke-width: 2
+      border-radius: 8
+      font-color: "#EDE9FE"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  card_rollback: {
+    shape: rectangle
+    width: 220
+    height: 80
+    style: {
+      fill: "#2A1215"
+      stroke: "#F43F5E"
+      stroke-width: 2
+      stroke-dash: 4
+      border-radius: 8
+      font-color: "#FDA4AF"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  card_ops: {
+    shape: rectangle
+    width: 268
+    height: 76
+    style: {
+      fill: "#1E293B"
+      stroke: "#475569"
+      stroke-width: 1
+      border-radius: 8
+      font-color: "#E2E8F0"
+      font-size: 13
+    }
+  }
+
+  step_line: {
+    style: {
+      stroke: "#60A5FA"
+      stroke-width: 2
+    }
+  }
+
+  handoff_line: {
+    style: {
+      stroke: "#34D399"
+      stroke-width: 2
+      animated: true
+    }
+  }
+
+  rollback_line: {
+    style: {
+      stroke: "#FB7185"
+      stroke-width: 2
+      stroke-dash: 4
+    }
+  }
+
+  ops_line: {
+    style: {
+      stroke: "#FBBF24"
+      stroke-width: 1
+      stroke-dash: 3
+    }
+  }
 }
 
-direction: right
+pipeline: {
+  class: pipeline_stack
 
-dev: 开发者 {class: actor}
-repo: Git 仓库 {class: entry}
+  stages: {
+    class: stages_grid
 
-ci: 持续集成 {
-  grid-rows: 3
-  build: 1. 编译构建
-  test: 2. 单测 + 覆盖率
-  scan: 3. 安全扫描
+    s1: "01 · 持续集成 (CI & Build)" {
+      class: col_base
+      style.stroke: "#3B82F6"
+      style.font-color: "#93C5FD"
+
+      s1_1: "▶ 源码提交与 MR\nGitLab · Webhook 触发" {class: card_pill_start}
+      s1_2: "并行质量与安全检查\nSAST · 密钥 · 单测 >= 80%" {class: card_std; style.stroke: "#3B82F6"}
+      s1_3: "容器多阶段构建\nDocker BuildKit · 层缓存" {class: card_std; style.stroke: "#3B82F6"}
+      s1_4: "◆ CI 镜像安全门禁\nTrivy CVE 高危漏洞阻断" {class: card_gate}
+
+      s1_1 -> s1_2 -> s1_3 -> s1_4: {class: step_line}
+    }
+
+    s2: "02 · 制品与配置 (GitOps)" {
+      class: col_base
+      style.stroke: "#8B5CF6"
+      style.font-color: "#C4B5FD"
+
+      s2_1: "[制品] 镜像签名入库\nHarbor · Cosign 数字签名" {class: card_store}
+      s2_2: "Helm 清单版本更新\n自动写入不可变镜像 Tag" {class: card_std; style.stroke: "#8B5CF6"}
+      s2_3: "◆ 策略合规检查\nOPA · 基线配置安全审计" {class: card_gate}
+      s2_4: "[制品] GitOps 清单归档\n生产发布分支锁定" {class: card_store}
+
+      s2_1 -> s2_2 -> s2_3 -> s2_4: {class: step_line; style.stroke: "#A78BFA"}
+    }
+
+    s3: "03 · 预发验证 (Staging QA)" {
+      class: col_base
+      style.stroke: "#06B6D4"
+      style.font-color: "#67E8F9"
+
+      s3_1: "ArgoCD 预发自动同步\nStaging 集群滚动部署" {class: card_std; style.stroke: "#06B6D4"}
+      s3_2: "自动化接口与契约测试\nAPI E2E 全量回归验证" {class: card_std; style.stroke: "#06B6D4"}
+      s3_3: "性能压测与渗透扫描\nDAST · P99 延迟基线" {class: card_std; style.stroke: "#06B6D4"}
+      s3_4: "◆ 预发准出签核门禁\nQA & Tech Lead 审批" {class: card_gate}
+
+      s3_1 -> s3_2 -> s3_3 -> s3_4: {class: step_line; style.stroke: "#22D3EE"}
+    }
+
+    s4: "04 · 生产发布 (Production)" {
+      class: col_base
+      grid-rows: 2
+      grid-columns: 2
+      grid-gap: 72
+      style.stroke: "#10B981"
+      style.font-color: "#6EE7B7"
+
+      s4_1: "金丝雀灰度发布\nArgo Rollouts · 10%→50%" {class: card_std; style.stroke: "#10B981"; style.bold: true}
+      s4_2: "◆ SLO 指标自动巡检\n错误率 · 耗时实时校验" {class: card_gate}
+      s4_3: "✓ 全量生产上线\n100% 流量切换 · 稳定运行" {class: card_pill_end}
+      s4_4: "↺ 异常秒级自动回滚\n恢复上一稳定制品版本" {class: card_rollback}
+
+      s4_1 -> s4_2: {class: step_line; style.stroke: "#34D399"}
+      s4_2 -> s4_3: "健康" {class: handoff_line}
+      s4_2 -> s4_4: "异常" {class: rollback_line}
+    }
+
+    s1.s1_4 -> s2.s2_1: "推送镜像" {class: handoff_line}
+    s2.s2_4 -> s3.s3_1: "同步预发" {class: handoff_line}
+    s3.s3_4 -> s4.s4_1: "晋级生产" {class: handoff_line}
+  }
+
+  platform: "05 · 平台工程、安全与可观测底座 (Platform Engineering & Observability)" {
+    class: platform_bar
+
+    p_sec: "密钥与签名中心\nHashiCorp Vault · KMS" {class: card_ops}
+    p_policy: "集群审计与策略引擎\nKyverno · 操作审计日志" {class: card_ops}
+    p_test: "弹性压测与 Mock 资源池\nK8s Runner · 流量回放" {class: card_ops}
+    p_obs: "全链路监控与 IM 播报\nPrometheus · 飞书/钉钉告警" {class: card_ops; width: 656}
+  }
+
+  stages.s1 -> platform.p_sec: "签名凭据校验" {class: ops_line}
+  stages.s2 -> platform.p_policy: "变更审计留痕" {class: ops_line}
+  stages.s3 -> platform.p_test: "动态调度资源" {class: ops_line}
+  stages.s4 -> platform.p_obs: "SLI 采集与播报" {class: ops_line}
+  stages -> platform: {style.opacity: 0}
 }
-
-registry: 镜像仓库 {class: store}
-
-staging: 预发环境 {
-  grid-rows: 2
-  deploy: 1. 部署预发
-  verify: 2. 自动化回归
-}
-
-approve: 人工审批？ {class: decision}
-
-prod: 生产环境 {
-  grid-rows: 2
-  canary: 1. 灰度 10%
-  full: 2. 全量发布 {class: core}
-}
-
-notify: 企业微信通知 {class: muted}
-
-dev -> repo: push / MR {class: main}
-repo -> ci: Webhook 触发 {class: main}
-ci -> registry: 推送镜像 {class: data}
-registry -> staging: 拉取镜像 {class: data}
-staging -> approve {class: main}
-approve -> prod: 通过 {class: main}
-prod -> registry: 失败回滚 {class: warn}
-ci -> notify: 构建失败 {class: async}
-approve -> notify: 驳回 {class: async}

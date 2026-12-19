@@ -12,7 +12,7 @@
 | `microservices.d2` 服务组件架构 | 由哪些服务组成、请求和数据怎么流转 | 微服务、系统架构、模块关系、调用关系、代码仓库结构 | tala |
 | `deployment.d2` 部署架构 | 部署在哪、流量怎么进来 | 部署、上线、K8s、集群、VPC、机房、网络拓扑、Dockerfile/Helm/Terraform | tala |
 | `data-pipeline.d2` 数据管道 | 数据从哪来、怎么处理、落到哪 | ETL、数仓、埋点、日志采集、实时/离线计算、Kafka/Flink/Spark | tala |
-| `cicd.d2` CI/CD 流水线 | 代码怎么从提交走到上线 | 流水线、发布流程、DevOps、GitHub Actions/Jenkins/GitLab CI 配置 | elk + grid |
+| `cicd.d2` CI/CD 流水线 | 代码怎么从提交走到上线 | 流水线、发布流程、DevSecOps、GitLab CI/GitHub Actions/Jenkins、GitOps | tala + 四阶段 grid（深色） |
 | `flowchart.d2` 业务流程图 | 按哪几个阶段推进、在哪分支/回退闭环 | 流程、审批、采购/付款/报销、SOP、步骤、if/else 逻辑、故障处理 | **tala + 四阶段 grid** |
 | `swimlane.d2` 跨角色流程 / 泳道 | 谁负责哪几步、在哪交接 | 泳道、跨部门、多角色协作、端到端流程、职责划分 | **dagre + 外层 grid** |
 | `sequence.d2` 时序图 | 参与方按什么顺序传递消息 | 时序、交互、接口调用顺序、登录/支付/回调流程、对接说明 | sequence-diagram |
@@ -70,7 +70,7 @@
 
 连线 class 的动画默认不显示：页面默认打开静态图，流动与图标传输会被关掉，页面内可切到动态图；加 `--animated` 构建时默认打开动态图。
 
-> **例外：`mindmap.d2`、`er.d2`、`swimlane.d2`、`org-chart.d2`、`timeline.d2`、`data-pipeline.d2`、`deployment.d2`、`microservices.d2` 与 `flowchart.d2`** 不使用上面这套统一风格块：思维导图沿用参考样例的「深色中心 + 彩色分支」风格（没有顶层 `style`、`theme-overrides` 和 `main/back` 等连线 class）；ER 图沿用 arka ER 样例的「浅底彩色表 + 默认蓝色圆角折线」风格（同样没有顶层 `style`、`theme-overrides` 与共用 classes）；泳道图保留顶层 `style` 与 `theme-overrides`，但使用自己的斑马纹泳道与描边卡片 classes（`lane_light` / `lane_tint` / `start` / `end` / `core` / `step` / `decision` / `doc` 与连线 `main` / `alt` / `warn` / `notify`），不使用 `actor` / `entry` / `store` 等共用节点类；组织架构图采用企业标准样式，使用自带 `ceo_node` / `staff_node` / `vp_base` / `team_group` / `team_card` / `direct_line` / `dotted_line`，不写 `theme-overrides`，也不使用共用节点类；路线图采用年度演进样式，使用自带 `phase_*` / `ms_*` / `node_*` / `axis_*` / `route_*` / `dep_line` / `spacer`，不写 `theme-overrides`，也不使用共用节点类；数据管道图采用流批一体样式，使用自带 `col_base` / `box_node` / `db_node` / `queue_node` / `lake_bronze` / `lake_silver` / `lake_gold` / `gov_node` 与 `stream_line` / `batch_line` / `serve_line` / `gov_line`，不写 `theme-overrides`，也不使用共用节点类；部署架构图采用企业级高可用样式，使用自带 `main_stack` / `tier_*` / `az_box` / `host_node` / `edge_card` / `dmz_card` / `pod_card` / `db_card` / `mq_card` / `ops_card` 与 `biz_line` / `data_line` / `ha_line` / `ops_line`，不写 `theme-overrides`，也不使用共用节点类；组件架构图采用电商微服务组件样式，使用自带 `main_stack` / `tier_edge` / `core_row` / `tier_core` / `tier_data` / `tier_ops` / `edge_card` / `svc_base` / `svc_promo` / `svc_core` / `svc_fulfill` / `svc_fin` / `db_card` / `mq_card` / `ops_card` 与 `sync_line` / `data_line` / `async_line` / `ext_line`，不写 `theme-overrides`，也不使用共用节点类；业务流程图采用企业审批四阶段样式，使用自带 `stage_grid` / `stage_1` / `stage_2` / `stage_3` / `stage_4` / `start_node` / `end_node` / `closed_node` / `step_node` / `core_node` / `doc_node` / `warn_node` / `decision_node` 与 `main_line` / `pass_line` / `branch_line` / `loop_line` / `reject_line`，不写 `theme-overrides`，也不使用共用节点类。分别见下文「泳道图（swimlane）」「思维导图（mindmap）」「ER 图（er）」「组织架构图（org-chart）」「时间线 / 路线图（timeline）」「数据管道图（data-pipeline）」「部署架构图（deployment）」「组件架构图（microservices）」与「业务流程图（flowchart）」。
+> **例外：`mindmap.d2`、`er.d2`、`swimlane.d2`、`org-chart.d2`、`timeline.d2`、`data-pipeline.d2`、`deployment.d2`、`microservices.d2`、`flowchart.d2` 与 `cicd.d2`** 不使用上面这套统一风格块：思维导图沿用参考样例的「深色中心 + 彩色分支」风格（没有顶层 `style`、`theme-overrides` 和 `main/back` 等连线 class）；ER 图沿用 arka ER 样例的「浅底彩色表 + 默认蓝色圆角折线」风格（同样没有顶层 `style`、`theme-overrides` 与共用 classes）；泳道图保留顶层 `style` 与 `theme-overrides`，但使用自己的斑马纹泳道与描边卡片 classes（`lane_light` / `lane_tint` / `start` / `end` / `core` / `step` / `decision` / `doc` 与连线 `main` / `alt` / `warn` / `notify`），不使用 `actor` / `entry` / `store` 等共用节点类；组织架构图采用企业标准样式，使用自带 `ceo_node` / `staff_node` / `vp_base` / `team_group` / `team_card` / `direct_line` / `dotted_line`，不写 `theme-overrides`，也不使用共用节点类；路线图采用年度演进样式，使用自带 `phase_*` / `ms_*` / `node_*` / `axis_*` / `route_*` / `dep_line` / `spacer`，不写 `theme-overrides`，也不使用共用节点类；数据管道图采用流批一体样式，使用自带 `col_base` / `box_node` / `db_node` / `queue_node` / `lake_bronze` / `lake_silver` / `lake_gold` / `gov_node` 与 `stream_line` / `batch_line` / `serve_line` / `gov_line`，不写 `theme-overrides`，也不使用共用节点类；部署架构图采用企业级高可用样式，使用自带 `main_stack` / `tier_*` / `az_box` / `host_node` / `edge_card` / `dmz_card` / `pod_card` / `db_card` / `mq_card` / `ops_card` 与 `biz_line` / `data_line` / `ha_line` / `ops_line`，不写 `theme-overrides`，也不使用共用节点类；组件架构图采用电商微服务组件样式，使用自带 `main_stack` / `tier_edge` / `core_row` / `tier_core` / `tier_data` / `tier_ops` / `edge_card` / `svc_base` / `svc_promo` / `svc_core` / `svc_fulfill` / `svc_fin` / `db_card` / `mq_card` / `ops_card` 与 `sync_line` / `data_line` / `async_line` / `ext_line`，不写 `theme-overrides`，也不使用共用节点类；业务流程图采用企业审批四阶段样式，使用自带 `stage_grid` / `stage_1` / `stage_2` / `stage_3` / `stage_4` / `start_node` / `end_node` / `closed_node` / `step_node` / `core_node` / `doc_node` / `warn_node` / `decision_node` 与 `main_line` / `pass_line` / `branch_line` / `loop_line` / `reject_line`，不写 `theme-overrides`，也不使用共用节点类；CI/CD 流水线图采用深色 DevSecOps 样式（`theme: 200`、画布 `#0B1120`），使用自带 `pipeline_stack` / `stages_grid` / `col_base` / `platform_bar` / `card_std` / `card_pill_start` / `card_pill_end` / `card_gate` / `card_store` / `card_rollback` / `card_ops` 与 `step_line` / `handoff_line` / `rollback_line` / `ops_line`，不写 `theme-overrides`，也不使用共用节点类。分别见下文「泳道图（swimlane）」「思维导图（mindmap）」「ER 图（er）」「组织架构图（org-chart）」「时间线 / 路线图（timeline）」「数据管道图（data-pipeline）」「部署架构图（deployment）」「组件架构图（microservices）」「业务流程图（flowchart）」与「CI/CD 流水线图（cicd）」。
 
 ## 4. 已验证的布局要点
 
@@ -351,6 +351,32 @@ ER 图完全参照 `arka-diagram` 的 ER 样例：**浅色表头 + 白色圆角�
 - 顶部保留 `title` markdown 标题块（`near: top-center`、透明无边框）：一级标题写图名（可附英文名），下一行写五类连线语义；`vars.title` 与标题一致。
 - 预算约 27 个形状 / 24 条连线，画布约 1936×1900，可读性缩放约 64%；构建与自检后查看完整 PNG，确认四阶段自上而下、阶段内节点不重叠、判断标签可读。
 
+### CI/CD 流水线图（cicd）：深色 DevSecOps 样式与生成规则
+
+CI/CD 流水线采用「上层四阶段横排 + 下方平台底座」的深色工程风（Midnight Engineering）：**画布 `#0B1120`、阶段列 `#111827`、卡片 `#1E293B`、浅色文字，顶部标题说明四类连线语义**。自带专属 classes，不写 `theme-overrides`，也不使用共用白卡片 classes。
+
+**结构与样式**
+
+| 区块 | 容器类 | 内容 |
+|---|---|---|
+| 外层 | `pipeline_stack`（`direction: down`、透明无边框） | 上下堆叠 `stages` 与 `platform` |
+| 01–04 阶段 | `stages_grid`（1 行 4 列、`grid-gap: 48`） | s1 持续集成、s2 制品与配置、s3 预发验证、s4 生产发布 |
+| 每个阶段列 | `col_base`（1 列 4 行、`grid-gap: 24`） | 阶段内 4 个节点，用 `style.stroke` / `style.font-color` 写本阶段色 |
+| 05 平台底座 | `platform_bar`（1 行 4 列、虚线深色条） | 密钥签名、策略审计、压测资源池、监控播报 |
+
+- 节点类：`card_pill_start` 蓝色起点胶囊（源码提交）、`card_pill_end` 绿色终点胶囊（全量上线）、`card_std` 常规步骤、`card_gate` 琥珀门禁（◆ 开头）、`card_store` 紫色制品（[制品] 开头）、`card_rollback` 红虚线回滚（↺ 开头）、`card_ops` 底座卡片。
+- 连线语义：`step_line` 蓝实线阶段内步进、`handoff_line` 绿动效跨阶段晋级（`animated: true`）、`rollback_line` 红虚线 SLO 异常回滚、`ops_line` 琥珀点线平台支撑。
+
+**布局要点**
+
+- 固定 `layout-engine: tala`、`theme: 200`、`pad: 36`、`direction: down`。tala 下三条跨阶段 `handoff_line` 走直角折线、不穿过卡片（ELK 会画成穿过 02/03 列卡片的斜线），不要改回 `elk`。
+- **平台底座必须沉到下方**：`platform` 与 `stages` 是 `pipeline_stack` 的兄弟节点，且补一条隐藏边 `stages -> platform: {style.opacity: 0}`。只靠四条 `ops_line` 时布局引擎可能把底座排到画布右侧，四条运维线横穿 03/04 阶段列。隐藏边不参与页面动画。
+- **底座与阶段列逐列对齐**：`card_ops` 宽 268（= s1–s3 阶段列宽：卡片 220 + 两侧内边距），最后一个底座节点单独写 `width: 656`（= s4 两列子网格宽），`platform_bar` 的 `grid-gap: 48` 与 `stages_grid` 一致；这样底座与阶段区等宽，四条 `ops_line` 从各列中心垂直落到正下方的底座卡片。底座卡片按默认 242 宽时 tala 会把底座压窄并靠左，04 列下方空出一截。改了阶段卡片宽度或 s4 网格时同步调整这两个宽度。
+- **底座标题放底部**：`platform_bar` 写 `label.near: bottom-center`。标题在顶部时四条竖向运维线会穿过标题文字。
+- **生产发布列用 2×2 子网格**：`s4` 覆盖 `grid-rows: 2`、`grid-columns: 2`、`grid-gap: 72`，四张卡片按书写顺序填成「金丝雀灰度 → SLO 巡检」上排、「全量上线 / 异常回滚」下排。单列 4 行时 `健康` 与 `异常` 两条出边共用同一竖轴，标签叠在中间卡片上、回滚线还会穿过全量上线卡片；`grid-gap` 需 ≥ 72 才能放下 `健康` / `异常` 两个标签（无标签的 24px 不够，会触发短连线 warning）。
+- 顶部保留 `title` markdown 标题块（`near: top-center`、透明无边框）：一级标题写图名（可附英文名），下一行写四类连线语义；`vars.title` 与标题一致。
+- 预算约 28 个形状 / 20 条连线，画布约 1896×1169，可读性缩放约 65%；构建与自检后查看完整 PNG，确认四阶段横排、生产列分支不重叠、底座卡片与阶段列对齐、四条运维线垂直不横穿阶段列。
+
 ### 连线颜色：按方向统一，不按业务名随意换色
 
 一张图里的连线颜色只表达**方向/角色**，不表达具体业务。同向必须同色，否则读图的人会把同一条链拆成几条。
@@ -385,9 +411,9 @@ ER 图完全参照 `arka-diagram` 的 ER 样例：**浅色表头 + 白色圆角�
 ### 引擎选择：按拓扑，不按模板名机械切换
 
 - **Dagre**：适合线性步骤、条件分支、回退与状态环；`swimlane`、`state-machine` 固定使用；`mindmap` 与样例一致使用 **dagre**（连线为平滑曲线）。`flowchart` 模板已改为固定 **TALA**（四阶段容器 `stage_grid`），不要再切回 dagre。
-- **TALA**：`org-chart`、`data-pipeline`、`deployment`、`microservices` 与 `flowchart` 固定使用（业务流程图保持四阶段等宽竖排与阶段内回退闭环；组织架构保持直角汇报线、参谋虚线、横向等高中心与竖排团队分组；数据管道保持六列网格与底部治理平面；部署架构保持五层平面堆叠、双可用区与 1120 网格间距；组件架构保持 01 接入 → 02 服务矩阵 → 03 数据层竖向顺序与右侧 ops 竖排）；其随机性不会改变树形层级、六列网格、五层顺序或 2×4 服务矩阵，改动后仍需重跑自检并查看完整 PNG。
-- **ELK**：分层架构、高密度拓扑、字段级端口、容器与 grid 的默认选择；`layered`、`cicd`、`er` 保持默认；`timeline` 固定使用 **ELK + 阶段容器 `grid-rows`**（横向阶段 + 纵向条线，配隐藏 `spacer` 顺序边保持阶段横向排列）。
-- **CI/CD**：保留 ELK；只有主链明显线性且 ELK 布局不清晰时，才单独尝试 Dagre，不因为名称里有"流水线"就全局切换。数据管道、部署架构与组件架构模板已固定 `tala`，不再切回 ELK / Dagre。
+- **TALA**：`org-chart`、`data-pipeline`、`deployment`、`microservices`、`flowchart` 与 `cicd` 固定使用（CI/CD 保持四阶段横排、直角交付线与底座逐列对齐；业务流程图保持四阶段等宽竖排与阶段内回退闭环；组织架构保持直角汇报线、参谋虚线、横向等高中心与竖排团队分组；数据管道保持六列网格与底部治理平面；部署架构保持五层平面堆叠、双可用区与 1120 网格间距；组件架构保持 01 接入 → 02 服务矩阵 → 03 数据层竖向顺序与右侧 ops 竖排）；其随机性不会改变树形层级、六列网格、五层顺序或 2×4 服务矩阵，改动后仍需重跑自检并查看完整 PNG。
+- **ELK**：分层架构、高密度拓扑、字段级端口、容器与 grid 的默认选择；`layered`、`er` 保持默认；`timeline` 固定使用 **ELK + 阶段容器 `grid-rows`**（横向阶段 + 纵向条线，配隐藏 `spacer` 顺序边保持阶段横向排列）。
+- **CI/CD**：模板已固定 **TALA**，深色 DevSecOps 样式固定 `theme: 200`（跨阶段交付线为直角折线、底座与阶段列逐列对齐）。数据管道、部署架构、组件架构与 CI/CD 模板已固定 `tala`，不再切回 ELK / Dagre。
 - **TALA**：仅作为架构类图的可读性备选。ELK 过宽且压缩主链、消除回线仍无效时可试 `--layout tala`；它有随机性，可能改变主链方向、增加绕行，不能直接替换模板默认值。
 - **时序图**：顶层 `shape: sequence-diagram` 的规则优先，不按普通拓扑规则切换。
 
@@ -420,7 +446,7 @@ ER 图完全参照 `arka-diagram` 的 ER 样例：**浅色表头 + 白色圆角�
 9. 标签挤不开时，优先缩短标签（2–6 字）或把说明移进节点第二行，其次才加大间距；间距过大会让整列内容散开，反而失去块面感。
 10. `build.mjs` 会对"带标签但线太短"的连线打 warning：`连线标签「…」所在连线只有 Npx，标签需要约 Mpx`。所需空间按连线主方向取标签尺寸（竖线看标签高度、横线看标签宽度）加 40px 余量；看到这条 warning 就按提示调大对应容器的间距，不要忽略。
 
-**换引擎是后备手段**：架构类 ELK 过宽时可试 `--layout tala`；数据管道 / CI/CD 主链线性且 ELK 不清晰时可试 `--layout dagre`。任何切换都必须重跑 `check.mjs` 并查看完整 PNG，同时检查缩放、主链方向、容器嵌套和连线绕行，不能只比较画布尺寸或缩放百分比。
+**换引擎是后备手段**：架构类 ELK 过宽时可试 `--layout tala`；非模板默认的线性流水线类图在 ELK 不清晰时可试 `--layout dagre`。任何切换都必须重跑 `check.mjs` 并查看完整 PNG，同时检查缩放、主链方向、容器嵌套和连线绕行，不能只比较画布尺寸或缩放百分比。
 
 **细节**：
 
