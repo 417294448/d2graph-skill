@@ -72,7 +72,7 @@ jobs:
             const htmlLang = (html.match(/<html[^>]*\blang=\"([^\"]+)\"/) || [])[1];
             const payload = JSON.parse((html.match(/<script id=\"payload\"[^>]*>([\s\S]*?)<\/script>/) || [])[1]);
             if (htmlLang !== 'en') {
-              console.error(name + ': page chrome lang should stay en, got ' + htmlLang);
+              console.error(name + ': page chrome lang should default to en, got ' + htmlLang);
               process.exit(1);
             }
             if (payload.lang !== lang) {

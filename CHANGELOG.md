@@ -8,7 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Internationalization: all code comments, CLI messages, page UI, templates and documentation are now in English.
 - `README` in English, Simplified Chinese, Japanese and Korean.
-- Multilingual input: the skill writes diagram text in the language of the user's request; the build detects the diagram language (`zh-CN` / `zh-TW`, `ja`, `ko`, `ru`, `ar`, `he`, `el`, `hi`, `th`, Latin fallback `en`) and applies it to the diagram frame and exported SVGs, while the page chrome keeps `lang="en"`. Override with `vars.d2-config.data.lang` or `--lang`. Kanji/Hangul in the wide `person` label warning are measured as full-width.
+- Multilingual input: the skill writes diagram text in the language of the user's request; the build detects the diagram language (`zh-CN` / `zh-TW`, `ja`, `ko`, `ru`, `ar`, `he`, `el`, `hi`, `th`, Latin fallback `en`) and applies it to the diagram frame and exported SVGs, while the page chrome defaults to `lang="en"` and offers an independent four-language UI switcher. Override with `vars.d2-config.data.lang` or `--lang`. Kanji/Hangul in the wide `person` label warning are measured as full-width.
 - Multilingual sample sources in `examples/i18n/`.
 - Open-source project files: `LICENSE` (MIT), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue and pull request templates, and a CI workflow that builds every template.
 - Toolbar "Title" button (and `H`, `?title=0`) to hide the in-diagram title block and legend; page and all exports follow.
@@ -26,6 +26,14 @@ All notable changes to this project are documented here. The format follows [Kee
 - Page UI labels, style preset names and character-width guidance now match across code, docs and translations.
 - Signature font presets now include Japanese (Gothic / Mincho) and Korean (Gothic / Myeongjo) in addition to Chinese and English.
 - Sequence diagram template rebuilt on the new `sequence-diagram` syntax with `edge-group` phases, unified participant cards, request/response/self/async message classes and an in-diagram title block.
+- Generated pages now link to the GitHub project from the footer next to the build metadata.
+- Added the official d2graph-skill logo to the README files and to the generated page header and footer.
+- The footer links to the GitHub repository through the GitHub mark icon instead of showing the repository URL as text.
+- In-diagram markdown title lines are now centered inside their title block (including static, Sketch, dark and animated SVGs).
+- Fixed the Neon border style on sequence diagrams: the title block and phase group backgrounds now keep their original paint, and all participant headers receive the same dark neon card style.
+- Widened the Export group labels (Vector / Raster / Animated) so English headings are no longer overlapped by the export buttons.
+- Added a four-language top-bar UI switcher (English / Simplified Chinese / Japanese / Korean) for page chrome, tooltips, hints, help and export labels; the choice is remembered per browser, updates `<html lang>`, keeps the diagram / export language independent, and does not translate diagram content.
+- Fixed the Branding popover overflowing in English: the Logo / Signature position label now stacks above the full-width four-corner selector so all buttons stay inside the panel.
 
 ## [0.1.0]
 

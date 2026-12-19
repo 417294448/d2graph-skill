@@ -1,6 +1,9 @@
 <div align="center">
 
-# d2graph-skill
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+  <img src="assets/logo.svg" alt="d2graph-skill 标志" width="290">
+</picture>
 
 **把代码仓库、文档或口述的系统，画成一张图，输出可离线打开的单文件 HTML。**
 
@@ -38,6 +41,7 @@
 - **一次一张图**：单画板、单文件 HTML、完全离线可用。
 - **静态与动态同时内嵌**：页面默认打开静态图，按 `M` 切换；构建时加 `--animated` 可直接打开动态图（连线流动、图标传输）。
 - **可交互的外观**：SVG / Sketch（手绘）渲染、9 种画布背景、9 种节点边框风格、6 种连线风格、三档缩放、全屏、页面内改字、Logo 与签名标识，以及图内标题显示开关。
+- **四语言页面界面**：可在顶部栏将页面界面（按钮、提示、帮助与导出标签）切换为 English、简体中文、日本語、한국어；图面内容不会被翻译。
 - **所见即所得的导出**：SVG、PNG @1x/@2x/@3x、WebP @2x、JPG @2x、ZIP；动态模式下另有动画 SVG 与循环 GIF（浏览器内逐帧合成，无需原生工具）。
 - **自动排版优化**：从左到右的树形图、泳道图、分层架构行会自动对齐、等距排布并重算正交连线。
 - **内置自检脚本**：通过无头浏览器验证所有导出格式与模式，并将图片写入磁盘。
@@ -127,7 +131,7 @@ node scripts/build.mjs examples/i18n/hello.zh-CN.d2 .d2-page/demo/hello-zh.html
 - 改字（`T` 或双击标签）：直接修改节点和连线文字。改动只保存在内存，刷新即失效；源码面板的 `Copy` 或 `Download .d2` 会包含当前改动。
 - 导出分组：`Vector`（SVG）、`Raster`（PNG @1x/@2x/@3x、WebP @2x、JPG @2x）、`Animated`（动画 SVG、GIF；仅动态模式显示，大画板最长边 2400px，约 8fps）。
 - 底部控制条：`Play`（动态模式）｜`Static` / `Animated`｜`Background`、`Border`、`Lines`、`Renderer`、`Edit text`、`Title`、`Branding`｜`Fit width`、`Fit window`、`Actual size`、`Fullscreen`。按 `?` 查看快捷键；手机上浮层变为底部面板。
-- 页面底部有 `D2 source` 面板，提供 `Copy` 与 `Download .d2`。
+- 页面底部有 `D2 source` 面板，提供 `Copy` 与 `Download .d2`；页脚显示生成时间、D2 版本、布局引擎，并提供指向 GitHub 项目的 GitHub 图标链接。
 - 明暗主题跟随系统，文字对比度符合 WCAG AA。
 
 ## 目录结构
@@ -137,6 +141,7 @@ SKILL.md                    skill 入口与工作流
 scripts/build.mjs           .d2 -> 单文件 HTML
 scripts/check.mjs           无头浏览器自检与图片导出
 assets/page.template.html   页面模板
+assets/logo*.svg            官方 Logo（浅色 / 深色）
 templates/                  13 套场景模板
 references/                 模板选择、信息抽取、D2 语法、动画与构建管线
 examples/single-arch.d2     单画板示例
@@ -153,7 +158,7 @@ CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
 - 中日韩等非拉丁文字依赖系统字体，不同机器导出的 PNG / GIF 可能有细微差异。
 - 语言检测基于启发式：拉丁字母语言默认 `en`，非俄语西里尔文字默认 `ru`，纯汉字日文会被判为中文；必要时请用 `vars.d2-config.data.lang` 或 `--lang` 指定。
 - 签名预设覆盖中文、英文、日文与韩文，其他文字使用系统字体回退。
-- 生成页面的界面文案为英文。
+- 生成页面的界面默认英文，可在顶部栏切换为简体中文、日文或韩文（按浏览器记住选择）；切换仅影响页面界面，不改变图面内容。
 
 ## 参与贡献
 

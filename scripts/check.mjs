@@ -9,7 +9,7 @@
 // dash pattern, exports follow, and switching back to original restores it;
 // GIF export produces GIF89a data with a loop extension; switching the SVG / Sketch renderer applies the
 // sketch overlay and stays exportable; the diagram language is applied to the diagram frame and exports
-// while the page chrome keeps lang="en".
+// while the page chrome defaults to lang="en" and can switch UI language independently.
 // Usage: node scripts/check.mjs <page.html> [--out <dir>] [--screenshot <png>] [--board <n>]
 //                               [--chrome <path>] [--wait <ms>] [--anim]
 // Requires Node 22+ (built-in WebSocket and fetch) and a local Chrome / Edge / Chromium.
@@ -239,7 +239,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     if (!langMatch) problems.push('missing diagram language check record');
     else if (langMatch[1] !== 'ok') problems.push(`diagram language is not applied to the frame and exports (${langMatch[2]})`);
     const htmlLang = await evaluate(`document.documentElement.lang`);
-    if (htmlLang !== 'en') problems.push(`page chrome language should stay English, got <html lang="${htmlLang}">`);
+    if (htmlLang !== 'en') problems.push(`page chrome language should default to English after self-test, got <html lang="${htmlLang}">`);
+    const i18nMatch = selftest.match(/i18n:(ok|fail)\(([^)]*)\)/);
+    if (!i18nMatch) problems.push('missing UI language switch check record');
+    else if (i18nMatch[1] !== 'ok') problems.push(`UI language switch had no effect (${i18nMatch[2]})`);
     const bgMatch = selftest.match(/bg:\[([^\]]*)\]/);
     if (!bgMatch) problems.push('missing canvas background check record');
     else {

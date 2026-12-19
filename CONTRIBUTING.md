@@ -51,7 +51,7 @@ node scripts/check.mjs .d2-page/dev/layered.html --out .d2-page/dev/images --scr
 
 ### Language
 
-All code comments, commit messages, documentation and UI strings are written in **English**. The README has translations; if you change `README.md`, update the translated READMEs or note in your pull request which ones are outdated so maintainers and translators can follow up.
+All code comments, commit messages, documentation and English UI source strings are written in **English**. The page template also carries translations for the four UI languages (English / Simplified Chinese / Japanese / Korean); when adding or changing a visible UI string, add it to all four dictionaries in `assets/page.template.html` and keep the self-test language check green. The README has translations; if you change `README.md`, update the translated READMEs or note in your pull request which ones are outdated so maintainers and translators can follow up.
 
 Diagram content in `templates/` is English sample text. At run time the skill writes diagram text in the language of the user's request, so templates must not depend on English wording (for example, do not detect nodes by their label text).
 

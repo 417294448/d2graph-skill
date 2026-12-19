@@ -1,6 +1,9 @@
 <div align="center">
 
-# d2graph-skill
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+  <img src="assets/logo.svg" alt="d2graph-skill 로고" width="290">
+</picture>
 
 **코드 저장소, 문서, 말로 설명한 시스템을 한 장의 다이어그램으로 그려 오프라인에서 열리는 단일 HTML로 출력합니다.**
 
@@ -38,6 +41,7 @@
 - **한 번에 한 장**: 단일 아트보드, 단일 HTML 파일, 완전 오프라인.
 - **정적 버전과 애니메이션 버전 동시 내장**: 페이지는 기본적으로 정적 버전으로 열리며 `M`으로 전환합니다. `--animated`로 빌드하면 애니메이션 버전(선 흐름, 아이콘 이동)으로 열립니다.
 - **조작 가능한 외관**: SVG / Sketch(손그림) 렌더러, 캔버스 배경 9종, 노드 테두리 스타일 9종, 선 스타일 6종, 확대/축소 3단계, 전체 화면, 페이지 내 텍스트 편집, 로고와 서명, 다이어그램 내 제목 표시 전환.
+- **4개 언어 페이지 UI**: 상단 바에서 페이지 UI(버튼, 툴팁, 힌트, 도움말, 내보내기 라벨)를 English, 简体中文, 日本語, 한국어로 전환할 수 있습니다. 다이어그램 내용은 번역되지 않습니다.
 - **보이는 그대로 내보내기**: SVG, PNG @1x/@2x/@3x, WebP @2x, JPG @2x, ZIP. 애니메이션 모드에서는 애니메이션 SVG와 반복 GIF도 내보낼 수 있습니다(브라우저에서 프레임 단위로 합성하므로 네이티브 도구가 필요 없습니다).
 - **자동 레이아웃 정리**: 왼쪽에서 오른쪽으로 펼쳐지는 트리, 스윔레인, 계층 구조 행을 자동으로 정렬하고 간격을 고르게 하며 직각 연결선을 다시 계산합니다.
 - **내장 셀프 테스트**: 헤드리스 브라우저로 모든 내보내기와 모드를 검증하고 이미지를 디스크에 저장합니다.
@@ -127,7 +131,7 @@ node scripts/build.mjs examples/i18n/hello.ko.d2 .d2-page/demo/hello-ko.html
 - 텍스트 편집(`T` 또는 라벨 더블클릭): 노드와 연결선 텍스트를 그 자리에서 수정합니다. 변경 사항은 메모리에만 저장되어 새로 고치면 사라지며, 소스 패널의 `Copy` 또는 `Download .d2`에는 반영됩니다.
 - 내보내기 그룹: `Vector`(SVG), `Raster`(PNG @1x/@2x/@3x, WebP @2x, JPG @2x), `Animated`(애니메이션 SVG, GIF; 애니메이션 모드에서만 표시, 큰 보드는 긴 변 2400px, 약 8fps).
 - 하단 도크: `Play`(애니메이션 모드) | `Static` / `Animated` | `Background`, `Border`, `Lines`, `Renderer`, `Edit text`, `Title`, `Branding` | `Fit width`, `Fit window`, `Actual size`, `Fullscreen`. `?`를 누르면 단축키 목록이 열리고, 휴대폰에서는 패널이 하단 시트로 바뀝니다.
-- 하단에 `Copy`와 `Download .d2`를 제공하는 `D2 source` 패널이 있습니다.
+- 하단에 `Copy`와 `Download .d2`를 제공하는 `D2 source` 패널이 있습니다. 푸터에는 생성 시각, D2 버전, 레이아웃 엔진과 GitHub 프로젝트로 연결되는 GitHub 아이콘 링크가 표시됩니다.
 - 밝은 테마와 어두운 테마는 시스템을 따르며 글자 대비는 WCAG AA를 충족합니다.
 
 ## 프로젝트 구조
@@ -137,6 +141,7 @@ SKILL.md                    스킬 진입점과 워크플로
 scripts/build.mjs           .d2 -> 단일 HTML
 scripts/check.mjs           헤드리스 브라우저 셀프 테스트와 이미지 내보내기
 assets/page.template.html   페이지 템플릿
+assets/logo*.svg            공식 로고(라이트 / 다크)
 templates/                  13가지 시나리오 템플릿
 references/                 템플릿 선택, 정보 추출, D2 문법, 애니메이션과 빌드 파이프라인
 examples/single-arch.d2     단일 아트보드 예제
@@ -153,7 +158,7 @@ CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
 - 한국어 등 비라틴 문자는 시스템 글꼴을 사용하므로 PNG와 GIF 내보내기 결과가 컴퓨터마다 약간 다를 수 있습니다.
 - 언어 판별은 휴리스틱입니다: 라틴 문자 언어는 기본 `en`, 러시아어가 아닌 키릴 문자는 `ru`, 가나가 없는 일본어는 중국어로 판별됩니다. 필요하면 `vars.d2-config.data.lang`이나 `--lang`을 지정하세요.
 - 서명 글꼴 프리셋은 중국어·영어·일본어·한국어를 지원하며 다른 문자는 시스템 글꼴로 대체됩니다.
-- 생성 페이지 UI는 영어입니다.
+- 생성 페이지 UI는 기본 영어이며 상단 바에서 중국어 간체, 일본어, 한국어로 전환할 수 있습니다(브라우저별 저장). 전환은 페이지 UI에만 적용되고 다이어그램 내용은 바뀌지 않습니다.
 
 ## 기여하기
 

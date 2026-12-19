@@ -1405,6 +1405,27 @@ function titleShapes(diagram) {
   return candidates.filter((s) => s.pos.y + s.height <= contentTop);
 }
 
+// D2's native markdown keeps every line at x=0 even with near: top-center, so the H1 sits flush left under the
+// wider subtitle. Center each text line inside the title markdown block (identical width) so the title is truly
+// centered on the canvas; applies to static, dark, Sketch and animated SVGs alike.
+function centerTitleBlock(svg, titleClasses) {
+  if (!titleClasses?.length) return svg;
+  let out = svg;
+  for (const cls of titleClasses) {
+    const escaped = cls.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(<g class="${escaped}"[^>]*>[\\s\\S]*?<svg\\b[^>]*\\bwidth="([0-9.]+)"[^>]*>[\\s\\S]*?<g class="md md-native">)([\\s\\S]*?)(<\\/g>\\s*<\\/svg>)`);
+    out = out.replace(re, (match, open, width, body, close) => {
+      const cx = (Number(width) / 2).toFixed(1).replace(/\.0$/, '');
+      const centered = body.replace(/<text\b([^>]*)>/g, (tag, attrs) => {
+        const rest = attrs.replace(/\s(?:x|text-anchor)="[^"]*"/g, '');
+        return `<text x="${cx}" text-anchor="middle"${rest}>`;
+      });
+      return open + centered + close;
+    });
+  }
+  return out;
+}
+
 // The page can hide the in-diagram title and trim its whitespace: render once without the title block and take
 // D2's own new viewBox; the difference from the original viewBox is the crop (no hand-rolled bounding box math).
 async function measureTitleBlock(still, renderSvg) {
@@ -1542,6 +1563,8 @@ try {
     routeSwimlaneOrthogonal(compiled.diagram);
     // Exported SVG / PNG are always static; animation exists only when the page switches to animated mode and in the animated SVG.
     const still = freeze(compiled.diagram);
+    const titleClasses = titleShapes(still).map((shape) => Buffer.from(shape.id).toString('base64'));
+    const polish = (svg) => centerTitleBlock(styleErTables(tagCanvas(svg)), titleClasses);
     const base = {
       ...compiled.renderOptions,
       scale: 1,
@@ -1551,14 +1574,14 @@ try {
       noXMLTag: true,
       salt: `s${index}`,
     };
-    board.light = styleErTables(tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: null })));
-    board.dark = styleErTables(tagCanvas(await d2.render(still, { ...base, themeID: darkTheme, darkThemeID: null })));
+    board.light = polish(await d2.render(still, { ...base, themeID: theme, darkThemeID: null }));
+    board.dark = polish(await d2.render(still, { ...base, themeID: darkTheme, darkThemeID: null }));
     // The static diagram is embedded directly: both light and dark themes are included and follow the system theme.
-    board.page = styleErTables(tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: darkTheme })));
+    board.page = polish(await d2.render(still, { ...base, themeID: theme, darkThemeID: darkTheme }));
     // Sketch rendering only changes stroke and fill style; layout and canvas size stay the same. The page uses these copies when switched to Sketch.
-    board.sketchLight = styleErTables(tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: null, sketch: true })));
-    board.sketchDark = styleErTables(tagCanvas(await d2.render(still, { ...base, themeID: darkTheme, darkThemeID: null, sketch: true })));
-    board.sketchPage = styleErTables(tagCanvas(await d2.render(still, { ...base, themeID: theme, darkThemeID: darkTheme, sketch: true })));
+    board.sketchLight = polish(await d2.render(still, { ...base, themeID: theme, darkThemeID: null, sketch: true }));
+    board.sketchDark = polish(await d2.render(still, { ...base, themeID: darkTheme, darkThemeID: null, sketch: true }));
+    board.sketchPage = polish(await d2.render(still, { ...base, themeID: theme, darkThemeID: darkTheme, sketch: true }));
     const size = board.light.match(/<svg[^>]*\swidth="(\d+)"\sheight="(\d+)"/);
     board.width = size ? Number(size[1]) : 0;
     board.height = size ? Number(size[2]) : 0;
@@ -1586,8 +1609,10 @@ try {
     // A single board has no board switching, so D2's timeline progress line is visual noise; turn it off.
     animateProgress: boards.length > 1,
   };
-  const animatedSvg = styleErTables(tagCanvas(await d2.render(diagram, { ...animatedBase, noXMLTag: true })));
-  const animatedFile = styleErTables(tagCanvas(await d2.render(diagram, { ...animatedBase, noXMLTag: false })));
+  const animatedTitleClasses = titleShapes(freeze(diagram)).map((shape) => Buffer.from(shape.id).toString('base64'));
+  const polishAnimated = (svg) => centerTitleBlock(styleErTables(tagCanvas(svg)), animatedTitleClasses);
+  const animatedSvg = polishAnimated(await d2.render(diagram, { ...animatedBase, noXMLTag: true }));
+  const animatedFile = polishAnimated(await d2.render(diagram, { ...animatedBase, noXMLTag: false }));
   const sketchAnimatedBase = { ...animatedBase, sketch: true };
   const sketchAnimatedSvg = styleErTables(tagCanvas(await d2.render(diagram, { ...sketchAnimatedBase, noXMLTag: true })));
   const sketchAnimatedFile = styleErTables(tagCanvas(await d2.render(diagram, { ...sketchAnimatedBase, noXMLTag: false })));
@@ -1631,7 +1656,7 @@ try {
 
   // Diagram language: explicit `--lang` / vars.d2-config.data.lang wins, otherwise detect from the diagram text.
   // It is applied to the diagram frame and exported SVGs (so Han characters use the right regional glyph forms)
-  // while the page chrome keeps `<html lang="en">` because the toolbar / panels are English.
+  // while the page chrome defaults to `<html lang="en">` and offers a four-language UI switcher.
   const requestedLang = String(typeof flags.lang === 'string' ? flags.lang : declaredLang(source) || '').trim();
   if (requestedLang && !/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/.test(requestedLang)) {
     throw new Error(`Invalid lang code "${requestedLang}": use a BCP 47-style tag such as en, zh-CN, zh-TW, ja, ko or fr`);
@@ -1697,7 +1722,7 @@ try {
   const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
   console.log(`Generated ${outputPath}`);
   console.log(`  Title: ${title}`);
-  console.log(`  Language: ${diagramLang}${explicitLang ? ' (explicit)' : ' (detected)'} — applied to the diagram frame and exported SVGs; page UI stays English`);
+  console.log(`  Language: ${diagramLang}${explicitLang ? ' (explicit)' : ' (detected)'} — applied to the diagram frame and exported SVGs; page UI defaults to English and can switch among en / zh-CN / ja / ko`);
   console.log(`  Mode: opens ${animatedMode ? 'animated (--animated)' : 'static (default)'} by default; the page can switch static / animated, SVG / Sketch and canvas background`);
   console.log(`  Boards: ${boards.length}, layout ${layout}, D2 ${d2Version}`);
   if (titleBlock) console.log(`  In-diagram title: hide it with the toolbar "Title" button (hidden canvas ${staticCanvas[0] + titleBlock.dw}x${staticCanvas[1] + titleBlock.dh})`);

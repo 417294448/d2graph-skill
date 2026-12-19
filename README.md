@@ -1,6 +1,9 @@
 <div align="center">
 
-# d2graph-skill
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+  <img src="assets/logo.svg" alt="d2graph-skill logo" width="290">
+</picture>
 
 **Turn a codebase, a document, or a verbal description into one architecture diagram, delivered as a single offline HTML page.**
 
@@ -38,6 +41,7 @@ Rendering uses [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2) (WASM); 
 - **One diagram per run** — single artboard, single HTML file, fully offline.
 - **Static and animated versions** — both are embedded. The page opens static by default; toggle with `M`, or build with `--animated` to open the animated diagram (flowing lines and icon transfer).
 - **Interactive appearance** — SVG or Sketch (hand-drawn) renderer, 9 canvas backgrounds, 9 node border styles, 6 line styles, three zoom modes, fullscreen, in-page text editing, Logo and signature branding, and an in-diagram title toggle.
+- **Four-language page UI** — switch page chrome (buttons, tooltips, hints, help, export labels) between English, Simplified Chinese, Japanese and Korean from the top bar; the diagram content itself is not translated.
 - **Exports that match the page** — SVG, PNG @1x/@2x/@3x, WebP @2x, JPG @2x, ZIP; in animated mode also animated SVG and looping GIF (composed in the browser, no native tools).
 - **Automatic layout polish** — left-to-right trees, swimlanes and layered rows are aligned, evenly spaced and re-routed automatically.
 - **Built-in self-test** — drives a headless browser through every export and mode and writes the images to disk.
@@ -127,7 +131,7 @@ Sample sources in several languages live in [`examples/i18n/`](examples/i18n/).
 - Text editing (`T` or double-click a label): edit node and connection text in place. Changes live in memory only and are lost on refresh; `Copy` or `Download .d2` in the source panel includes them.
 - Export groups: `Vector` (SVG), `Raster` (PNG @1x/@2x/@3x, WebP @2x, JPG @2x) and `Animated` (Animated SVG, GIF; animated mode only, longest side 2400px for large boards, about 8 fps).
 - Bottom dock: `Play` (animated mode) | `Static` / `Animated` | `Background`, `Border`, `Lines`, `Renderer`, `Edit text`, `Title`, `Branding` | `Fit width`, `Fit window`, `Actual size`, `Fullscreen`. Press `?` for the shortcut sheet; on phones the panels become bottom sheets.
-- A `D2 source` panel at the bottom with `Copy` and `Download .d2`.
+- A `D2 source` panel at the bottom with `Copy` and `Download .d2`; the footer shows the generation time, D2 version, layout engine and a GitHub icon link to the project.
 - Light and dark themes follow the system; text contrast meets WCAG AA.
 
 ## Project layout
@@ -137,6 +141,7 @@ SKILL.md                    skill entry point and workflow
 scripts/build.mjs           .d2 -> single-file HTML
 scripts/check.mjs           headless-browser self-test and image export
 assets/page.template.html   page template
+assets/logo*.svg            official logo (light / dark)
 templates/                  13 scenario templates
 references/                 template selection, extraction, D2 syntax, animation and build pipeline
 examples/single-arch.d2     single-artboard example
@@ -153,7 +158,7 @@ CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
 - CJK and other non-Latin text uses system fonts, so PNG and GIF exports may differ slightly between machines.
 - Language detection is heuristic: Latin-script languages default to `en`, non-Russian Cyrillic to `ru`, and kanji-only Japanese is reported as Chinese. Set `vars.d2-config.data.lang` or `--lang` when it matters.
 - Signature font presets cover Chinese, English, Japanese and Korean; other scripts use the system fallback.
-- The generated page UI is English.
+- The generated page UI defaults to English and can be switched to Simplified Chinese, Japanese or Korean in the top bar (remembered per browser); switching changes only page chrome, not diagram content.
 
 ## Contributing
 

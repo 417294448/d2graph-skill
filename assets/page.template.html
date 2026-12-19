@@ -18,6 +18,7 @@
     --hair-strong: rgba(0, 0, 0, .14);
     --accent: #2f6fde;
     --on-accent: #ffffff;
+    --brand: #4F46E5;
     --accent-wash: rgba(47, 111, 222, .08);
     --grid: rgba(29, 29, 31, .09);
     --glass: rgba(255, 255, 255, .72);
@@ -42,6 +43,7 @@
       --hair-strong: rgba(255, 255, 255, .18);
       --accent: #6e9bff;
       --on-accent: #050a18;
+      --brand: #818CF8;
       --accent-wash: rgba(110, 155, 255, .12);
       --grid: rgba(255, 255, 255, .07);
       --glass: rgba(36, 36, 44, .66);
@@ -77,9 +79,19 @@
     border-bottom: 1px solid var(--hair);
   }
   .file { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--ink-2); font-size: 13px; }
-  .file svg { flex: none; color: var(--ink); }
+  .file > a { flex: none; display: inline-flex; border-radius: 6px; text-decoration: none; }
+  .file .brand-mark { display: block; width: 24px; height: 24px; }
   .file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* Only one shortcut entry stays in the top bar; the full list lives in the shortcut sheet (so long English-style labels cannot crowd the bar). */
+  .bar-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+  .lang-pick { position: relative; display: inline-flex; align-items: center; }
+  .lang-pick svg { position: absolute; left: 9px; width: 14px; height: 14px; color: var(--ink-3); pointer-events: none; }
+  .lang-pick select {
+    height: 30px; padding: 0 24px 0 28px; font-size: 12px; color: var(--ink-2);
+    background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10' fill='none'%3E%3Cpath d='M2.5 3.8 5 6.2l2.5-2.4' stroke='%236e6e73' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 8px center;
+    border: 0; border-radius: 8px; cursor: pointer; appearance: none; -webkit-appearance: none;
+  }
+  .lang-pick select:hover { color: var(--ink); background-color: var(--accent-wash); }
   .keys-btn {
     display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0;
     color: var(--ink-2); background: transparent; border: 0; border-radius: 8px; cursor: pointer;
@@ -316,6 +328,10 @@
   .pop-brand .pop-row-inline { grid-template-columns: 3em 1fr; gap: 8px; }
   .pop-brand .seg { width: 100%; }
   .pop-brand .seg button { flex: 1; padding: 0 6px; }
+  /* Four corner choices do not fit beside an inline label in English; stack the label above the full-width control. */
+  .pop-brand .pos-row { grid-template-columns: 1fr; gap: 6px; }
+  .pop-brand .pos-row .seg { min-width: 0; }
+  .pop-brand .pos-row .seg button { min-width: 0; padding: 0 4px; font-size: 12px; }
   .brand-file { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .brand-pick {
     flex: none; height: 30px; padding: 0 12px; font-size: 13px; font-weight: 500; color: var(--ink);
@@ -368,7 +384,7 @@
   .downloads h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); letter-spacing: .02em; }
   .export-groups { display: flex; flex-direction: column; gap: 10px; }
   .export-group { display: flex; align-items: center; gap: 12px; }
-  .group-label { flex: none; width: 28px; color: var(--ink-3); font-size: 12px; letter-spacing: .02em; }
+  .group-label { flex: none; width: 80px; color: var(--ink-3); font-size: 12px; line-height: 1.35; letter-spacing: .02em; }
   .exports { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; }
   .exp {
     display: inline-flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -383,7 +399,7 @@
   .exp b { font-size: 13px; font-weight: 500; white-space: nowrap; }
   .exp svg { flex: none; width: 14px; height: 14px; color: var(--ink-3); transition: color .2s var(--ease); }
   .exp:hover svg { color: var(--accent); }
-  .bundle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 12px 2px 0 40px; font-size: 12px; color: var(--ink-3); }
+  .bundle { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 12px 2px 0 92px; font-size: 12px; color: var(--ink-3); }
   .link { padding: 0; background: none; border: 0; color: var(--accent); cursor: pointer; }
   .link:hover { text-decoration: underline; text-underline-offset: 3px; }
   .link:disabled { opacity: .5; cursor: progress; }
@@ -391,7 +407,21 @@
   .hint:empty { display: none; }
   .hint.ok { color: var(--accent); }
 
-  footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--hair); color: var(--ink-3); font-size: 12px; }
+  footer {
+    margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--hair); color: var(--ink-3); font-size: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px 24px; flex-wrap: wrap;
+  }
+  footer a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  footer a:hover { color: var(--ink); }
+  .foot-logo { display: inline-flex; flex: none; text-decoration: none; }
+  .foot-logo svg { display: block; width: clamp(168px, 18vw, 200px); height: auto; }
+  .logo-word { fill: var(--ink); }
+  .logo-skill { fill: var(--brand); }
+  .logo-sub { fill: var(--ink-3); }
+  .foot-meta { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .foot-meta a { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; color: var(--ink-3); text-decoration: none; }
+  .foot-meta a:hover { color: var(--ink); }
+  .foot-meta svg { display: block; width: 17px; height: 17px; }
 
   /* Limited dock space: below 1120px the four appearance buttons keep only the current-state preview; below 1024px they fall back to a single "Appearance" entry. */
   @media (max-width: 1120px) {
@@ -405,6 +435,8 @@
   }
   @media (max-width: 860px) {
     .keys-btn { display: none; } /* Touch screens have no keyboard, so hide the shortcut entry */
+    .bar { gap: 12px; }
+    .lang-pick select { padding: 0 22px 0 26px; }
     .zoom .chev, .sep-tools { display: none; }
     .pop {
       position: fixed; left: 0; right: 0; bottom: 0; top: auto; transform: none;
@@ -424,25 +456,61 @@
     .tool:not(.play) { width: 36px; padding: 0; justify-content: center; }
     .play { min-width: 0; }
     .export-group { align-items: flex-start; gap: 8px; }
-    .group-label { width: 24px; padding-top: 8px; }
+    .group-label { width: 80px; padding-top: 8px; }
     .exp { flex: 1 1 88px; width: auto; }
-    .bundle { margin-left: 34px; }
+    .bundle { margin-left: 88px; }
   }
 </style>
 </head>
 <body>
 <header class="bar">
   <div class="file">
-    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-      <rect x="1.5" y="2.5" width="6" height="5" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
-      <rect x="10.5" y="10.5" width="6" height="5" rx="1.5" stroke="currentColor" stroke-width="1.4"/>
-      <path d="M4.5 7.5v3.5a2 2 0 0 0 2 2h4" stroke="var(--accent)" stroke-width="1.4" stroke-linecap="round"/>
-    </svg>
+    <a href="https://github.com/417294448/d2graph-skill" target="_blank" rel="noopener noreferrer" aria-label="d2graph-skill on GitHub">
+      <svg class="brand-mark" viewBox="0 0 256 256" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="markBg" x1="12" y1="12" x2="244" y2="244" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#0B1021"/>
+            <stop offset="55%" stop-color="#111833"/>
+            <stop offset="100%" stop-color="#1E1B4B"/>
+          </linearGradient>
+          <radialGradient id="markGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(188 72) rotate(135) scale(180)">
+            <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.32"/>
+            <stop offset="100%" stop-color="#4F46E5" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="markEdge" x1="70" y1="74" x2="178" y2="182" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="100%" stop-color="#CBD5E1"/>
+          </linearGradient>
+          <linearGradient id="markFlow" x1="70" y1="128" x2="198" y2="128" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38BDF8"/>
+            <stop offset="100%" stop-color="#818CF8"/>
+          </linearGradient>
+        </defs>
+        <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#markBg)"/>
+        <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#markGlow)"/>
+        <path d="M 70 74 L 124 74 A 54 54 0 0 1 178 128 A 54 54 0 0 1 124 182 L 70 182 Z" stroke="url(#markEdge)" stroke-width="14" stroke-linejoin="round"/>
+        <path d="M 70 128 L 154 128" stroke="url(#markFlow)" stroke-width="12" stroke-linecap="round"/>
+        <rect x="55" y="59" width="30" height="30" rx="8" fill="#F8FAFC" stroke="#0F1629" stroke-width="5"/>
+        <circle cx="70" cy="182" r="15" fill="#818CF8" stroke="#0F1629" stroke-width="5"/>
+        <polygon points="178,106 200,128 178,150 156,128" fill="url(#markFlow)" stroke="#0F1629" stroke-width="5" stroke-linejoin="round"/>
+      </svg>
+    </a>
     <span class="mono" id="file"></span>
   </div>
-  <button class="keys-btn" id="keys-btn" type="button" aria-haspopup="dialog" aria-controls="keys-sheet" title="Shortcuts (?)" aria-label="Shortcuts">
-    <kbd>?</kbd>
-  </button>
+  <div class="bar-actions">
+    <label class="lang-pick" title="Language">
+      <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.4"/><path d="M2.6 8h10.8M8 2.4c1.6 1.7 2.5 3.5 2.5 5.6S9.6 11.9 8 13.6C6.4 11.9 5.5 10.1 5.5 8S6.4 4.1 8 2.4Z" stroke="currentColor" stroke-width="1.2"/></svg>
+      <select id="ui-lang" aria-label="Language">
+        <option value="en">English</option>
+        <option value="zh-CN">简体中文</option>
+        <option value="ja">日本語</option>
+        <option value="ko">한국어</option>
+      </select>
+    </label>
+    <button class="keys-btn" id="keys-btn" type="button" aria-haspopup="dialog" aria-controls="keys-sheet" title="Shortcuts (?)" aria-label="Shortcuts">
+      <kbd>?</kbd>
+    </button>
+  </div>
 </header>
 
 <div class="sheet-backdrop" id="keys-sheet" hidden>
@@ -585,7 +653,7 @@
             <input id="brand-file" type="file" accept="image/*" hidden>
           </div>
         </div>
-        <div class="pop-row pop-row-inline">
+        <div class="pop-row pop-row-inline pos-row">
           <div class="pop-label"><span id="lbl-logo-pos">Position</span></div>
           <div class="seg" id="brand-logo-pos" role="radiogroup" aria-labelledby="lbl-logo-pos">
             <button type="button" role="radio" data-value="tl" aria-checked="true">Top left</button>
@@ -602,7 +670,7 @@
           <div class="pop-label"><span>Font</span></div>
           <select class="brand-input" id="brand-sign-font" aria-label="Signature font"></select>
         </div>
-        <div class="pop-row pop-row-inline">
+        <div class="pop-row pop-row-inline pos-row">
           <div class="pop-label"><span id="lbl-sign-pos">Position</span></div>
           <div class="seg" id="brand-sign-pos" role="radiogroup" aria-labelledby="lbl-sign-pos">
             <button type="button" role="radio" data-value="tl" aria-checked="false">Top left</button>
@@ -682,7 +750,52 @@
     </section>
   </main>
 
-  <footer id="foot"></footer>
+  <footer id="foot">
+    <a class="foot-logo" href="https://github.com/417294448/d2graph-skill" target="_blank" rel="noopener noreferrer" aria-label="d2graph-skill on GitHub">
+      <svg viewBox="0 0 580 140" width="580" height="140" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="lockupBg" x1="12" y1="12" x2="244" y2="244" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#0B1021"/>
+            <stop offset="55%" stop-color="#111833"/>
+            <stop offset="100%" stop-color="#1E1B4B"/>
+          </linearGradient>
+          <radialGradient id="lockupGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(188 72) rotate(135) scale(180)">
+            <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.32"/>
+            <stop offset="100%" stop-color="#4F46E5" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="lockupEdge" x1="70" y1="74" x2="178" y2="182" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="100%" stop-color="#CBD5E1"/>
+          </linearGradient>
+          <linearGradient id="lockupFlow" x1="70" y1="128" x2="198" y2="128" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38BDF8"/>
+            <stop offset="100%" stop-color="#818CF8"/>
+          </linearGradient>
+        </defs>
+        <g transform="translate(14, 14) scale(0.4375)">
+          <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#lockupBg)"/>
+          <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#lockupGlow)"/>
+          <path d="M 70 74 L 124 74 A 54 54 0 0 1 178 128 A 54 54 0 0 1 124 182 L 70 182 Z"
+                stroke="url(#lockupEdge)" stroke-width="14" stroke-linejoin="round"/>
+          <path d="M 70 128 L 154 128"
+                stroke="url(#lockupFlow)" stroke-width="12" stroke-linecap="round"/>
+          <rect x="55" y="59" width="30" height="30" rx="8"
+                fill="#F8FAFC" stroke="#0F1629" stroke-width="5"/>
+          <circle cx="70" cy="182" r="15"
+                  fill="#818CF8" stroke="#0F1629" stroke-width="5"/>
+          <polygon points="178,106 200,128 178,150 156,128"
+                   fill="url(#lockupFlow)" stroke="#0F1629" stroke-width="5" stroke-linejoin="round"/>
+        </g>
+        <text x="148" y="74"
+              font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+              font-size="44" font-weight="700" letter-spacing="-1.2" class="logo-word">d2graph<tspan class="logo-skill">-skill</tspan></text>
+        <text x="150" y="106"
+              font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
+              font-size="12" font-weight="600" letter-spacing="2.6" class="logo-sub">DECLARATIVE DIAGRAMMING FOR AI AGENTS</text>
+      </svg>
+    </a>
+    <p class="foot-meta"><span id="foot-meta"></span><a href="https://github.com/417294448/d2graph-skill" target="_blank" rel="noopener noreferrer" aria-label="Open d2graph-skill on GitHub" title="github.com/417294448/d2graph-skill"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" fill="currentColor"/></svg></a></p>
+  </footer>
 </div>
 
 <style>
@@ -711,7 +824,480 @@
   document.title = data.title;
   $('file').textContent = `${data.fileName}.html`;
   $('r-size').textContent = size(data.canvas.width, data.canvas.height);
-  $('foot').textContent = `${data.generatedAt} · D2 ${data.d2Version} · ${data.layout}`;
+  $('foot-meta').textContent = `${data.generatedAt} · D2 ${data.d2Version} · ${data.layout} · `;
+
+  const params = new URLSearchParams(location.search || location.hash.replace(/^#/, '?'));
+  const selftestRun = /(^|[?&#])selftest=1/.test(location.search + location.hash);
+
+  // ---------- Page chrome language (English / Simplified Chinese / Japanese / Korean) ----------
+  // Only the page UI is translated; the diagram language stays independent in payload.lang and on #frame.
+  // Keys are the English source strings; missing entries fall back to English.
+  const UI_LANGS = ['en', 'zh-CN', 'ja', 'ko'];
+  const UI_LANG_KEY = 'd2-arch-ui-lang';
+  const UI_TEXT = {
+    en: {},
+    'zh-CN': {
+      'Language': '语言',
+      'Shortcuts (?)': '快捷键 (?)',
+      'Shortcuts': '快捷键',
+      'Keyboard shortcuts': '键盘快捷键',
+      'Play / Pause': '播放 / 暂停',
+      'Static / Animated': '静态 / 动态',
+      'Static / Animated (M)': '静态 / 动态 (M)',
+      'Background': '背景',
+      'Border': '边框',
+      'Lines': '连线',
+      'Renderer': '渲染',
+      'Edit text': '编辑文字',
+      'In-diagram title': '图内标题',
+      'Zoom': '缩放',
+      'Fullscreen': '全屏',
+      'Fullscreen (F)': '全屏 (F)',
+      'Exit fullscreen': '退出全屏',
+      'Previous / Next': '上一页 / 下一页',
+      'Close': '关闭',
+      'Done': '完成',
+      'Architecture diagram': '架构图',
+      'Canvas': '画布',
+      'Playback and view': '播放与视图',
+      'Previous board': '上一张',
+      'Next board': '下一张',
+      'Play': '播放',
+      'Pause': '暂停',
+      'Display mode': '显示模式',
+      'Static': '静态',
+      'Animated': '动态',
+      'Appearance': '外观',
+      'Background (B)': '背景 (B)',
+      'Border (E)': '边框 (E)',
+      'Lines (L)': '连线 (L)',
+      'Renderer (R)': '渲染 (R)',
+      'Appearance: Background B · Border E · Lines L · Renderer R': '外观：背景 B · 边框 E · 连线 L · 渲染 R',
+      'Edit text (T): click a label to edit its text directly; changes are lost on reload': '编辑文字 (T)：点击标签可直接修改文字，刷新后修改会丢失',
+      'Title': '标题',
+      'Title (H): hide the in-diagram title and legend; exported images follow': '标题 (H)：隐藏图内标题与图例，导出图片同步生效',
+      'Title (H): hidden, click to show the in-diagram title': '标题 (H)：已隐藏，点击显示图内标题',
+      'Branding': '品牌',
+      'Branding: add a Logo / signature in the corners; exported images include it': '品牌：在四角添加 Logo 或签名，导出图片会包含',
+      'View': '视图',
+      'View: zoom 0 · Fullscreen F': '视图：缩放 0 · 全屏 F',
+      'View: {mode}, press 0 to switch to {next}': '视图：{mode}，按 0 切换到 {next}',
+      'Fit width': '铺满宽度',
+      'Fit window': '适应窗口',
+      'Actual size': '实际尺寸',
+      'Reset to defaults': '恢复默认',
+      'Clear': '清除',
+      'Logo': '标志',
+      'Upload image': '上传图片',
+      'Replace': '替换',
+      'Not uploaded': '未上传',
+      'Uploaded': '已上传',
+      'Position': '位置',
+      'Top left': '左上',
+      'Top right': '右上',
+      'Bottom left': '左下',
+      'Bottom right': '右下',
+      'Signature': '签名',
+      'Company or personal name': '公司或个人名称',
+      'Signature text': '签名文字',
+      'Font': '字体',
+      'Signature font': '签名字体',
+      'Logo up to 150×40, signature 20px; data stays on this device only, and signature fonts come from the system.': '标志最大 150×40，签名 20px；数据仅保存在本机，签名字体来自系统。',
+      'Chinese': '中文',
+      'English': '英文',
+      'Japanese': '日文',
+      'Korean': '韩文',
+      'Not installed': '未安装',
+      'Export': '导出',
+      'Vector': '矢量',
+      'Raster': '位图',
+      'Download bundle': '下载合集',
+      'All PNGs (ZIP)': '全部 PNG（ZIP）',
+      'All SVGs (ZIP)': '全部 SVG（ZIP）',
+      'D2 source': 'D2 源码',
+      'Copy': '复制',
+      'Download .d2': '下载 .d2',
+      'Mist': '雾灰',
+      'White': '纯白',
+      'Sand': '暖沙',
+      'Mint': '薄荷',
+      'Night': '夜空',
+      'Dots': '圆点',
+      'Blueprint': '蓝图',
+      'Gradient': '渐变',
+      'Transparent': '透明',
+      'Card': '卡片',
+      'White card': '白色卡片',
+      'Neon': '霓虹',
+      'Flat': '扁平',
+      'Outline': '描边',
+      'Stacked': '叠层',
+      'Wireframe': '线框',
+      'Draft': '草稿',
+      'Original': '原始',
+      'Solid': '实线',
+      'Dashed': '虚线',
+      'Dotted': '点线',
+      'Main path': '主路径',
+      'Round': '圆角',
+      'Overview': '总览',
+      'Drill-down': '下钻',
+      'Views': '视图',
+      'Steps': '步骤',
+      'Background: {name} (B)': '背景：{name} (B)',
+      'Background: {name}': '背景：{name}',
+      'Border: {name} (E)': '边框：{name} (E)',
+      'Border: {name}': '边框：{name}',
+      'Lines: {name} (L)': '连线：{name} (L)',
+      'Lines: {name}': '连线：{name}',
+      'Renderer: {name} (R)': '渲染：{name} (R)',
+      'Renderer: {name}': '渲染：{name}',
+      'Edited {count} label(s), lost on reload; copy or download the .d2 with edits': '已编辑 {count} 个标签，刷新后会丢失；请复制或下载包含修改的 .d2',
+      'Copied (with current text edits)': '已复制（包含当前文字修改）',
+      'Copy failed: {message}': '复制失败：{message}',
+      'Downloaded .d2 (with current text edits)': '已下载 .d2（包含当前文字修改）',
+      'Exporting…': '正在导出…',
+      'Saved {file}': '已保存 {file}',
+      'Saved {file} ({w}×{h})': '已保存 {file}（{w}×{h}）',
+      'Saved {file} ({size})': '已保存 {file}（{size}）',
+      'Saved {count} SVG file(s)': '已保存 {count} 个 SVG 文件',
+      'Saved {count} PNG file(s)': '已保存 {count} 个 PNG 文件',
+      'Saved animated SVG': '已保存动态 SVG',
+      'Generating GIF…': '正在生成 GIF…',
+      'Generating GIF… {done}/{sum}': '正在生成 GIF… {done}/{sum}',
+      'Export failed: {message}': '导出失败：{message}',
+      'This browser does not support exporting {ext}': '此浏览器不支持导出 {ext}',
+      'Please choose an image file (PNG / JPG / SVG / WebP)': '请选择图片文件（PNG / JPG / SVG / WebP）',
+      'Image is larger than 8 MB; please choose a smaller one': '图片超过 8 MB，请选择更小的文件',
+      'Unable to read the image': '无法读取图片',
+      'SVG could not be loaded as an image': '无法将 SVG 作为图片加载',
+      'Canvas export failed': '画布导出失败',
+      'Switch to Animated mode first': '请先切换到动态模式',
+      'GIF frame could not be loaded as an image': '无法加载 GIF 帧图片',
+    },
+    ja: {
+      'Language': '言語',
+      'Shortcuts (?)': 'ショートカット (?)',
+      'Shortcuts': 'ショートカット',
+      'Keyboard shortcuts': 'キーボードショートカット',
+      'Play / Pause': '再生 / 一時停止',
+      'Static / Animated': '静的 / アニメーション',
+      'Static / Animated (M)': '静的 / アニメーション (M)',
+      'Background': '背景',
+      'Border': '枠線',
+      'Lines': '線',
+      'Renderer': 'レンダラー',
+      'Edit text': 'テキスト編集',
+      'In-diagram title': '図内タイトル',
+      'Zoom': 'ズーム',
+      'Fullscreen': 'フルスクリーン',
+      'Fullscreen (F)': 'フルスクリーン (F)',
+      'Exit fullscreen': 'フルスクリーンを終了',
+      'Previous / Next': '前へ / 次へ',
+      'Close': '閉じる',
+      'Done': '完了',
+      'Architecture diagram': 'アーキテクチャ図',
+      'Canvas': 'キャンバス',
+      'Playback and view': '再生と表示',
+      'Previous board': '前のボード',
+      'Next board': '次のボード',
+      'Play': '再生',
+      'Pause': '一時停止',
+      'Display mode': '表示モード',
+      'Static': '静的',
+      'Animated': 'アニメーション',
+      'Appearance': '外観',
+      'Background (B)': '背景 (B)',
+      'Border (E)': '枠線 (E)',
+      'Lines (L)': '線 (L)',
+      'Renderer (R)': 'レンダラー (R)',
+      'Appearance: Background B · Border E · Lines L · Renderer R': '外観：背景 B · 枠線 E · 線 L · レンダラー R',
+      'Edit text (T): click a label to edit its text directly; changes are lost on reload': 'テキスト編集 (T)：ラベルをクリックして直接編集できます。変更は再読み込みで失われます',
+      'Title': 'タイトル',
+      'Title (H): hide the in-diagram title and legend; exported images follow': 'タイトル (H)：図内タイトルと凡例を非表示にし、エクスポート画像にも反映',
+      'Title (H): hidden, click to show the in-diagram title': 'タイトル (H)：非表示中。クリックで図内タイトルを表示',
+      'Branding': 'ブランディング',
+      'Branding: add a Logo / signature in the corners; exported images include it': 'ブランディング：隅にロゴや署名を追加でき、エクスポート画像にも含まれます',
+      'View': '表示',
+      'View: zoom 0 · Fullscreen F': '表示：ズーム 0 · フルスクリーン F',
+      'View: {mode}, press 0 to switch to {next}': '表示：{mode}。0 を押すと {next} に切り替え',
+      'Fit width': '幅に合わせる',
+      'Fit window': 'ウィンドウに合わせる',
+      'Actual size': '実寸',
+      'Reset to defaults': 'デフォルトに戻す',
+      'Clear': 'クリア',
+      'Logo': 'ロゴ',
+      'Upload image': '画像をアップロード',
+      'Replace': '置き換える',
+      'Not uploaded': '未アップロード',
+      'Uploaded': 'アップロード済み',
+      'Position': '位置',
+      'Top left': '左上',
+      'Top right': '右上',
+      'Bottom left': '左下',
+      'Bottom right': '右下',
+      'Signature': '署名',
+      'Company or personal name': '会社名または個人名',
+      'Signature text': '署名テキスト',
+      'Font': 'フォント',
+      'Signature font': '署名フォント',
+      'Logo up to 150×40, signature 20px; data stays on this device only, and signature fonts come from the system.': 'ロゴは最大 150×40、署名は 20px。データはこのデバイス内のみに保存され、署名字体はシステムフォントを使用します。',
+      'Chinese': '中国語',
+      'English': '英語',
+      'Japanese': '日本語',
+      'Korean': '韓国語',
+      'Not installed': '未インストール',
+      'Export': 'エクスポート',
+      'Vector': 'ベクター',
+      'Raster': 'ラスター',
+      'Download bundle': 'まとめてダウンロード',
+      'All PNGs (ZIP)': 'すべての PNG (ZIP)',
+      'All SVGs (ZIP)': 'すべての SVG (ZIP)',
+      'D2 source': 'D2 ソース',
+      'Copy': 'コピー',
+      'Download .d2': '.d2 をダウンロード',
+      'Mist': 'ミスト',
+      'White': 'ホワイト',
+      'Sand': 'サンド',
+      'Mint': 'ミント',
+      'Night': 'ナイト',
+      'Dots': 'ドット',
+      'Blueprint': 'ブループリント',
+      'Gradient': 'グラデーション',
+      'Transparent': '透明',
+      'Card': 'カード',
+      'White card': 'ホワイトカード',
+      'Neon': 'ネオン',
+      'Flat': 'フラット',
+      'Outline': 'アウトライン',
+      'Stacked': 'スタック',
+      'Wireframe': 'ワイヤーフレーム',
+      'Draft': 'ドラフト',
+      'Original': 'オリジナル',
+      'Solid': '実線',
+      'Dashed': '破線',
+      'Dotted': '点線',
+      'Main path': 'メインパス',
+      'Round': 'ラウンド',
+      'Overview': '概要',
+      'Drill-down': 'ドリルダウン',
+      'Views': 'ビュー',
+      'Steps': 'ステップ',
+      'Background: {name} (B)': '背景：{name} (B)',
+      'Background: {name}': '背景：{name}',
+      'Border: {name} (E)': '枠線：{name} (E)',
+      'Border: {name}': '枠線：{name}',
+      'Lines: {name} (L)': '線：{name} (L)',
+      'Lines: {name}': '線：{name}',
+      'Renderer: {name} (R)': 'レンダラー：{name} (R)',
+      'Renderer: {name}': 'レンダラー：{name}',
+      'Edited {count} label(s), lost on reload; copy or download the .d2 with edits': '{count} 件のラベルを編集しました（再読み込みで失われます）。編集内容を含む .d2 をコピーまたはダウンロードしてください',
+      'Copied (with current text edits)': 'コピーしました（現在のテキスト編集を含む）',
+      'Copy failed: {message}': 'コピーに失敗しました：{message}',
+      'Downloaded .d2 (with current text edits)': '.d2 をダウンロードしました（現在のテキスト編集を含む）',
+      'Exporting…': 'エクスポート中…',
+      'Saved {file}': '保存しました：{file}',
+      'Saved {file} ({w}×{h})': '保存しました：{file}（{w}×{h}）',
+      'Saved {file} ({size})': '保存しました：{file}（{size}）',
+      'Saved {count} SVG file(s)': '{count} 件の SVG ファイルを保存しました',
+      'Saved {count} PNG file(s)': '{count} 件の PNG ファイルを保存しました',
+      'Saved animated SVG': 'アニメーション SVG を保存しました',
+      'Generating GIF…': 'GIF を生成中…',
+      'Generating GIF… {done}/{sum}': 'GIF を生成中… {done}/{sum}',
+      'Export failed: {message}': 'エクスポートに失敗しました：{message}',
+      'This browser does not support exporting {ext}': 'このブラウザは {ext} のエクスポートに対応していません',
+      'Please choose an image file (PNG / JPG / SVG / WebP)': '画像ファイルを選択してください（PNG / JPG / SVG / WebP）',
+      'Image is larger than 8 MB; please choose a smaller one': '画像が 8 MB を超えています。小さいファイルを選択してください',
+      'Unable to read the image': '画像を読み込めません',
+      'SVG could not be loaded as an image': 'SVG を画像として読み込めませんでした',
+      'Canvas export failed': 'キャンバスのエクスポートに失敗しました',
+      'Switch to Animated mode first': '先にアニメーションモードへ切り替えてください',
+      'GIF frame could not be loaded as an image': 'GIF フレームを画像として読み込めませんでした',
+    },
+    ko: {
+      'Language': '언어',
+      'Shortcuts (?)': '단축키 (?)',
+      'Shortcuts': '단축키',
+      'Keyboard shortcuts': '키보드 단축키',
+      'Play / Pause': '재생 / 일시정지',
+      'Static / Animated': '정적 / 애니메이션',
+      'Static / Animated (M)': '정적 / 애니메이션 (M)',
+      'Background': '배경',
+      'Border': '테두리',
+      'Lines': '선',
+      'Renderer': '렌더러',
+      'Edit text': '텍스트 편집',
+      'In-diagram title': '다이어그램 제목',
+      'Zoom': '확대/축소',
+      'Fullscreen': '전체 화면',
+      'Fullscreen (F)': '전체 화면 (F)',
+      'Exit fullscreen': '전체 화면 종료',
+      'Previous / Next': '이전 / 다음',
+      'Close': '닫기',
+      'Done': '완료',
+      'Architecture diagram': '아키텍처 다이어그램',
+      'Canvas': '캔버스',
+      'Playback and view': '재생 및 보기',
+      'Previous board': '이전 보드',
+      'Next board': '다음 보드',
+      'Play': '재생',
+      'Pause': '일시정지',
+      'Display mode': '표시 모드',
+      'Static': '정적',
+      'Animated': '애니메이션',
+      'Appearance': '모양',
+      'Background (B)': '배경 (B)',
+      'Border (E)': '테두리 (E)',
+      'Lines (L)': '선 (L)',
+      'Renderer (R)': '렌더러 (R)',
+      'Appearance: Background B · Border E · Lines L · Renderer R': '모양: 배경 B · 테두리 E · 선 L · 렌더러 R',
+      'Edit text (T): click a label to edit its text directly; changes are lost on reload': '텍스트 편집 (T): 레이블을 클릭해 직접 수정하세요. 새로고침하면 변경 사항이 사라집니다',
+      'Title': '제목',
+      'Title (H): hide the in-diagram title and legend; exported images follow': '제목 (H): 다이어그램 제목과 범례를 숨기며 내보낸 이미지에도 반영',
+      'Title (H): hidden, click to show the in-diagram title': '제목 (H): 숨김 상태, 클릭하면 다이어그램 제목 표시',
+      'Branding': '브랜딩',
+      'Branding: add a Logo / signature in the corners; exported images include it': '브랜딩: 모서리에 로고/서명을 추가하며 내보낸 이미지에도 포함',
+      'View': '보기',
+      'View: zoom 0 · Fullscreen F': '보기: 확대/축소 0 · 전체 화면 F',
+      'View: {mode}, press 0 to switch to {next}': '보기: {mode}, 0을 눌러 {next}(으)로 전환',
+      'Fit width': '너비 맞춤',
+      'Fit window': '창 맞춤',
+      'Actual size': '실제 크기',
+      'Reset to defaults': '기본값으로 재설정',
+      'Clear': '지우기',
+      'Logo': '로고',
+      'Upload image': '이미지 업로드',
+      'Replace': '교체',
+      'Not uploaded': '업로드 안 됨',
+      'Uploaded': '업로드됨',
+      'Position': '위치',
+      'Top left': '왼쪽 위',
+      'Top right': '오른쪽 위',
+      'Bottom left': '왼쪽 아래',
+      'Bottom right': '오른쪽 아래',
+      'Signature': '서명',
+      'Company or personal name': '회사 또는 개인 이름',
+      'Signature text': '서명 텍스트',
+      'Font': '글꼴',
+      'Signature font': '서명 글꼴',
+      'Logo up to 150×40, signature 20px; data stays on this device only, and signature fonts come from the system.': '로고 최대 150×40, 서명 20px. 데이터는 이 기기에만 저장되며 서명 글꼴은 시스템 글꼴을 사용합니다.',
+      'Chinese': '중국어',
+      'English': '영어',
+      'Japanese': '일본어',
+      'Korean': '한국어',
+      'Not installed': '설치되지 않음',
+      'Export': '내보내기',
+      'Vector': '벡터',
+      'Raster': '래스터',
+      'Download bundle': '일괄 다운로드',
+      'All PNGs (ZIP)': '모든 PNG (ZIP)',
+      'All SVGs (ZIP)': '모든 SVG (ZIP)',
+      'D2 source': 'D2 소스',
+      'Copy': '복사',
+      'Download .d2': '.d2 다운로드',
+      'Mist': '미스트',
+      'White': '화이트',
+      'Sand': '샌드',
+      'Mint': '민트',
+      'Night': '나이트',
+      'Dots': '도트',
+      'Blueprint': '청사진',
+      'Gradient': '그라데이션',
+      'Transparent': '투명',
+      'Card': '카드',
+      'White card': '화이트 카드',
+      'Neon': '네온',
+      'Flat': '플랫',
+      'Outline': '외곽선',
+      'Stacked': '스택',
+      'Wireframe': '와이어프레임',
+      'Draft': '드래프트',
+      'Original': '원본',
+      'Solid': '실선',
+      'Dashed': '파선',
+      'Dotted': '점선',
+      'Main path': '주요 경로',
+      'Round': '둥글게',
+      'Overview': '개요',
+      'Drill-down': '드릴다운',
+      'Views': '뷰',
+      'Steps': '단계',
+      'Background: {name} (B)': '배경: {name} (B)',
+      'Background: {name}': '배경: {name}',
+      'Border: {name} (E)': '테두리: {name} (E)',
+      'Border: {name}': '테두리: {name}',
+      'Lines: {name} (L)': '선: {name} (L)',
+      'Lines: {name}': '선: {name}',
+      'Renderer: {name} (R)': '렌더러: {name} (R)',
+      'Renderer: {name}': '렌더러: {name}',
+      'Edited {count} label(s), lost on reload; copy or download the .d2 with edits': '{count}개 레이블을 편집했습니다(새로고침 시 사라짐). 편집 내용이 포함된 .d2를 복사하거나 다운로드하세요',
+      'Copied (with current text edits)': '복사했습니다(현재 텍스트 편집 포함)',
+      'Copy failed: {message}': '복사 실패: {message}',
+      'Downloaded .d2 (with current text edits)': '.d2를 다운로드했습니다(현재 텍스트 편집 포함)',
+      'Exporting…': '내보내는 중…',
+      'Saved {file}': '저장됨: {file}',
+      'Saved {file} ({w}×{h})': '저장됨: {file} ({w}×{h})',
+      'Saved {file} ({size})': '저장됨: {file} ({size})',
+      'Saved {count} SVG file(s)': 'SVG 파일 {count}개를 저장했습니다',
+      'Saved {count} PNG file(s)': 'PNG 파일 {count}개를 저장했습니다',
+      'Saved animated SVG': '애니메이션 SVG를 저장했습니다',
+      'Generating GIF…': 'GIF 생성 중…',
+      'Generating GIF… {done}/{sum}': 'GIF 생성 중… {done}/{sum}',
+      'Export failed: {message}': '내보내기 실패: {message}',
+      'This browser does not support exporting {ext}': '이 브라우저는 {ext} 내보내기를 지원하지 않습니다',
+      'Please choose an image file (PNG / JPG / SVG / WebP)': '이미지 파일을 선택하세요 (PNG / JPG / SVG / WebP)',
+      'Image is larger than 8 MB; please choose a smaller one': '이미지가 8MB를 초과합니다. 더 작은 파일을 선택하세요',
+      'Unable to read the image': '이미지를 읽을 수 없습니다',
+      'SVG could not be loaded as an image': 'SVG를 이미지로 불러올 수 없습니다',
+      'Canvas export failed': '캔버스 내보내기에 실패했습니다',
+      'Switch to Animated mode first': '먼저 애니메이션 모드로 전환하세요',
+      'GIF frame could not be loaded as an image': 'GIF 프레임을 이미지로 불러올 수 없습니다',
+    },
+  };
+  let uiLang = 'en';
+  if (!selftestRun) {
+    try {
+      const saved = localStorage.getItem(UI_LANG_KEY);
+      if (UI_LANGS.includes(saved)) uiLang = saved;
+    } catch (error) { /* Treat unreadable local storage as unset */ }
+  }
+  const UI_KEYS = new Set(Object.values(UI_TEXT).flatMap((dict) => Object.keys(dict)));
+  function T(key, vars) {
+    let out = (UI_TEXT[uiLang] && UI_TEXT[uiLang][key]) || key;
+    if (vars) for (const [name, value] of Object.entries(vars)) out = out.split(`{${name}}`).join(String(value));
+    return out;
+  }
+  const staticUiText = [];
+  const staticUiAttrs = [];
+  (function collectStaticUi() {
+    const skipText = '#title, #frame, #source-text, #file, #foot-meta, #r-size, #r-zoom, #counter, script, style, svg, select, textarea';
+    const skipAttr = '#title, #frame, #source-text, #file, #foot-meta, script, style, textarea';
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const parent = node.parentElement;
+      if (!parent || parent.closest(skipText)) continue;
+      const raw = node.nodeValue || '';
+      const key = raw.trim();
+      if (key && UI_KEYS.has(key)) staticUiText.push({ node, raw, key });
+    }
+    for (const el of document.body.querySelectorAll('*')) {
+      if (el.closest(skipAttr)) continue;
+      for (const attr of ['title', 'aria-label', 'placeholder']) {
+        const value = el.getAttribute(attr);
+        if (value && UI_KEYS.has(value)) staticUiAttrs.push({ el, attr, key: value });
+      }
+    }
+  })();
+  function applyStaticUi() {
+    for (const { node, raw, key } of staticUiText) {
+      const next = T(key);
+      node.nodeValue = raw.trim() === key ? next : raw.replace(key, next);
+    }
+    for (const { el, attr, key } of staticUiAttrs) el.setAttribute(attr, T(key));
+  }
+  document.documentElement.lang = uiLang;
+  $('ui-lang').value = uiLang;
+  applyStaticUi();
 
   // This skill outputs one diagram at a time: with a single board, hide board navigation and keep only play/pause (for connection flow and other animations).
   const single = boards.length === 1;
@@ -739,7 +1325,7 @@
   const stage = $('stage');
   const viewport = $('viewport');
   const frame = $('frame');
-  // The page chrome stays English (<html lang="en">); only the diagram inherits the detected / configured language.
+  // The diagram always inherits the detected / configured language; page chrome defaults to English and can be switched independently.
   frame.lang = data.lang || 'en';
 
   let mode = initialMode;
@@ -829,7 +1415,6 @@
   const SIGN_FONT_ALIASES = { script: 'hand' };
   const SIGN_FONT_GROUPS = { zh: 'Chinese', en: 'English', ja: 'Japanese', ko: 'Korean' };
   const brand = { logo: null, logoName: '', logoPos: 'tl', sign: '', signPos: 'br', signFont: 'sans' };
-  const selftestRun = /(^|[?&#])selftest=1/.test(location.search + location.hash);
   const brandActive = () => Boolean(brand.logo || brand.sign.trim());
 
   function loadBrand() {
@@ -919,14 +1504,14 @@
 
   // Uploaded images are rasterized to a PNG of at most 600×160 (keeping transparency) and embedded as a data URI so SVG exports stay self-contained.
   async function readLogo(file) {
-    if (!file || !/^image\//.test(file.type)) throw new Error('Please choose an image file (PNG / JPG / SVG / WebP)');
-    if (file.size > 8 * 1024 * 1024) throw new Error('Image is larger than 8 MB; please choose a smaller one');
+    if (!file || !/^image\//.test(file.type)) throw new Error(T('Please choose an image file (PNG / JPG / SVG / WebP)'));
+    if (file.size > 8 * 1024 * 1024) throw new Error(T('Image is larger than 8 MB; please choose a smaller one'));
     const url = URL.createObjectURL(file);
     try {
       const img = await new Promise((resolve, reject) => {
         const el = new Image();
         el.onload = () => resolve(el);
-        el.onerror = () => reject(new Error('Unable to read the image'));
+        el.onerror = () => reject(new Error(T('Unable to read the image')));
         el.src = url;
       });
       const iw = img.naturalWidth || 300;
@@ -1264,9 +1849,17 @@
 
   function paintBorders(root, preset, record) {
     const exporting = !record;
+    const titleClasses = new Set((data.titleBlock && data.titleBlock.classes) || []);
     for (const shape of root.querySelectorAll('g.shape')) {
       const group = shape.parentNode;
-      const isContainer = [...(group.classList || [])].some((name) => containerSet.has(name));
+      const groupClasses = [...(group.classList || [])];
+      // The in-diagram title markdown block and sequence phase backgrounds are structural, not cards:
+      // border presets must not turn them into dark glows, white boxes or borderless frames.
+      if (groupClasses.some((name) => titleClasses.has(name)) || groupClasses.includes('seq_group')) continue;
+      // Sequence participant headers may carry activation children and therefore appear in data.containers;
+      // they are still cards and must receive the node preset uniformly.
+      const isSeqCard = groupClasses.some((name) => /^seq_(?:caller|purple|rose|orange|green|teal|slate)$/.test(name));
+      const isContainer = !isSeqCard && groupClasses.some((name) => containerSet.has(name));
       const spec = isContainer ? preset.container : preset.node;
       const filterId = spec.glow && !exporting ? ensureGlowFilter(root)
         : spec.shadow ? ensureShadowFilter(root) : null;
@@ -1502,18 +2095,18 @@
       const chip = document.createElement('span');
       chip.className = `chip${preset.transparent ? ' transparent' : ''}`;
       chip.style.cssText = chipStyle(preset);
-      addOption('opt-bg', i, preset.name, chip);
+      addOption('opt-bg', i, T(preset.name), chip);
     });
     BORDERS.forEach((preset, i) => {
       const mini = document.createElement('span');
       mini.className = 'mini';
       mini.dataset.b = preset.id;
-      addOption('opt-border', i, preset.name, mini);
+      addOption('opt-border', i, T(preset.name), mini);
     });
     LINES.forEach((preset, i) => {
       const holder = document.createElement('span');
       holder.innerHTML = lineSample(preset);
-      addOption('opt-line', i, preset.name, holder.firstElementChild);
+      addOption('opt-line', i, T(preset.name), holder.firstElementChild);
     });
   }
   buildLook();
@@ -1528,9 +2121,9 @@
     const border = BORDERS[borderIndex];
     const line = LINES[lineIndex];
     const rendererText = renderer === 'sketch' ? 'Sketch' : 'SVG';
-    $('cur-bg').textContent = bg.name;
-    $('cur-border').textContent = border.name;
-    $('cur-line').textContent = line.name;
+    $('cur-bg').textContent = T(bg.name);
+    $('cur-border').textContent = T(border.name);
+    $('cur-line').textContent = T(line.name);
     // The four first-level dock buttons preview the current state directly (also synced when cycling with B / E / L / R).
     const bgPrev = $('look-bg-prev');
     bgPrev.classList.toggle('transparent', Boolean(bg.transparent));
@@ -1544,14 +2137,24 @@
       sample.setAttribute('height', '11');
     }
     $('look-renderer-prev').textContent = rendererText;
-    $('look-bg').title = `Background: ${bg.name} (B)`;
-    $('look-bg').setAttribute('aria-label', `Background: ${bg.name}`);
-    $('look-border').title = `Border: ${border.name} (E)`;
-    $('look-border').setAttribute('aria-label', `Border: ${border.name}`);
-    $('look-line').title = `Lines: ${line.name} (L)`;
-    $('look-line').setAttribute('aria-label', `Lines: ${line.name}`);
-    $('look-renderer').title = `Renderer: ${rendererText} (R)`;
-    $('look-renderer').setAttribute('aria-label', `Renderer: ${rendererText}`);
+    const bgName = T(bg.name);
+    const borderName = T(border.name);
+    const lineName = T(line.name);
+    $('look-bg').title = T('Background: {name} (B)', { name: bgName });
+    $('look-bg').setAttribute('aria-label', T('Background: {name}', { name: bgName }));
+    $('look-border').title = T('Border: {name} (E)', { name: borderName });
+    $('look-border').setAttribute('aria-label', T('Border: {name}', { name: borderName }));
+    $('look-line').title = T('Lines: {name} (L)', { name: lineName });
+    $('look-line').setAttribute('aria-label', T('Lines: {name}', { name: lineName }));
+    $('look-renderer').title = T('Renderer: {name} (R)', { name: rendererText });
+    $('look-renderer').setAttribute('aria-label', T('Renderer: {name}', { name: rendererText }));
+    for (const [id, list] of [['opt-bg', PRESETS], ['opt-border', BORDERS], ['opt-line', LINES]]) {
+      [...$(id).querySelectorAll('.opt')].forEach((btn, i) => {
+        const label = T(list[i].name);
+        btn.setAttribute('aria-label', label);
+        btn.title = label;
+      });
+    }
   }
 
   const autoPlay = () => { if (playerReady && !reducedMotion && !params.has('selftest')) setPlaying(true); };
@@ -1635,7 +2238,7 @@
     for (const li of document.querySelectorAll('.anim-only')) li.style.display = animated ? '' : 'none';
 
     playing = false;
-    $('play-label').textContent = 'Play';
+    $('play-label').textContent = T('Play');
     $('play').setAttribute('aria-pressed', 'false');
     if (animated) seek(current * data.interval + hold);
     // Fit width caps at this diagram's intrinsic width (at most 2x); the two modes may have different canvas sizes.
@@ -1660,7 +2263,7 @@
     nm.textContent = board.name;
     const kd = document.createElement('span');
     kd.className = 'kd';
-    kd.textContent = KIND[board.kind] || '';
+    kd.textContent = T(KIND[board.kind] || '');
     btn.append(no, nm, kd);
     li.append(btn);
     tabs.append(li);
@@ -1670,6 +2273,9 @@
     $('counter').textContent = `${current + 1} / ${boards.length}`;
     for (const btn of tabs.querySelectorAll('.tab')) {
       btn.setAttribute('aria-current', btn.dataset.index === String(current) ? 'true' : 'false');
+      const board = boards[Number(btn.dataset.index)];
+      const kd = btn.querySelector('.kd');
+      if (board && kd) kd.textContent = T(KIND[board.kind] || '');
     }
   }
 
@@ -1703,7 +2309,7 @@
     } else {
       seek(current * data.interval + hold);
     }
-    $('play-label').textContent = playing ? 'Pause' : 'Play';
+    $('play-label').textContent = T(playing ? 'Pause' : 'Play');
     $('play').setAttribute('aria-pressed', String(playing));
   }
 
@@ -1732,8 +2338,8 @@
   function setZoom(mode) {
     stage.dataset.zoom = mode;
     const next = ZOOM_MODES[(ZOOM_MODES.indexOf(mode) + 1) % ZOOM_MODES.length];
-    $('zoom-label').textContent = ZOOM_LABEL[mode];
-    $('view').setAttribute('aria-label', `View: ${ZOOM_LABEL[mode]}, press 0 to switch to ${ZOOM_LABEL[next]}`);
+    $('zoom-label').textContent = T(ZOOM_LABEL[mode]);
+    $('view').setAttribute('aria-label', T('View: {mode}, press 0 to switch to {next}', { mode: T(ZOOM_LABEL[mode]), next: T(ZOOM_LABEL[next]) }));
     syncSeg('opt-zoom', mode);
     updateZoom();
   }
@@ -1743,7 +2349,7 @@
     else stage.requestFullscreen?.();
   }
   document.addEventListener('fullscreenchange', () => {
-    $('full-label').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen';
+    $('full-label').textContent = T(document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen');
     updateZoom();
   });
   new ResizeObserver(updateZoom).observe(viewport);
@@ -1827,7 +2433,7 @@
       single = name in LOOK_GROUPS && !compactLook.matches;
       panel.dataset.mode = single ? 'single' : 'all';
       panel.dataset.group = single ? name : '';
-      $('look-title').textContent = single ? LOOK_GROUPS[name] : 'Appearance';
+      $('look-title').textContent = single ? T(LOOK_GROUPS[name]) : T('Appearance');
     }
     panel.hidden = false;
     trigger.setAttribute('aria-expanded', 'true');
@@ -1854,13 +2460,13 @@
 
   // Branding: upload a Logo, type a signature, pick a corner for each; preview immediately on the page, included in exports automatically.
   const brandNote = $('brand-note');
-  const BRAND_NOTE = brandNote.textContent;
+  const BRAND_NOTE = 'Logo up to 150×40, signature 20px; data stays on this device only, and signature fonts come from the system.';
   function syncBrand() {
     markRadios($('brand-logo-pos'), (v) => v === brand.logoPos);
     markRadios($('brand-sign-pos'), (v) => v === brand.signPos);
     $('brand-sign-font').value = brand.signFont;
-    $('brand-name').textContent = brand.logo ? (brand.logoName || 'Uploaded') : 'Not uploaded';
-    $('brand-pick').textContent = brand.logo ? 'Replace' : 'Upload image';
+    $('brand-name').textContent = brand.logo ? (brand.logoName || T('Uploaded')) : T('Not uploaded');
+    $('brand-pick').textContent = brand.logo ? T('Replace') : T('Upload image');
     if ($('brand-sign').value !== brand.sign) $('brand-sign').value = brand.sign;
     $('brand-btn').dataset.on = brandActive() ? '1' : '';
     $('brand-clear').hidden = !brandActive();
@@ -1878,7 +2484,7 @@
     const btn = $('title-btn');
     btn.setAttribute('aria-pressed', String(titleHidden));
     btn.dataset.on = titleHidden ? '1' : '';
-    btn.title = titleHidden ? 'Title (H): hidden, click to show the in-diagram title' : 'Title (H): hide the in-diagram title and legend; exported images follow';
+    btn.title = T(titleHidden ? 'Title (H): hidden, click to show the in-diagram title' : 'Title (H): hide the in-diagram title and legend; exported images follow');
   }
   $('title-btn').hidden = !titleBlock;
   $('key-title').style.display = titleBlock ? '' : 'none';
@@ -1898,7 +2504,7 @@
     try {
       brand.logo = await readLogo(file);
       brand.logoName = file.name.slice(0, 80);
-      brandNote.textContent = BRAND_NOTE;
+      brandNote.textContent = T(BRAND_NOTE);
       applyBrand();
     } catch (error) {
       brandNote.dataset.error = '1';
@@ -1927,18 +2533,26 @@
   const signFontSelect = $('brand-sign-font');
   const signFontFound = detectSignFonts();
   const signFontGroups = {};
+  const signFontOptions = [];
   for (const [group, label] of Object.entries(SIGN_FONT_GROUPS)) {
     signFontGroups[group] = document.createElement('optgroup');
-    signFontGroups[group].label = label;
+    signFontGroups[group].label = T(label);
     signFontSelect.append(signFontGroups[group]);
   }
   for (const [key, { group, label, family }] of Object.entries(SIGN_FONTS)) {
     const found = signFontFound[key];
-    const option = new Option(`${label} · ${found || 'Not installed'}`, key);
+    const option = new Option(`${T(label)} · ${found || T('Not installed')}`, key);
     option.style.fontFamily = family;
     // A missing style would only fall back to a generic font, so disable it; a previously saved choice stays visible.
     option.disabled = !found && key !== brand.signFont;
     signFontGroups[group].append(option);
+    signFontOptions.push({ option, key, label });
+  }
+  function refreshSignFontLabels() {
+    for (const [group, el] of Object.entries(signFontGroups)) el.label = T(SIGN_FONT_GROUPS[group]);
+    for (const { option, key, label } of signFontOptions) {
+      option.textContent = `${T(label)} · ${signFontFound[key] || T('Not installed')}`;
+    }
   }
   signFontSelect.addEventListener('change', (event) => {
     brand.signFont = event.target.value;
@@ -1951,7 +2565,7 @@
     brand.logoName = '';
     brand.sign = '';
     brandNote.removeAttribute('data-error');
-    brandNote.textContent = BRAND_NOTE;
+    brandNote.textContent = T(BRAND_NOTE);
     applyBrand();
   });
   syncBrand();
@@ -2010,7 +2624,6 @@
     else if (key === '0' || event.code === 'Digit0' || event.code === 'Numpad0') cycleZoom();
   });
 
-  const params = new URLSearchParams(location.search || location.hash.replace(/^#/, '?'));
   // ?title=0 hides the in-diagram title on open, for sharing a title-less version directly.
   if (titleBlock && params.get('title') === '0') {
     titleHidden = true;
@@ -2085,7 +2698,7 @@
     const hint = $('source-hint');
     if (!hint) return;
     const count = textEdits.size;
-    hint.textContent = extra || (count ? `Edited ${count} label(s), lost on reload; copy or download the .d2 with edits` : '');
+    hint.textContent = extra || (count ? T('Edited {count} label(s), lost on reload; copy or download the .d2 with edits', { count }) : '');
   }
 
   function closeEditor(commit = true) {
@@ -2165,7 +2778,7 @@
       const content = sourceWithEdits();
       try {
         await navigator.clipboard.writeText(content);
-        updateSourceHint('Copied (with current text edits)');
+        updateSourceHint(T('Copied (with current text edits)'));
       } catch (error) {
         const area = document.createElement('textarea');
         area.value = content;
@@ -2173,7 +2786,7 @@
         area.select();
         const copied = document.execCommand('copy');
         area.remove();
-        updateSourceHint(copied ? 'Copied (with current text edits)' : `Copy failed: ${error.message}`);
+        updateSourceHint(copied ? T('Copied (with current text edits)') : T('Copy failed: {message}', { message: error.message }));
       }
       setTimeout(() => updateSourceHint(), 2000);
     });
@@ -2186,7 +2799,7 @@
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-      updateSourceHint('Downloaded .d2 (with current text edits)');
+      updateSourceHint(T('Downloaded .d2 (with current text edits)'));
       setTimeout(() => updateSourceHint(), 2000);
     });
   }
@@ -2198,6 +2811,36 @@
   if (!document.fullscreenEnabled) $('full').hidden = true;
   setZoom('fill');
   requestAnimationFrame(tick);
+
+  // Runtime UI language switch: translates page chrome, keeps the diagram language on #frame / exports unchanged.
+  function applyUiLanguage(next) {
+    uiLang = UI_LANGS.includes(next) ? next : 'en';
+    document.documentElement.lang = uiLang;
+    $('ui-lang').value = uiLang;
+    applyStaticUi();
+    syncLook();
+    syncBrand();
+    syncTitleBtn();
+    $('play-label').textContent = T(playing ? 'Pause' : 'Play');
+    $('full-label').textContent = T(document.fullscreenElement ? 'Exit fullscreen' : 'Fullscreen');
+    setZoom(stage.dataset.zoom || 'fill');
+    render();
+    refreshSignFontLabels();
+    brandNote.removeAttribute('data-error');
+    brandNote.textContent = T(BRAND_NOTE);
+    updateSourceHint();
+    if (openPop && POPS[openPop] === 'look-panel') {
+      const panel = $('look-panel');
+      $('look-title').textContent = panel.dataset.mode === 'single' ? T(LOOK_GROUPS[panel.dataset.group]) : T('Appearance');
+    }
+  }
+  $('ui-lang').addEventListener('change', (event) => {
+    const next = UI_LANGS.includes(event.target.value) ? event.target.value : 'en';
+    if (!selftestRun) {
+      try { localStorage.setItem(UI_LANG_KEY, next); } catch (error) { /* Keep working when storage is unavailable */ }
+    }
+    applyUiLanguage(next);
+  });
 
   // ---------- Download ----------
   const encoder = new TextEncoder();
@@ -2232,7 +2875,7 @@
       const img = await new Promise((resolve, reject) => {
         const el = new Image();
         el.onload = () => resolve(el);
-        el.onerror = () => reject(new Error('SVG could not be loaded as an image'));
+        el.onerror = () => reject(new Error(T('SVG could not be loaded as an image')));
         el.src = url;
       });
       const canvas = document.createElement('canvas');
@@ -2247,7 +2890,7 @@
       }
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       return await new Promise((resolve, reject) => {
-        const done = (blob) => (blob ? resolve(blob) : reject(new Error('Canvas export failed')));
+        const done = (blob) => (blob ? resolve(blob) : reject(new Error(T('Canvas export failed'))));
         if (quality === undefined) canvas.toBlob(done, type);
         else canvas.toBlob(done, type, quality);
       });
@@ -2445,7 +3088,7 @@
   }
 
   async function makeGif({ maxSide = GIF_MAX_SIDE, frames: frameOverride, fps = GIF_FPS, onProgress } = {}) {
-    if (mode !== 'animated') throw new Error('Switch to Animated mode first');
+    if (mode !== 'animated') throw new Error(T('Switch to Animated mode first'));
     const totalFrames = frameOverride || Math.max(2, Math.round((data.interval / 1000) * fps));
     const wasPlaying = playing;
     const scale = Math.min(1, maxSide / Math.max(canvas.width, canvas.height));
@@ -2462,7 +3105,7 @@
         const img = await new Promise((resolve, reject) => {
           const el = new Image();
           el.onload = () => resolve(el);
-          el.onerror = () => reject(new Error('GIF frame could not be loaded as an image'));
+          el.onerror = () => reject(new Error(T('GIF frame could not be loaded as an image')));
           el.src = url;
         });
         if (!PRESETS[presetIndex].transparent) {
@@ -2586,48 +3229,56 @@
     const buttons = [...document.querySelectorAll('[data-act]')];
     buttons.forEach((b) => { b.disabled = true; });
     hint.classList.remove('ok');
-    hint.textContent = 'Exporting…';
+    hint.textContent = T('Exporting…');
     const sfx = renderer === 'sketch' ? '-sketch' : '';
     try {
       if (action === 'svg') {
         save(new Blob([svgOf(board)], { type: 'image/svg+xml;charset=utf-8' }), `${board.slug}${sfx}.svg`);
-        hint.textContent = `Saved ${board.slug}${sfx}.svg`;
+        hint.textContent = T('Saved {file}', { file: `${board.slug}${sfx}.svg` });
       } else if (action.startsWith('png')) {
         const scale = Number(action.slice(3));
         const blob = await toPng(svgOf(board), scale);
         save(blob, `${board.slug}${sfx}@${scale}x.png`);
-        hint.textContent = `Saved ${board.slug}${sfx}@${scale}x.png (${board.width * scale}×${board.height * scale})`;
+        hint.textContent = T('Saved {file} ({w}×{h})', {
+          file: `${board.slug}${sfx}@${scale}x.png`,
+          w: board.width * scale,
+          h: board.height * scale,
+        });
       } else if (action === 'webp' || action === 'jpg') {
         const isJpg = action === 'jpg';
         const ext = isJpg ? 'jpg' : 'webp';
         const type = isJpg ? 'image/jpeg' : 'image/webp';
         const blob = await toRaster(svgOf(board), 2, type, 0.92, isJpg);
-        if (blob.type !== type) throw new Error(`This browser does not support exporting ${ext.toUpperCase()}`);
+        if (blob.type !== type) throw new Error(T('This browser does not support exporting {ext}', { ext: ext.toUpperCase() }));
         save(blob, `${board.slug}${sfx}@2x.${ext}`);
-        hint.textContent = `Saved ${board.slug}${sfx}@2x.${ext} (${board.width * 2}×${board.height * 2})`;
+        hint.textContent = T('Saved {file} ({w}×{h})', {
+          file: `${board.slug}${sfx}@2x.${ext}`,
+          w: board.width * 2,
+          h: board.height * 2,
+        });
       } else if (action === 'zip-svg') {
         const blob = zip(boards.map((b) => ({ name: `${b.slug}${sfx}.svg`, data: encoder.encode(svgOf(b)) })));
         save(blob, `${data.fileName}${sfx}-svg.zip`);
-        hint.textContent = `Saved ${boards.length} SVG file(s)`;
+        hint.textContent = T('Saved {count} SVG file(s)', { count: boards.length });
       } else if (action === 'zip-png') {
         const files = await Promise.all(boards.map(async (b) => ({
           name: `${b.slug}${sfx}@2x.png`,
           data: new Uint8Array(await (await toPng(svgOf(b), 2)).arrayBuffer()),
         })));
         save(zip(files), `${data.fileName}${sfx}-png.zip`);
-        hint.textContent = `Saved ${boards.length} PNG file(s)`;
+        hint.textContent = T('Saved {count} PNG file(s)', { count: boards.length });
       } else if (action === 'anim') {
         save(new Blob([withSvgLang(brandText(lineText(borderText(paintText(titleText(variant().animatedFile))))))], { type: 'image/svg+xml;charset=utf-8' }), `${data.fileName}${sfx}-animated.svg`);
-        hint.textContent = 'Saved animated SVG';
+        hint.textContent = T('Saved animated SVG');
       } else if (action === 'gif') {
-        hint.textContent = 'Generating GIF…';
-        const blob = await makeGif({ onProgress: (done, sum) => { hint.textContent = `Generating GIF… ${done}/${sum}`; } });
+        hint.textContent = T('Generating GIF…');
+        const blob = await makeGif({ onProgress: (done, sum) => { hint.textContent = T('Generating GIF… {done}/{sum}', { done, sum }); } });
         save(blob, `${data.fileName}${sfx}.gif`);
-        hint.textContent = `Saved ${data.fileName}${sfx}.gif (${Math.round(blob.size / 1024)} KB)`;
+        hint.textContent = T('Saved {file} ({size})', { file: `${data.fileName}${sfx}.gif`, size: `${Math.round(blob.size / 1024)} KB` });
       }
       hint.classList.add('ok');
     } catch (error) {
-      hint.textContent = `Export failed: ${error.message}`;
+      hint.textContent = T('Export failed: {message}', { message: error.message });
     } finally {
       buttons.forEach((b) => { b.disabled = false; });
     }
@@ -2675,7 +3326,7 @@
       show(0);
       const staticAnims = svg.getAnimations({ subtree: true }).length;
       lines.push(`static:${staticAnims === 0 ? 'ok' : 'fail'}(anims=${staticAnims})`);
-      // Diagram language lives on the diagram frame (the page chrome stays English) and must be carried by exports.
+      // Diagram language lives on the diagram frame (independent of the page chrome language) and must be carried by exports.
       const langOk = frame.getAttribute('lang') === (data.lang || 'en')
         && svgOf(boards[0]).includes(`lang="${data.lang || 'en'}"`);
       lines.push(`lang:${langOk ? 'ok' : 'fail'}(${data.lang || 'en'})`);
@@ -2699,9 +3350,14 @@
       // Border styles: cycle through each and inspect a normal node (non-container) for stroke and shadow; exports follow; switching back to Card restores everything.
       // In ER diagrams the probe is a sql-table: tables keep a light body and dark text; dark-fill presets must not apply to the table body and font color must not be rewritten.
       const isPrim = (el) => ['rect', 'path', 'ellipse', 'polygon', 'circle'].includes(el.localName) && !el.classList.contains('class_header');
-      // markdown / text shapes (such as an in-canvas title block) have an empty g.shape with no primitives to stroke; skip them when looking for a real card.
+      // markdown / text shapes (such as an in-canvas title block) and sequence phase backgrounds are structural and keep their original paint; skip them when looking for a real card.
+      const titleProbeClasses = new Set((data.titleBlock && data.titleBlock.classes) || []);
       const probeShape = [...svg.querySelectorAll('g.shape')]
-        .find((s) => ![...s.parentNode.classList].some((c) => containerSet.has(c)) && [...s.children].some(isPrim));
+        .find((s) => {
+          const classes = [...s.parentNode.classList];
+          if (classes.some((c) => containerSet.has(c) || titleProbeClasses.has(c) || c === 'seq_group')) return false;
+          return [...s.children].some(isPrim);
+        });
       const probeEl = probeShape && [...probeShape.children].find(isPrim);
       const probeIsTable = Boolean(probeShape && probeShape.querySelector('.class_header'));
       const shadowCount = () => svg.querySelectorAll('g.shape[filter]').length;
@@ -2992,6 +3648,26 @@
       } else {
         lines.push('title:none');
       }
+
+      // UI language switch: translates page chrome in all four languages, keeps the diagram language / export lang, and restores cleanly.
+      const i18nProblems = [];
+      const uiExpect = { en: 'Export', 'zh-CN': '导出', ja: 'エクスポート', ko: '내보내기' };
+      const diagramLang = data.lang || 'en';
+      const diagramTitle = data.title;
+      for (const lang of UI_LANGS) {
+        $('ui-lang').value = lang;
+        $('ui-lang').dispatchEvent(new Event('change'));
+        if (document.documentElement.lang !== lang) i18nProblems.push(`${lang}:html`);
+        if ($('dl-title').textContent !== uiExpect[lang]) i18nProblems.push(`${lang}:title=${$('dl-title').textContent}`);
+        if (frame.lang !== diagramLang) i18nProblems.push(`${lang}:frame-lang=${frame.lang}`);
+        if ($('title').textContent !== diagramTitle) i18nProblems.push(`${lang}:diagram-title`);
+        if (!svgOf(boards[0]).includes(`lang="${diagramLang}"`)) i18nProblems.push(`${lang}:export-lang`);
+        if (lang === 'zh-CN' && (!/^背景：/.test($('look-bg').title) || $('title-btn').title.indexOf('标题') !== 0)) i18nProblems.push('zh-CN:attrs');
+      }
+      $('ui-lang').value = 'en';
+      $('ui-lang').dispatchEvent(new Event('change'));
+      if (document.documentElement.lang !== 'en' || $('dl-title').textContent !== 'Export' || $('look-bg').title !== 'Background: Mist (B)') i18nProblems.push('restore');
+      lines.push(`i18n:${i18nProblems.length ? 'fail' : 'ok'}(${i18nProblems.length ? i18nProblems.join(',') : 'en,zh-CN,ja,ko,restore'})`);
 
       const formatProblems = [];
       try {
