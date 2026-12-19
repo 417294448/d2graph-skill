@@ -1,27 +1,51 @@
 # 模板: 跨角色流程图 / 泳道图 (swimlane)
 # 回答: 一件事涉及哪些角色/部门、每个角色负责哪几步、交接点在哪
-# 适用: 跨部门协作流程、端到端业务流程（下单到收货）、客服工单流转、职责划分
-# 预算: 2–5 个角色，每个角色 1–4 个步骤；总步骤 ≤ 16
+# 适用: 跨部门协作流程、端到端业务流程（下单到收货）、客服工单流转、故障应急、职责划分
+# 预算: 2–5 条泳道，每个角色 1–4 个步骤；总步骤 ≤ 14
 # 改写:
-#   - 保留 classes 块，只改 vars 与正文
-#   - 布局固定 layout-engine: dagre + direction: right：角色容器排成横向泳道，时间从左往右推进（ELK 会把角色顺序打乱）
-#   - 每个角色一个容器，按首次出场顺序书写；步骤之间用一条主线串起来（class: main），交接连线可加标签说明交付物
-#   - 同一角色在流程中多次出场时，步骤仍放在同一容器里，该泳道会被拉长覆盖多个时间段（属正常）
-#   - 限制：泳道上下次序由布局决定，不保证与书写顺序一致；判断分支 ≤ 2 个，复杂分支改用 flowchart 模板
+#   - 保留 vars 与 classes，只改 title / description、header 与正文；布局固定 dagre（ELK 会把角色顺序打乱），pad 保持 24
+#   - 画布顶部保留 header 标题块（markdown，near: top-center，透明无边框）：一级标题写图名（可附英文名），
+#     下一行用 → 串起主线摘要（≤ 60 字）；vars.title 与 header 标题保持一致，导出的图片因此自带标题与摘要
+#   - 正文用 swimlanes 容器承载：grid-rows 等于泳道数、grid-columns: 1、grid-gap: 0；
+#     每条泳道一个子容器，按从上到下的书写顺序排列，class 在 lane_light / lane_tint 间交替形成斑马纹
+#   - direction: right 写在 lane_light / lane_tint 类里，让泳道内节点从左到右排列；不要把节点散放在容器外
+#   - 每条泳道写 label.near: top-left，泳道名贴左上角（标签写成 "1. 客服团队" 这类编号 + 角色名，≤ 8 字），
+#     避免与居中的连线标签打架
+#   - 节点 class：start 起点椭圆、end 终点椭圆、core 关键步骤（靛蓝描边）、step 常规步骤、
+#     decision 判断菱形（标签以"？"结尾）、doc 产出物/复盘；同一泳道最多 1 个判断节点
+#   - start / end 椭圆标签 ≤ 6 字：椭圆随文字等比放大，长标签会撑出巨大椭圆并挤占整条泳道
+#   - 连线 class：main 主流程顺向（靛蓝实线）、alt 备选分支（紫色虚线）、warn 异常回退（红色虚线）、
+#     notify 恢复或完成后的通知闭环（青绿实线）；标签带步骤编号（1.、2.、3a.、3b.）
+#   - 同泳道内若两个节点之间没有可见连线，用 `style.opacity: 0` 的隐藏连线固定左右顺序（如下方 report -> close），
+#     否则 dagre 可能重叠或颠倒；跨泳道连线用 `泳道.节点` 引用
+#   - 布局后 build.mjs 会把同一泳道内的卡片垂直居中对齐，把跨泳道且水平投影重叠的卡片按竖列水平居中对齐；
+#     只有一条可见连线（隐藏连线不计）的卡片优先从边中点接入（椭圆为上下左右极点，菱形优先顶点），走不通才回退其它边界端口
+#   - 可见连线由 build.mjs 的 routeSwimlaneOrthogonal 自动重算：能拉直线就用直线，菱形优先从空闲顶点出入，
+#     其余为避开卡片、少拐弯、不交叉不共点的圆角直角折线；绕成 Z / U 形的若满足 15°–75°、不压卡片、不交叉、
+#     端点不拥挤则拉成斜直线（如 3b 分支），不必强行改成圆角直角折线；不要手写 route / 连线样式；
+#     隐藏连线不参与重算
+#   - 判断分支 ≤ 2 个，复杂分支改用 flowchart 模板
 
 vars: {
   d2-config: {
     layout-engine: dagre
     theme: 0
     dark-theme: 200
+    pad: 24
     theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
     dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
-    title: 电商订单履约流程
-    description: 客户下单后，销售、财务、仓库依次接力，直到客户确认收货
-    data: {
-      root: "履约流程|客户 → 销售审核 → 财务确认收款 → 仓库拣货发货 → 客户签收；收款异常退回销售跟进"
-    }
+    title: 线上故障应急响应流程
+    description: 客服受理反馈，值班 SRE 定位止损，技术负责人决策回滚或热修复，验证恢复后通知闭环并复盘
   }
+}
+
+# ---- 标题与流程摘要块（导出图片自带）----
+header: |md
+  # 线上故障应急响应流程 (Incident Response Swimlane)
+  客服受理反馈 → 值班 SRE 定位止损 → 技术负责人决策（回滚或热修复）→ 验证恢复 → 通知闭环与复盘改进
+| {
+  near: top-center
+  style: {fill: transparent; stroke-width: 0}
 }
 
 style: {
@@ -31,52 +55,85 @@ style: {
   border-radius: 12
 }
 
-# ---- 统一样式（所有模板共用，保持不变）----
+# ---- 泳道图专用样式（斑马纹泳道 + 描边卡片）----
 classes: {
-  actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
-  entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
-  core: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"; bold: true}}
-  store: {shape: cylinder; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
-  queue: {shape: queue; style: {fill: "#FFE7CB"; stroke-width: 0; border-radius: 20; font-color: "#9E2146"}}
-  ext: {shape: cloud; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
-  muted: {style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
-  start: {shape: oval; style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 20; shadow: true; font-color: "#6772E5"}}
-  decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
-  io: {shape: parallelogram; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
-  doc: {shape: page; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
-  table: {style: {fill: "#E6EBF1"; stroke: "#FFFFFF"; stroke-width: 1; border-radius: 12; font-color: "#6772E5"; bold: true}}
+  lane_light: {
+    direction: right
+    style: {fill: "#FFFFFF"; stroke: "#CBD6E0"; stroke-width: 1; border-radius: 0; font-color: "#525F7F"; font-size: 15; bold: true}
+  }
+  lane_tint: {
+    direction: right
+    style: {fill: "#F6F9FC"; stroke: "#CBD6E0"; stroke-width: 1; border-radius: 0; font-color: "#525F7F"; font-size: 15; bold: true}
+  }
+  start: {shape: oval; style: {fill: "#FFFFFF"; stroke: "#6772E5"; stroke-width: 2; shadow: true; font-color: "#6772E5"; bold: true}}
+  end: {shape: oval; style: {fill: "#E6F4F1"; stroke: "#0E7C86"; stroke-width: 2; font-color: "#0E7C86"; bold: true}}
+  step: {shape: rectangle; style: {fill: "#FFFFFF"; stroke: "#CBD6E0"; stroke-width: 1; border-radius: 8; shadow: true; font-color: "#525F7F"}}
+  core: {shape: rectangle; style: {fill: "#FFFFFF"; stroke: "#6772E5"; stroke-width: 2; border-radius: 8; shadow: true; font-color: "#6772E5"; bold: true}}
+  decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke: "#7939A8"; stroke-width: 1; font-color: "#7939A8"; bold: true}}
+  doc: {shape: page; style: {fill: "#FFF9C9"; stroke: "#D97706"; stroke-width: 1; font-color: "#9D341E"; bold: true}}
   main: {style: {stroke: "#6772E5"; stroke-width: 2; animated: true}}
-  data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
-  event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
-  async: {style: {stroke: "#8A94A6"; stroke-dash: 3}}
-  back: {style: {stroke: "#0E7C86"; stroke-width: 2}}
-  warn: {style.stroke: "#D14343"}
+  alt: {style: {stroke: "#7939A8"; stroke-width: 2; stroke-dash: 4}}
+  warn: {style: {stroke: "#D14343"; stroke-width: 2; stroke-dash: 3}}
+  notify: {style: {stroke: "#0E7C86"; stroke-width: 2}}
 }
 
-direction: right
+swimlanes: {
+  label: ""
+  grid-rows: 4
+  grid-columns: 1
+  grid-gap: 0
+  style: {fill: "#FFFFFF"; stroke: "#CBD6E0"; stroke-width: 2; border-radius: 10}
 
-customer: 客户 {
-  order: 提交订单 {class: start}
-  receive: 确认收货 {class: start}
+  customer: "1. 客服团队" {
+    class: lane_light
+    label.near: top-left
+    report: "收到用户反馈" {class: start}
+    close: "关闭工单" {class: end}
+
+    # 隐藏连线：固定起止节点左右顺序
+    report -> close: {style.opacity: 0}
+  }
+
+  sre: "2. 值班 SRE" {
+    class: lane_tint
+    label.near: top-left
+    triage: "故障定位与初步止损" {class: core}
+    mitigate: "热修复 / 降级限流" {class: step}
+    verify: "验证是否恢复？" {class: decision}
+
+    # 隐藏连线：固定三节点从左到右排列，避免被回退环路颠倒顺序
+    triage -> mitigate: {style.opacity: 0}
+    mitigate -> verify: "5b. 修复完成" {class: alt}
+  }
+
+  lead: "3. 技术负责人" {
+    class: lane_light
+    label.near: top-left
+    decide: "需要回滚？" {class: decision}
+    review: "故障复盘与改进" {class: doc}
+
+    decide -> review: {style.opacity: 0}
+  }
+
+  ops: "4. 发布运维" {
+    class: lane_tint
+    label.near: top-left
+    rollback: "执行版本回滚" {class: core}
+  }
+
+  # ---- 跨泳道交接 ----
+  customer.report -> sre.triage: "1. 派发故障工单" {class: main}
+  sre.triage -> lead.decide: "2. 上报影响面与根因" {class: main}
+
+  lead.decide -> ops.rollback: "3a. 是（变更引发）" {class: main}
+  lead.decide -> sre.mitigate: "3b. 否（非发布问题）" {class: alt}
+
+  ops.rollback -> sre.verify: "4. 回滚完成" {class: main}
+
+  # 验证失败：红色虚线回退
+  sre.verify -> sre.triage: "未恢复：升级或重新止损" {class: warn}
+
+  # 验证恢复：通知用户与归档复盘双线收尾
+  sre.verify -> customer.close: "6a. 已恢复：通知用户" {class: notify}
+  sre.verify -> lead.review: "6b. 已恢复：归档复盘" {class: main}
 }
-
-sales: 销售 {
-  review: 审核订单
-  follow: 跟进异常
-}
-
-finance: 财务 {
-  paid: 收款到账？ {class: decision}
-}
-
-warehouse: 仓库 {
-  pick: 拣货打包
-  ship: 发货出库 {class: core}
-}
-
-customer.order -> sales.review: 订单 {class: main}
-sales.review -> finance.paid {class: main}
-finance.paid -> warehouse.pick: 是 {class: main}
-finance.paid -> sales.follow: 否 {class: async}
-warehouse.pick -> warehouse.ship {class: main}
-warehouse.ship -> customer.receive: 物流单号 {class: main}

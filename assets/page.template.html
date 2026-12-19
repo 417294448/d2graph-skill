@@ -2609,7 +2609,9 @@
       // 边框风格：逐个切换，取一个普通节点（非容器）看描边与阴影；导出跟随当前风格；切回卡片后原样恢复。
       // ER 图里探针是 sql-table：表格保持浅底深字，深色填充预设不得套上表体，字色不得被改写。
       const isPrim = (el) => ['rect', 'path', 'ellipse', 'polygon', 'circle'].includes(el.localName) && !el.classList.contains('class_header');
-      const probeShape = [...svg.querySelectorAll('g.shape')].find((s) => ![...s.parentNode.classList].some((c) => containerSet.has(c)));
+      // markdown / text 形状（如画布内标题块）的 g.shape 是空的，没有可描边的图元，跳过它们找真正的卡片。
+      const probeShape = [...svg.querySelectorAll('g.shape')]
+        .find((s) => ![...s.parentNode.classList].some((c) => containerSet.has(c)) && [...s.children].some(isPrim));
       const probeEl = probeShape && [...probeShape.children].find(isPrim);
       const probeIsTable = Boolean(probeShape && probeShape.querySelector('.class_header'));
       const shadowCount = () => svg.querySelectorAll('g.shape[filter]').length;

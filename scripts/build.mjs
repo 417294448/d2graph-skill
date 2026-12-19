@@ -2,7 +2,7 @@
 // 构建单张架构图页面（每次一张图，产物附只读 D2 源码面板）
 // 输入 .d2 只允许 root 一个画板，可放在系统临时目录，不落地到工作区。
 // 用法: node scripts/build.mjs <input.d2> <output.html> [--animated]
-//         [--interval 2600] [--duration 400] [--pad 40]
+//         [--interval 2600] [--duration 400] [--pad 40]（不传时读取 vars.d2-config.pad）
 //         [--theme 0] [--dark-theme 200] [--layout elk|dagre|tala]
 // 页面同时内嵌静态与动态两份图，默认打开静态图（无连线流动、无图标传输）；
 // 加 --animated 则默认打开动态图。页面内可随时切换 静态 / 动态、SVG / Sketch 渲染模式、画布背景预设、方框边框风格与连线划线风格。
@@ -66,7 +66,6 @@ const outputPath = path.resolve(outputArg);
 const templatePath = path.join(skillRoot, 'assets', 'page.template.html');
 const interval = Number(flags.interval ?? 2600);
 const duration = Number(flags.duration ?? 400);
-const pad = Number(flags.pad ?? 40);
 const theme = Number(flags.theme ?? 0);
 const darkTheme = Number(flags['dark-theme'] ?? 200);
 const maxShapesPerBoard = 100;
@@ -97,6 +96,9 @@ const template = readFileSync(templatePath, 'utf8');
 // 未传 --layout 时沿用 .d2 里 vars.d2-config.layout-engine 的声明（如流程图模板用 dagre），都没有则用 elk。
 const declaredLayout = (source.match(/^\s*layout-engine:\s*(elk|dagre|tala)\b/m) || [])[1];
 const layout = String(flags.layout ?? declaredLayout ?? 'elk');
+// 未传 --pad 时沿用 vars.d2-config.pad（如泳道模板用 24），都没有则用 40。
+const declaredPad = (source.match(/^\s*pad:\s*(\d+)\s*$/m) || [])[1];
+const pad = Number(flags.pad ?? declaredPad ?? 40);
 
 function collectBoards(board, parts, kind, out) {
   out.push({
@@ -383,6 +385,809 @@ function alignLayeredRows(diagram) {
   }
 }
 
+// 泳道图识别：外层容器下的直接子容器为等宽、竖向排列的泳道，泳道内叶子节点之间存在连线。
+// 分层架构等图虽然也是等宽容器竖排，但连线只连到容器本身，不会命中这里的叶子连线条件。
+function swimlaneLayout(diagram) {
+  const shapes = diagram.shapes || [];
+  const conns = diagram.connections || [];
+  if (shapes.length < 3 || !conns.length) return null;
+  const directChildren = (id) => shapes.filter((s) => s.id && s.id.startsWith(`${id}.`) && !s.id.slice(id.length + 1).includes('.'));
+  const hasChild = (id) => shapes.some((s) => s.id && s.id.startsWith(`${id}.`));
+  for (const outer of shapes) {
+    if (!outer.id || !outer.pos || !outer.width || !outer.height) continue;
+    const laneBoxes = directChildren(outer.id).filter((shape) => hasChild(shape.id));
+    if (laneBoxes.length < 2) continue;
+    const lanes = laneBoxes
+      .map((container) => ({ container, leaves: directChildren(container.id).filter((k) => !hasChild(k.id) && k.pos && k.width && k.height) }))
+      .filter((lane) => lane.leaves.length);
+    if (lanes.length < 2) continue;
+    const base = lanes[0].container;
+    if (!lanes.every((lane) => Math.abs(lane.container.pos.x - base.pos.x) <= 2 && Math.abs(lane.container.width - base.width) <= 2)) continue;
+    const sorted = lanes.slice().sort((a, b) => a.container.pos.y - b.container.pos.y);
+    let stacked = true;
+    for (let i = 1; i < sorted.length; i += 1) {
+      if (sorted[i].container.pos.y < sorted[i - 1].container.pos.y + sorted[i - 1].container.height - 2) {
+        stacked = false;
+        break;
+      }
+    }
+    if (!stacked) continue;
+    const leaves = sorted.flatMap((lane) => lane.leaves);
+    const leafIds = new Set(leaves.map((leaf) => leaf.id));
+    const connections = conns.filter((c) => leafIds.has(c.src) && leafIds.has(c.dst) && c.src !== c.dst);
+    if (!connections.length) continue;
+    return { outer, lanes: sorted, leaves, connections };
+  }
+  return null;
+}
+
+// 泳道图连线：dagre 原生只给曲线/斜直线；D2 渲染器对无 isCurve 的正交折线会按 ELK 原生圆角直角折线绘制。
+// 这里在稀疏正交网格上为每条可见跨节点连线做带拐弯代价的最短路，避开卡片（留 12px 间距）并限制在外层容器内。
+// 同一形状的多条连线按端口使用次数加罚，尽量从不同边/不同顶点进出，避免共线重叠与标签叠在一起。
+function routeSwimlaneOrthogonal(diagram) {
+  const swim = swimlaneLayout(diagram);
+  if (!swim) return;
+  const { outer, lanes, leaves, connections } = swim;
+  const PAD = 12;
+  const MARGIN = 8;
+  const BEND = 60; // 每次拐弯约等于多走 60px：宁可稍绕远也少拐弯
+  // 共用端点比交叉更难读（看上去像一条线拐弯接着走），罚分高于 CROSS_PENALTY；
+  // 这样拆线重布时先让出端点的线会暂时交叉，下一轮交叉方再自行绕开，逐步收敛到既不共点也不交叉的布局。
+  const PORT_PENALTY = 320;
+  const NEAR_PORT = 28; // 同一形状上两端口相距不足该值时按半个端口罚分，避免几条线挤在一个顶点附近
+  const OVERLAP_PENALTY = 2.5;
+  const NEAR_GAP = 16;
+  const NEAR_PENALTY = 1.5;
+  const CROSS_PENALTY = 260; // 每穿过一条已布连线的代价，约等于多绕 260px
+  // 菱形从斜边中段出入的代价：顶点空闲时多绕约 100px 也优先走顶点；但不值得为接顶点多拐两次弯（2×BEND），
+  // 顶点被占或要多拐弯时仍接斜边（如同一行的直线接入）。
+  const DIAMOND_EDGE_PENALTY = 100;
+  const REROUTE_PASSES = 3;
+  const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // 上、右、下、左
+  const OPP = [2, 3, 0, 1];
+  const inner = {
+    left: Math.round(outer.pos.x + MARGIN),
+    right: Math.round(outer.pos.x + outer.width - MARGIN),
+    top: Math.round(outer.pos.y + MARGIN),
+    bottom: Math.round(outer.pos.y + outer.height - MARGIN),
+  };
+  const rectOf = (shape) => ({
+    left: Math.round(shape.pos.x),
+    top: Math.round(shape.pos.y),
+    right: Math.round(shape.pos.x + shape.width),
+    bottom: Math.round(shape.pos.y + shape.height),
+  });
+  // 泳道卡片对齐：
+  // 1) 同一泳道内的卡片垂直中心对齐到泳道中线（dagre 会因连线/标签把个别卡片顶偏，如热修复卡片）；
+  // 2) 跨泳道且水平投影明显重叠的卡片视为一列，尽量把这一列的卡片水平中心对齐到该列并集的中心。
+  const alignSwimlaneCards = () => {
+    const laneOf = new Map();
+    for (const lane of lanes) {
+      const laneTop = Math.round(lane.container.pos.y);
+      const laneBottom = Math.round(lane.container.pos.y + lane.container.height);
+      const centerY = (laneTop + laneBottom) / 2;
+      for (const leaf of lane.leaves) {
+        laneOf.set(leaf.id, lane);
+        const nextY = Math.round(centerY - leaf.height / 2);
+        leaf.pos.y = Math.max(laneTop, Math.min(laneBottom - leaf.height, nextY));
+      }
+    }
+    const parent = new Map(leaves.map((leaf) => [leaf.id, leaf.id]));
+    const find = (id) => {
+      let cur = id;
+      while (parent.get(cur) !== cur) {
+        parent.set(cur, parent.get(parent.get(cur)));
+        cur = parent.get(cur);
+      }
+      return cur;
+    };
+    const union = (a, b) => {
+      const ra = find(a);
+      const rb = find(b);
+      if (ra !== rb) parent.set(ra, rb);
+    };
+    for (let i = 0; i < leaves.length; i += 1) {
+      const a = leaves[i];
+      const ar = rectOf(a);
+      for (let j = i + 1; j < leaves.length; j += 1) {
+        const b = leaves[j];
+        if (laneOf.get(a.id) === laneOf.get(b.id)) continue;
+        const br = rectOf(b);
+        const overlap = Math.min(ar.right, br.right) - Math.max(ar.left, br.left);
+        if (overlap <= 0 || overlap < 0.25 * Math.min(ar.right - ar.left, br.right - br.left)) continue;
+        union(a.id, b.id);
+      }
+    }
+    const groups = new Map();
+    for (const leaf of leaves) {
+      const root = find(leaf.id);
+      if (!groups.has(root)) groups.set(root, []);
+      groups.get(root).push(leaf);
+    }
+    for (const group of groups.values()) {
+      if (group.length < 2) continue;
+      if (new Set(group.map((leaf) => laneOf.get(leaf.id))).size < 2) continue;
+      const rects = group.map((leaf) => rectOf(leaf));
+      const minLeft = Math.min(...rects.map((r) => r.left));
+      const maxRight = Math.max(...rects.map((r) => r.right));
+      const centerX = (minLeft + maxRight) / 2;
+      const moves = group.map((leaf) => ({ leaf, x: Math.round(centerX - leaf.width / 2) }));
+      if (moves.every(({ leaf, x }) => x === Math.round(leaf.pos.x))) continue;
+      const boundsOk = moves.every(({ leaf, x }) => {
+        const lane = laneOf.get(leaf.id);
+        return x >= lane.container.pos.x + 16 && x + leaf.width <= lane.container.pos.x + lane.container.width - 16;
+      });
+      if (!boundsOk) continue;
+      const nextX = new Map(leaves.map((leaf) => [leaf.id, leaf.pos.x]));
+      for (const { leaf, x } of moves) nextX.set(leaf.id, x);
+      let crowded = false;
+      for (const lane of lanes) {
+        const row = lane.leaves
+          .map((leaf) => ({ left: nextX.get(leaf.id), right: nextX.get(leaf.id) + leaf.width }))
+          .sort((a, b) => a.left - b.left);
+        for (let i = 1; i < row.length; i += 1) {
+          if (row[i].left < row[i - 1].right + 8) {
+            crowded = true;
+            break;
+          }
+        }
+        if (crowded) break;
+      }
+      if (crowded) continue;
+      for (const { leaf, x } of moves) leaf.pos.x = x;
+    }
+  };
+  alignSwimlaneCards();
+  const shapeById = new Map(leaves.map((shape) => [shape.id, shape]));
+  const usedPorts = new Map(); // 形状 id → 已被其它连线占用的端点坐标
+  const usedSegments = [];
+  const isDiamondVertex = (shape, port) => {
+    const r = rectOf(shape);
+    const cx = Math.round((r.left + r.right) / 2);
+    const cy = Math.round((r.top + r.bottom) / 2);
+    return (Math.abs(port.x - cx) <= 1 && (Math.abs(port.y - r.top) <= 1 || Math.abs(port.y - r.bottom) <= 1))
+      || (Math.abs(port.y - cy) <= 1 && (Math.abs(port.x - r.left) <= 1 || Math.abs(port.x - r.right) <= 1));
+  };
+  const vertexOnSide = (shape, dir) => {
+    const r = rectOf(shape);
+    const cx = Math.round((r.left + r.right) / 2);
+    const cy = Math.round((r.top + r.bottom) / 2);
+    return [{ x: cx, y: r.top }, { x: r.right, y: cy }, { x: cx, y: r.bottom }, { x: r.left, y: cy }][dir];
+  };
+  // dir 为端口所在一侧（0 上 1 右 2 下 3 左）。菱形斜边端口在同侧顶点还空着时再加两次拐弯的代价：
+  // 宁可绕成 Z 形去接顶点（随后由 straightenDetours 拉成斜直线），也不让箭头扎在斜边上。
+  const portCost = (shape, port, dir) => {
+    let cost = crowdCost(shape, port);
+    if (shape.type === 'diamond' && !isDiamondVertex(shape, port)) {
+      cost += DIAMOND_EDGE_PENALTY;
+      if (dir !== undefined && crowdCost(shape, vertexOnSide(shape, dir)) === 0) cost += 2 * BEND;
+    }
+    return cost;
+  };
+  const crowdCost = (shape, port) => {
+    let cost = 0;
+    for (const used of usedPorts.get(shape.id) || []) {
+      const d = Math.abs(used.x - port.x) + Math.abs(used.y - port.y);
+      if (d < 1) cost += PORT_PENALTY;
+      else if (d < NEAR_PORT) cost += PORT_PENALTY / 2;
+    }
+    return cost;
+  };
+  // 统计一步网格移动穿过了几条已布连线：交点落在本步终点（不含起点）才计数，连续走过网格节点时每个交点只算一次；
+  // 只碰到对方端点（共用端口、T 形接入）不算交叉。
+  const crossings = (x1, y1, x2, y2) => {
+    let count = 0;
+    // 从其它连线的端点（箭头尖 / 出发点）上经过，比交叉更难辨认，同样计一次
+    for (const ends of usedPorts.values()) {
+      for (const p of ends) {
+        const passes = x1 === x2
+          ? Math.abs(p.x - x1) <= 4 && (y1 < y2 ? p.y > y1 && p.y <= y2 : p.y < y1 && p.y >= y2)
+          : Math.abs(p.y - y1) <= 4 && (x1 < x2 ? p.x > x1 && p.x <= x2 : p.x < x1 && p.x >= x2);
+        if (passes) count += 1;
+      }
+    }
+    for (const seg of usedSegments) {
+      if (x1 === x2 && seg.y1 === seg.y2) {
+        const crossed = y1 < y2 ? seg.y1 > y1 && seg.y1 <= y2 : seg.y1 < y1 && seg.y1 >= y2;
+        if (crossed && x1 > Math.min(seg.x1, seg.x2) && x1 < Math.max(seg.x1, seg.x2)) count += 1;
+      } else if (y1 === y2 && seg.x1 === seg.x2) {
+        const crossed = x1 < x2 ? seg.x1 > x1 && seg.x1 <= x2 : seg.x1 < x1 && seg.x1 >= x2;
+        if (crossed && y1 > Math.min(seg.y1, seg.y2) && y1 < Math.max(seg.y1, seg.y2)) count += 1;
+      }
+    }
+    return count;
+  };
+  // 与已布连线同向且贴得太近的长度代价：完全共线按 OVERLAP_PENALTY，间距不足 NEAR_GAP 的平行段按 NEAR_PENALTY，
+  // 否则两条线几像素间距并行时肉眼像一条粗线，标签也会叠在一起。
+  const overlapCost = (x1, y1, x2, y2) => {
+    let total = 0;
+    for (const seg of usedSegments) {
+      let offset;
+      let lo;
+      let hi;
+      if (x1 === x2 && seg.x1 === seg.x2) {
+        offset = Math.abs(x1 - seg.x1);
+        lo = Math.max(Math.min(y1, y2), Math.min(seg.y1, seg.y2));
+        hi = Math.min(Math.max(y1, y2), Math.max(seg.y1, seg.y2));
+      } else if (y1 === y2 && seg.y1 === seg.y2) {
+        offset = Math.abs(y1 - seg.y1);
+        lo = Math.max(Math.min(x1, x2), Math.min(seg.x1, seg.x2));
+        hi = Math.min(Math.max(x1, x2), Math.max(seg.x1, seg.x2));
+      } else continue;
+      if (offset >= NEAR_GAP || hi <= lo) continue;
+      total += (hi - lo) * (offset === 0 ? OVERLAP_PENALTY : NEAR_PENALTY);
+    }
+    return total;
+  };
+  const boundaryY = (shape, rect, x, side) => {
+    const cx = (rect.left + rect.right) / 2;
+    const cy = (rect.top + rect.bottom) / 2;
+    const rx = (rect.right - rect.left) / 2;
+    const ry = (rect.bottom - rect.top) / 2;
+    if (shape.type === 'diamond') {
+      const hh = ry * (1 - Math.min(1, Math.abs(x - cx) / rx));
+      return side === 0 ? cy - hh : cy + hh;
+    }
+    if (shape.type === 'oval') {
+      const t = Math.min(1, Math.abs(x - cx) / rx);
+      const hh = ry * Math.sqrt(Math.max(0, 1 - t * t));
+      return side === 0 ? cy - hh : cy + hh;
+    }
+    return side === 0 ? rect.top : rect.bottom;
+  };
+  const boundaryX = (shape, rect, y, side) => {
+    const cx = (rect.left + rect.right) / 2;
+    const cy = (rect.top + rect.bottom) / 2;
+    const rx = (rect.right - rect.left) / 2;
+    const ry = (rect.bottom - rect.top) / 2;
+    if (shape.type === 'diamond') {
+      const hw = rx * (1 - Math.min(1, Math.abs(y - cy) / ry));
+      return side === 3 ? cx - hw : cx + hw;
+    }
+    if (shape.type === 'oval') {
+      const t = Math.min(1, Math.abs(y - cy) / ry);
+      const hw = rx * Math.sqrt(Math.max(0, 1 - t * t));
+      return side === 3 ? cx - hw : cx + hw;
+    }
+    return side === 3 ? rect.left : rect.right;
+  };
+  const portsOf = (shape, rect) => {
+    const ports = [];
+    for (const fraction of [0.25, 0.5, 0.75]) {
+      const x = Math.round(rect.left + (rect.right - rect.left) * fraction);
+      ports.push({ x, y: Math.round(boundaryY(shape, rect, x, 0)), dir: 0 });
+      ports.push({ x, y: Math.round(boundaryY(shape, rect, x, 2)), dir: 2 });
+      const y = Math.round(rect.top + (rect.bottom - rect.top) * fraction);
+      ports.push({ x: Math.round(boundaryX(shape, rect, y, 3)), y, dir: 3 });
+      ports.push({ x: Math.round(boundaryX(shape, rect, y, 1)), y, dir: 1 });
+    }
+    return ports;
+  };
+  // 四边中点 / 菱形四顶点：只有一条可见连线时优先用这些居中锚点（矩形/页面=边中点，菱形=顶点，椭圆=上下左右极点）。
+  const centerPorts = (shape, rect) => {
+    const cx = Math.round((rect.left + rect.right) / 2);
+    const cy = Math.round((rect.top + rect.bottom) / 2);
+    return [
+      { x: cx, y: Math.round(boundaryY(shape, rect, cx, 0)), dir: 0 },
+      { x: Math.round(boundaryX(shape, rect, cy, 1)), y: cy, dir: 1 },
+      { x: cx, y: Math.round(boundaryY(shape, rect, cx, 2)), dir: 2 },
+      { x: Math.round(boundaryX(shape, rect, cy, 3)), y: cy, dir: 3 },
+    ];
+  };
+  const dedupePorts = (ports) => {
+    const seen = new Set();
+    return ports.filter((port) => {
+      const key = `${port.x},${port.y},${port.dir}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+  const visible = connections.filter((c) => c.opacity !== 0 && shapeById.has(c.src) && shapeById.has(c.dst));
+  const visibleDegree = new Map();
+  for (const c of visible) {
+    visibleDegree.set(c.src, (visibleDegree.get(c.src) || 0) + 1);
+    visibleDegree.set(c.dst, (visibleDegree.get(c.dst) || 0) + 1);
+  }
+  // 在当前 usedPorts / usedSegments（其它连线）条件下为一条连线求最优折线，求不出时返回 null。
+  // relaxed=false 时，只有一条可见连线的卡片只用四边中点/菱形顶点；走不通再 relaxed=true 放开全部边界端口。
+  const routeOne = (connection, relaxed = false) => {
+    const src = shapeById.get(connection.src);
+    const dst = shapeById.get(connection.dst);
+    const srcRect = rectOf(src);
+    const dstRect = rectOf(dst);
+    const singleSrc = !relaxed && visibleDegree.get(src.id) === 1;
+    const singleDst = !relaxed && visibleDegree.get(dst.id) === 1;
+    const srcBase = singleSrc ? centerPorts(src, srcRect) : portsOf(src, srcRect);
+    const dstBase = singleDst ? centerPorts(dst, dstRect) : portsOf(dst, dstRect);
+    const srcPorts = srcBase.slice();
+    const dstPorts = dstBase.slice();
+    // 端口沿形状边界分布（菱形/椭圆按实际轮廓计算），并可滑动到对方端口坐标，保证同轴对齐、避免几像素的微小折角。
+    if (!singleSrc) {
+      for (const port of dstBase) {
+        if (port.dir === 0 || port.dir === 2) {
+          if (port.x > srcRect.left + 1 && port.x < srcRect.right - 1) {
+            srcPorts.push({ x: port.x, y: Math.round(boundaryY(src, srcRect, port.x, 0)), dir: 0 });
+            srcPorts.push({ x: port.x, y: Math.round(boundaryY(src, srcRect, port.x, 2)), dir: 2 });
+          }
+        } else if (port.y > srcRect.top + 1 && port.y < srcRect.bottom - 1) {
+          srcPorts.push({ x: Math.round(boundaryX(src, srcRect, port.y, 3)), y: port.y, dir: 3 });
+          srcPorts.push({ x: Math.round(boundaryX(src, srcRect, port.y, 1)), y: port.y, dir: 1 });
+        }
+      }
+    }
+    if (!singleDst) {
+      for (const port of srcBase) {
+        if (port.dir === 0 || port.dir === 2) {
+          if (port.x > dstRect.left + 1 && port.x < dstRect.right - 1) {
+            dstPorts.push({ x: port.x, y: Math.round(boundaryY(dst, dstRect, port.x, 0)), dir: 0 });
+            dstPorts.push({ x: port.x, y: Math.round(boundaryY(dst, dstRect, port.x, 2)), dir: 2 });
+          }
+        } else if (port.y > dstRect.top + 1 && port.y < dstRect.bottom - 1) {
+          dstPorts.push({ x: Math.round(boundaryX(dst, dstRect, port.y, 3)), y: port.y, dir: 3 });
+          dstPorts.push({ x: Math.round(boundaryX(dst, dstRect, port.y, 1)), y: port.y, dir: 1 });
+        }
+      }
+    }
+    const srcList = dedupePorts(srcPorts);
+    const dstList = dedupePorts(dstPorts);
+    // 只避开其他卡片：源/目标形状内部由“第一步向外＋末步向内”约束，形状轮廓（菱形/椭圆）本身不按外接矩形阻挡。
+    const obstacles = leaves
+      .filter((shape) => shape !== src && shape !== dst)
+      .map((shape) => {
+        const rect = rectOf(shape);
+        return { left: rect.left - PAD, top: rect.top - PAD, right: rect.right + PAD, bottom: rect.bottom + PAD };
+      });
+    // 源/目标形状按真实轮廓（菱形/椭圆/矩形）阻挡：端口在轮廓上，第一步向外、末步向内不受影响，
+    // 但不允许走出去再折回来穿过自身。
+    const own = [src, dst].map((shape) => ({ shape, rect: rectOf(shape) }));
+    const throughOwn = (x1, y1, x2, y2) => own.some(({ shape, rect }) => {
+      if (x1 === x2) {
+        if (x1 <= rect.left + 1 || x1 >= rect.right - 1) return false;
+        const top = boundaryY(shape, rect, x1, 0);
+        const bottom = boundaryY(shape, rect, x1, 2);
+        return Math.min(Math.max(y1, y2), bottom - 1) - Math.max(Math.min(y1, y2), top + 1) > 0;
+      }
+      if (y1 <= rect.top + 1 || y1 >= rect.bottom - 1) return false;
+      const left = boundaryX(shape, rect, y1, 3);
+      const right = boundaryX(shape, rect, y1, 1);
+      return Math.min(Math.max(x1, x2), right - 1) - Math.max(Math.min(x1, x2), left + 1) > 0;
+    });
+    const blocked = (x1, y1, x2, y2) => {
+      if (throughOwn(x1, y1, x2, y2)) return true;
+      for (const rect of obstacles) {
+        if (x1 === x2) {
+          const x = x1;
+          const lo = Math.min(y1, y2);
+          const hi = Math.max(y1, y2);
+          if (x > rect.left + 0.01 && x < rect.right - 0.01 && hi > rect.top + 0.01 && lo < rect.bottom - 0.01) return true;
+        } else {
+          const y = y1;
+          const lo = Math.min(x1, x2);
+          const hi = Math.max(x1, x2);
+          if (y > rect.top + 0.01 && y < rect.bottom - 0.01 && hi > rect.left + 0.01 && lo < rect.right - 0.01) return true;
+        }
+      }
+      return false;
+    };
+    // 直线优先：两端口正对、能用一条水平/竖直线连上，且不压卡片、不交叉、不贴线、不挤端口时直接用直线，
+    // 不再为了接菱形顶点绕弯；多条可行时取最短，同长时优先菱形顶点。
+    // 例外：菱形这一侧的顶点还空着时不接斜边（箭头扎在斜边上别扭），交给折线 / 斜直线去接顶点。
+    const skipsFreeVertex = (shape, port) => shape.type === 'diamond' && !isDiamondVertex(shape, port)
+      && crowdCost(shape, vertexOnSide(shape, port.dir)) === 0;
+    let straight = null;
+    for (const a of srcList) {
+      for (const b of dstList) {
+        if (b.dir !== OPP[a.dir]) continue;
+        const [ux, uy] = DIRS[a.dir];
+        const along = (b.x - a.x) * ux + (b.y - a.y) * uy;
+        if (along <= 0 || (ux === 0 ? a.x !== b.x : a.y !== b.y)) continue;
+        if (blocked(a.x, a.y, b.x, b.y) || crowdCost(src, a) || crowdCost(dst, b)) continue;
+        if (skipsFreeVertex(src, a) || skipsFreeVertex(dst, b)) continue;
+        if (crossings(a.x, a.y, b.x, b.y) || overlapCost(a.x, a.y, b.x, b.y)) continue;
+        const edgeEnds = (src.type === 'diamond' && !isDiamondVertex(src, a) ? 1 : 0)
+          + (dst.type === 'diamond' && !isDiamondVertex(dst, b) ? 1 : 0);
+        const score = along + edgeEnds * 0.5;
+        if (!straight || score < straight.score) straight = { a, b, score };
+      }
+    }
+    if (straight) return [{ x: straight.a.x, y: straight.a.y }, { x: straight.b.x, y: straight.b.y }];
+    const xsSet = new Set([inner.left, inner.right]);
+    const ysSet = new Set([inner.top, inner.bottom]);
+    const addX = (v) => { if (v >= inner.left && v <= inner.right) xsSet.add(v); };
+    const addY = (v) => { if (v >= inner.top && v <= inner.bottom) ysSet.add(v); };
+    for (const port of [...srcList, ...dstList]) {
+      addX(Math.round(port.x));
+      addY(Math.round(port.y));
+    }
+    for (const shape of leaves) {
+      const r = rectOf(shape);
+      for (const v of [r.left - PAD, r.left, r.right, r.right + PAD, Math.round((r.left + r.right) / 2)]) addX(v);
+      for (const v of [r.top - PAD, r.top, r.bottom, r.bottom + PAD, Math.round((r.top + r.bottom) / 2)]) addY(v);
+    }
+    for (const lane of lanes) {
+      addY(Math.round(lane.container.pos.y));
+      addY(Math.round(lane.container.pos.y + lane.container.height));
+    }
+    for (const v of [outer.pos.x, outer.pos.x + outer.width]) {
+      addX(Math.round(v));
+      addX(Math.round(v - PAD));
+      addX(Math.round(v + PAD));
+    }
+    for (const v of [outer.pos.y, outer.pos.y + outer.height]) {
+      addY(Math.round(v));
+      addY(Math.round(v - PAD));
+      addY(Math.round(v + PAD));
+    }
+    // 把端口附近可转向的坐标补进网格（端口 ±PAD），保证第一步能沿外法线走出。
+    for (const port of [...srcList, ...dstList]) {
+      addX(Math.round(port.x - PAD));
+      addX(Math.round(port.x + PAD));
+      addY(Math.round(port.y - PAD));
+      addY(Math.round(port.y + PAD));
+    }
+    const xs = [...xsSet].sort((a, b) => a - b);
+    const ys = [...ysSet].sort((a, b) => a - b);
+    const xi = new Map(xs.map((v, i) => [v, i]));
+    const yi = new Map(ys.map((v, i) => [v, i]));
+    const nx = xs.length;
+    const ny = ys.length;
+    if (nx < 2 || ny < 2) return !relaxed && (singleSrc || singleDst) ? routeOne(connection, true) : null;
+    const totalStates = nx * ny * 4;
+    const dist = new Float64Array(totalStates).fill(Infinity);
+    const parent = new Int32Array(totalStates).fill(-1);
+    const startStates = new Set();
+    const targetPorts = new Map();
+    for (const port of dstList) {
+      const ix = xi.get(port.x);
+      const iy = yi.get(port.y);
+      if (ix === undefined || iy === undefined) continue;
+      const key = (ix * ny + iy) * 4 + OPP[port.dir];
+      targetPorts.set(key, portCost(dst, port, port.dir));
+    }
+    const heap = [];
+    const push = (cost, state) => {
+      heap.push([cost, state]);
+      let i = heap.length - 1;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (heap[p][0] <= heap[i][0]) break;
+        [heap[p], heap[i]] = [heap[i], heap[p]];
+        i = p;
+      }
+    };
+    const pop = () => {
+      const top = heap[0];
+      const last = heap.pop();
+      if (heap.length) {
+        heap[0] = last;
+        let i = 0;
+        for (;;) {
+          const l = i * 2 + 1;
+          const r = l + 1;
+          let m = i;
+          if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+          if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+          if (m === i) break;
+          [heap[m], heap[i]] = [heap[i], heap[m]];
+          i = m;
+        }
+      }
+      return top;
+    };
+    for (const port of srcList) {
+      const ix = xi.get(port.x);
+      const iy = yi.get(port.y);
+      if (ix === undefined || iy === undefined) continue;
+      const state = (ix * ny + iy) * 4 + port.dir;
+      const startCost = portCost(src, port, port.dir);
+      if (startCost < dist[state]) {
+        dist[state] = startCost;
+        startStates.add(state);
+        push(startCost, state);
+      }
+    }
+    let goalState = -1;
+    while (heap.length) {
+      const [cost, state] = pop();
+      if (cost > dist[state]) continue;
+      const dir = state % 4;
+      const cell = (state - dir) / 4;
+      const ix = Math.floor(cell / ny);
+      const iy = cell % ny;
+      if (targetPorts.has(state)) {
+        goalState = state;
+        break;
+      }
+      const isStart = startStates.has(state);
+      for (let nd = 0; nd < 4; nd += 1) {
+        if (nd === OPP[dir]) continue;
+        if (isStart && nd !== dir) continue;
+        const nix = ix + DIRS[nd][0];
+        const niy = iy + DIRS[nd][1];
+        if (nix < 0 || niy < 0 || nix >= nx || niy >= ny) continue;
+        const x1 = xs[ix];
+        const y1 = ys[iy];
+        const x2 = xs[nix];
+        const y2 = ys[niy];
+        if (!blocked(x1, y1, x2, y2)) {
+          const nextState = (nix * ny + niy) * 4 + nd;
+          let nextCost = cost + Math.abs(x2 - x1) + Math.abs(y2 - y1) + (nd === dir ? 0 : BEND)
+            + overlapCost(x1, y1, x2, y2) + crossings(x1, y1, x2, y2) * CROSS_PENALTY;
+          if (targetPorts.has(nextState)) nextCost += targetPorts.get(nextState);
+          if (nextCost < dist[nextState]) {
+            dist[nextState] = nextCost;
+            parent[nextState] = state;
+            push(nextCost, nextState);
+          }
+        }
+      }
+    }
+    if (goalState < 0) return !relaxed && (singleSrc || singleDst) ? routeOne(connection, true) : null;
+    const raw = [];
+    for (let state = goalState; state >= 0; state = parent[state]) {
+      const dir = state % 4;
+      const cell = (state - dir) / 4;
+      const ix = Math.floor(cell / ny);
+      const iy = cell % ny;
+      raw.push({ x: xs[ix], y: ys[iy] });
+    }
+    raw.reverse();
+    const points = [];
+    for (const point of raw) {
+      if (points.length && points[points.length - 1].x === point.x && points[points.length - 1].y === point.y) continue;
+      while (points.length >= 2) {
+        const a = points[points.length - 2];
+        const b = points[points.length - 1];
+        const collinear = (a.x === b.x && b.x === point.x) || (a.y === b.y && b.y === point.y);
+        if (!collinear) break;
+        points.pop();
+      }
+      points.push(point);
+    }
+    return points.length < 2 ? null : points;
+  };
+
+  // 正交折线拐了两次以上（Z / U 形）而两形状之间能直接拉线时，改用一条直线：直线更直观，不必绕行。
+  // 端点只取外接框四边中点（即菱形顶点、矩形/椭圆边中点），直线须沿外法线一侧离开起点、从外侧进入终点；
+  // 不压其它卡片（含 PAD 间距）、不与其它连线相交、不与其它连线共用或贴近端点，多组可行时取最短。
+  const segmentsCross = (a, b, c, d) => {
+    const side = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+    const d1 = side(c, d, a);
+    const d2 = side(c, d, b);
+    const d3 = side(a, b, c);
+    const d4 = side(a, b, d);
+    return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+  };
+  const hitsRect = (a, b, rect) => { // Liang–Barsky 裁剪：线段与矩形有正长度交集即算压到
+    let t0 = 0;
+    let t1 = 1;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    for (const [p, q] of [[-dx, a.x - rect.left], [dx, rect.right - a.x], [-dy, a.y - rect.top], [dy, rect.bottom - a.y]]) {
+      if (p === 0) {
+        if (q < 0) return false;
+        continue;
+      }
+      const t = q / p;
+      if (p < 0) {
+        if (t > t1) return false;
+        if (t > t0) t0 = t;
+      } else {
+        if (t < t0) return false;
+        if (t < t1) t1 = t;
+      }
+    }
+    return t1 - t0 > 1e-6;
+  };
+  const anchorsOf = (shape) => {
+    const r = rectOf(shape);
+    const cx = Math.round((r.left + r.right) / 2);
+    const cy = Math.round((r.top + r.bottom) / 2);
+    return [
+      { x: cx, y: r.top, nx: 0, ny: -1 },
+      { x: r.right, y: cy, nx: 1, ny: 0 },
+      { x: cx, y: r.bottom, nx: 0, ny: 1 },
+      { x: r.left, y: cy, nx: -1, ny: 0 },
+    ];
+  };
+  const straightenDetours = (all) => {
+    for (const [connection, points] of all) {
+      if (points.length < 4) continue; // 直线与 L 形已是最少拐弯
+      const src = shapeById.get(connection.src);
+      const dst = shapeById.get(connection.dst);
+      const others = [];
+      const otherEnds = [];
+      for (const [other, pts] of all) {
+        if (other === connection) continue;
+        for (let i = 1; i < pts.length; i += 1) others.push([pts[i - 1], pts[i]]);
+        otherEnds.push(pts[0], pts[pts.length - 1]);
+      }
+      const obstacles = leaves.filter((shape) => shape !== src && shape !== dst).map((shape) => {
+        const r = rectOf(shape);
+        return { left: r.left - PAD, top: r.top - PAD, right: r.right + PAD, bottom: r.bottom + PAD };
+      });
+      const crowded = (p) => otherEnds.some((q) => Math.abs(q.x - p.x) + Math.abs(q.y - p.y) < NEAR_PORT);
+      let best = null;
+      for (const a of anchorsOf(src)) {
+        if (crowded(a)) continue;
+        for (const b of anchorsOf(dst)) {
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          if (dx * a.nx + dy * a.ny <= 0 || dx * b.nx + dy * b.ny >= 0) continue;
+          // 偏离水平/竖直不足 15° 的斜线像没画正，宁可保留折线
+          const angle = Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI;
+          if (angle < 15 || angle > 75) continue;
+          if (crowded(b)) continue;
+          if (obstacles.some((rect) => hitsRect(a, b, rect))) continue;
+          if (others.some(([p, q]) => segmentsCross(a, b, p, q))) continue;
+          const length = Math.hypot(dx, dy);
+          if (!best || length < best.length) best = { a, b, length };
+        }
+      }
+      if (best) all.set(connection, [{ x: best.a.x, y: best.a.y }, { x: best.b.x, y: best.b.y }]);
+    }
+  };
+
+  const occupy = (connection, points) => {
+    for (const [id, point] of [[connection.src, points[0]], [connection.dst, points[points.length - 1]]]) {
+      if (!usedPorts.has(id)) usedPorts.set(id, []);
+      usedPorts.get(id).push(point);
+    }
+    for (let i = 1; i < points.length; i += 1) {
+      usedSegments.push({ x1: points[i - 1].x, y1: points[i - 1].y, x2: points[i].x, y2: points[i].y });
+    }
+  };
+  const occupyOthers = (all, skip) => {
+    usedPorts.clear();
+    usedSegments.length = 0;
+    for (const [other, points] of all) if (other !== skip) occupy(other, points);
+  };
+  // 按给定顺序贪心布一遍，再逐条拆掉重布（此时其它连线都已就位），先布的线也能避开后布的线，
+  // 直到一轮内没有变化或达到 REROUTE_PASSES 轮。
+  const samePath = (a, b) => a.length === b.length && a.every((p, i) => p.x === b[i].x && p.y === b[i].y);
+  const solve = (order) => {
+    const all = new Map();
+    usedPorts.clear();
+    usedSegments.length = 0;
+    for (const connection of order) {
+      const points = routeOne(connection);
+      if (!points) continue;
+      all.set(connection, points);
+      occupy(connection, points);
+    }
+    for (let pass = 0; pass < REROUTE_PASSES; pass += 1) {
+      let changed = false;
+      for (const connection of all.keys()) {
+        occupyOthers(all, connection);
+        const points = routeOne(connection);
+        if (points && !samePath(points, all.get(connection))) {
+          all.set(connection, points);
+          changed = true;
+        }
+      }
+      if (!changed) break;
+    }
+    return all;
+  };
+  // 全图总代价：每条线在其它线都就位时的长度 + 拐弯 + 端口 + 交叉 + 贴线，与单条布线的代价函数一致；布不出的线重罚。
+  const MIN_LEG = 30;
+  const legLength = (a, b) => Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
+  const totalCost = (all) => {
+    let total = (visible.length - all.size) * 1e6;
+    for (const [connection, points] of all) {
+      occupyOthers(all, connection);
+      // 出端口没走几步就拐弯的「短钩」像画错了，按两次拐弯计罚
+      const n = points.length;
+      if (n > 2) {
+        if (legLength(points[0], points[1]) < MIN_LEG) total += 2 * BEND;
+        if (legLength(points[n - 2], points[n - 1]) < MIN_LEG) total += 2 * BEND;
+      }
+      // 端口所在一侧由首段离开方向 / 末段到达方向推出（到达方向的反向即终点所在侧）
+      const dirOf = (a, b) => (b.x > a.x ? 1 : b.x < a.x ? 3 : b.y > a.y ? 2 : 0);
+      total += (points.length - 2) * BEND
+        + portCost(shapeById.get(connection.src), points[0], dirOf(points[0], points[1]))
+        + portCost(shapeById.get(connection.dst), points[n - 1], OPP[dirOf(points[n - 2], points[n - 1])]);
+      for (let i = 1; i < points.length; i += 1) {
+        const a = points[i - 1];
+        const b = points[i];
+        total += Math.abs(b.x - a.x) + Math.abs(b.y - a.y) + overlapCost(a.x, a.y, b.x, b.y) + crossings(a.x, a.y, b.x, b.y) * CROSS_PENALTY;
+      }
+    }
+    return total;
+  };
+  // 拆线重布只能逐条调整，像「A 让出端点、B 换过去」这种要两条线配合的改动容易卡在局部最优：
+  // 换几种布线顺序各求一次，取全图总代价最低的一套。
+  const centerGap = (c) => {
+    const a = rectOf(shapeById.get(c.src));
+    const b = rectOf(shapeById.get(c.dst));
+    return Math.abs(a.left + a.right - b.left - b.right) + Math.abs(a.top + a.bottom - b.top - b.bottom);
+  };
+  const degree = new Map();
+  for (const c of visible) for (const id of [c.src, c.dst]) degree.set(id, (degree.get(id) || 0) + 1);
+  const busiest = (c) => Math.max(degree.get(c.src), degree.get(c.dst));
+  const orders = [
+    visible,
+    visible.slice().reverse(),
+    visible.slice().sort((a, b) => centerGap(a) - centerGap(b)),
+    visible.slice().sort((a, b) => centerGap(b) - centerGap(a)),
+    visible.slice().sort((a, b) => busiest(b) - busiest(a)),
+    ...visible.map((first) => [first, ...visible.filter((c) => c !== first)]),
+  ];
+  let routes = null;
+  let bestCost = Infinity;
+  for (const order of orders) {
+    const candidate = solve(order);
+    const cost = totalCost(candidate);
+    if (cost < bestCost) {
+      bestCost = cost;
+      routes = candidate;
+    }
+  }
+  if (!routes) return;
+  straightenDetours(routes);
+  for (const [connection, points] of routes) {
+    connection.route = points;
+    delete connection.isCurve;
+  }
+  placeSwimlaneLabels(lanes, leaves, routes);
+}
+
+// 泳道连线标签默认落在路径中点，左列的跨泳道竖线中点常好压在下一条泳道左上角的泳道名上。
+// 依次尝试沿路径的若干比例位置，取第一个不压泳道名、卡片与已放标签的位置（D2 的 UNLOCKED_MIDDLE + labelPercentage）；
+// 都有冲突时取重叠面积最小的位置。
+function placeSwimlaneLabels(lanes, leaves, routes) {
+  const CANDIDATES = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8];
+  const blockers = [];
+  for (const { container } of lanes) {
+    if (!container.label || !container.labelWidth) continue;
+    blockers.push({
+      left: container.pos.x,
+      top: container.pos.y,
+      right: container.pos.x + container.labelWidth + 16,
+      bottom: container.pos.y + (container.labelHeight || 0) + 14,
+    });
+  }
+  for (const shape of leaves) {
+    blockers.push({ left: shape.pos.x, top: shape.pos.y, right: shape.pos.x + shape.width, bottom: shape.pos.y + shape.height });
+  }
+  const overlapArea = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left))
+    * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+  const pointAt = (points, distance) => {
+    let left = distance;
+    for (let i = 1; i < points.length; i += 1) {
+      const a = points[i - 1];
+      const b = points[i];
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      if (left <= length || i === points.length - 1) {
+        const t = length ? Math.min(1, left / length) : 0;
+        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+      }
+      left -= length;
+    }
+    return points[0];
+  };
+  for (const [connection, points] of routes) {
+    if (!connection.label || !connection.labelWidth) continue;
+    const total = points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - points[i].x, p.y - points[i].y), 0);
+    const halfW = connection.labelWidth / 2 + 4;
+    const halfH = (connection.labelHeight || 0) / 2 + 3;
+    let best = null;
+    for (const fraction of CANDIDATES) {
+      const center = pointAt(points, total * fraction);
+      const box = { left: center.x - halfW, right: center.x + halfW, top: center.y - halfH, bottom: center.y + halfH };
+      const area = blockers.reduce((sum, rect) => sum + overlapArea(box, rect), 0);
+      if (!best || area < best.area) best = { fraction, box, area };
+      if (area === 0) break;
+    }
+    if (best.fraction !== 0.5) {
+      connection.labelPosition = 'UNLOCKED_MIDDLE';
+      connection.labelPercentage = best.fraction;
+    }
+    blockers.push(best.box);
+  }
+}
+
 // 左到右树形图：同一父节点的子节点在一组内等距重排（保持整组顶/底边界与中心不变）。
 // D2 dagre 在子节点数为偶数时，父卡片会落在中间空隙里，导致中间间距被撑大；这里按组内平均间距统一。
 function equalizeSiblingGaps(diagram) {
@@ -578,6 +1383,7 @@ try {
   equalizeSiblingGaps(diagram);
   rebuildLeftToRightRoutes(diagram);
   alignLayeredRows(diagram);
+  routeSwimlaneOrthogonal(diagram);
   const boards = collectBoards(diagram, [], 'root', []);
   if (boards.length !== 1) {
     const extra = boards.slice(1).map((b) => b.path).join(', ');
@@ -605,6 +1411,7 @@ try {
     equalizeSiblingGaps(compiled.diagram);
     rebuildLeftToRightRoutes(compiled.diagram);
     alignLayeredRows(compiled.diagram);
+    routeSwimlaneOrthogonal(compiled.diagram);
     // 导出的 SVG / PNG 始终是静态图；动画只存在于页面切到动态模式时与动画 SVG 里。
     const still = freeze(compiled.diagram);
     const base = {
