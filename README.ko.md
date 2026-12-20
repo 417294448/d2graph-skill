@@ -24,6 +24,7 @@
 
 - [주요 기능](#주요-기능)
 - [템플릿](#템플릿)
+- [샘플](#샘플)
 - [설치](#설치)
 - [사용법](#사용법)
 - [다국어 입력](#다국어-입력)
@@ -55,6 +56,41 @@
 | 데이터와 구조 | ER 다이어그램 `er`, 마인드맵 `mindmap`, 조직도 `org-chart`, 로드맵 `timeline` |
 
 템플릿 선택 방법은 [references/templates.md](references/templates.md)를 참고하세요.
+
+## 샘플
+
+아래 카드는 모두 내장 템플릿에서 직접 내보낸 것이며, 카드를 클릭하면 원본 크기의 다이어그램(PNG)이 열립니다.
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/samples/layered.png"><img src="docs/samples/cards/layered.png" alt="계층 구조 샘플" width="400"></a><br><sub><b>계층 구조</b> · <code>layered</code></sub></td>
+    <td align="center"><a href="docs/samples/microservices.png"><img src="docs/samples/cards/microservices.png" alt="마이크로서비스 아키텍처 샘플" width="400"></a><br><sub><b>마이크로서비스 아키텍처</b> · <code>microservices</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/flowchart.png"><img src="docs/samples/cards/flowchart.png" alt="업무 흐름도 샘플" width="400"></a><br><sub><b>업무 흐름도</b> · <code>flowchart</code></sub></td>
+    <td align="center"><a href="docs/samples/mindmap.png"><img src="docs/samples/cards/mindmap.png" alt="마인드맵 샘플" width="400"></a><br><sub><b>마인드맵</b> · <code>mindmap</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/deployment.png"><img src="docs/samples/cards/deployment.png" alt="배포 아키텍처 샘플" width="400"></a><br><sub><b>배포 아키텍처</b> · <code>deployment</code></sub></td>
+    <td align="center"><a href="docs/samples/state-machine.png"><img src="docs/samples/cards/state-machine.png" alt="상태 머신 샘플" width="400"></a><br><sub><b>상태 머신</b> · <code>state-machine</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/cicd.png"><img src="docs/samples/cards/cicd.png" alt="CI/CD 파이프라인 샘플" width="400"></a><br><sub><b>CI/CD 파이프라인</b> · <code>cicd</code></sub></td>
+    <td align="center"><a href="docs/samples/sequence.png"><img src="docs/samples/cards/sequence.png" alt="시퀀스 다이어그램 샘플" width="400"></a><br><sub><b>시퀀스 다이어그램</b> · <code>sequence</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/swimlane.png"><img src="docs/samples/cards/swimlane.png" alt="스윔레인 샘플" width="400"></a><br><sub><b>스윔레인</b> · <code>swimlane</code></sub></td>
+    <td align="center"><a href="docs/samples/org-chart.png"><img src="docs/samples/cards/org-chart.png" alt="조직도 샘플" width="400"></a><br><sub><b>조직도</b> · <code>org-chart</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/er.png"><img src="docs/samples/cards/er.png" alt="ER 다이어그램 샘플" width="400"></a><br><sub><b>ER 다이어그램</b> · <code>er</code></sub></td>
+    <td align="center"><a href="docs/samples/timeline.png"><img src="docs/samples/cards/timeline.png" alt="로드맵 샘플" width="400"></a><br><sub><b>로드맵</b> · <code>timeline</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/data-pipeline.png"><img src="docs/samples/cards/data-pipeline.png" alt="데이터 파이프라인 샘플" width="400"></a><br><sub><b>데이터 파이프라인</b> · <code>data-pipeline</code></sub></td>
+    <td align="center" valign="middle"><b>총 13가지 템플릿</b><br><sub>선택 방법은 <a href="references/templates.md">references/templates.md</a>,<br>템플릿 소스는 <code>templates/</code>를 참고하세요.</sub></td>
+  </tr>
+</table>
 
 ## 설치
 
@@ -193,6 +229,7 @@ templates/                  13가지 시나리오 템플릿
 references/                 템플릿 선택, 정보 추출, D2 문법, 애니메이션과 빌드 파이프라인
 examples/single-arch.d2     단일 아트보드 예제
 examples/i18n/              다국어 샘플 소스(en / zh-CN / ja / ko)
+docs/samples/               13가지 템플릿 PNG 미리보기. cards/는 README용 카드 이미지
 .github/                    이슈 / PR 템플릿, CI 워크플로, 릴리스 자산 워크플로
 README.{zh-CN,ja,ko}.md     README 번역(영어판이 기준)
 CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE

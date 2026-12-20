@@ -24,6 +24,7 @@
 
 - [特性](#特性)
 - [模板](#模板)
+- [样例展示](#样例展示)
 - [安装](#安装)
 - [使用](#使用)
 - [多语言输入](#多语言输入)
@@ -55,6 +56,41 @@
 | 数据与结构 | ER 图 `er`、思维导图 `mindmap`、组织架构 `org-chart`、路线图 `timeline` |
 
 模板选择方法见 [references/templates.md](references/templates.md)。
+
+## 样例展示
+
+以下每张卡片均由内置模板直接导出，点击卡片可查看大图（PNG）。
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/samples/layered.png"><img src="docs/samples/cards/layered.png" alt="分层架构样例" width="400"></a><br><sub><b>分层架构</b> · <code>layered</code></sub></td>
+    <td align="center"><a href="docs/samples/microservices.png"><img src="docs/samples/cards/microservices.png" alt="微服务架构样例" width="400"></a><br><sub><b>微服务架构</b> · <code>microservices</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/flowchart.png"><img src="docs/samples/cards/flowchart.png" alt="业务流程图样例" width="400"></a><br><sub><b>业务流程图</b> · <code>flowchart</code></sub></td>
+    <td align="center"><a href="docs/samples/mindmap.png"><img src="docs/samples/cards/mindmap.png" alt="思维导图样例" width="400"></a><br><sub><b>思维导图</b> · <code>mindmap</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/deployment.png"><img src="docs/samples/cards/deployment.png" alt="部署架构样例" width="400"></a><br><sub><b>部署架构</b> · <code>deployment</code></sub></td>
+    <td align="center"><a href="docs/samples/state-machine.png"><img src="docs/samples/cards/state-machine.png" alt="状态机样例" width="400"></a><br><sub><b>状态机</b> · <code>state-machine</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/cicd.png"><img src="docs/samples/cards/cicd.png" alt="CI/CD 流水线样例" width="400"></a><br><sub><b>CI/CD 流水线</b> · <code>cicd</code></sub></td>
+    <td align="center"><a href="docs/samples/sequence.png"><img src="docs/samples/cards/sequence.png" alt="时序图样例" width="400"></a><br><sub><b>时序图</b> · <code>sequence</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/swimlane.png"><img src="docs/samples/cards/swimlane.png" alt="泳道图样例" width="400"></a><br><sub><b>泳道图</b> · <code>swimlane</code></sub></td>
+    <td align="center"><a href="docs/samples/org-chart.png"><img src="docs/samples/cards/org-chart.png" alt="组织架构样例" width="400"></a><br><sub><b>组织架构</b> · <code>org-chart</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/er.png"><img src="docs/samples/cards/er.png" alt="ER 图样例" width="400"></a><br><sub><b>ER 图</b> · <code>er</code></sub></td>
+    <td align="center"><a href="docs/samples/timeline.png"><img src="docs/samples/cards/timeline.png" alt="路线图样例" width="400"></a><br><sub><b>路线图</b> · <code>timeline</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/data-pipeline.png"><img src="docs/samples/cards/data-pipeline.png" alt="数据管道样例" width="400"></a><br><sub><b>数据管道</b> · <code>data-pipeline</code></sub></td>
+    <td align="center" valign="middle"><b>共 13 套模板</b><br><sub>选择方法见 <a href="references/templates.md">references/templates.md</a>，<br>模板源文件位于 <code>templates/</code>。</sub></td>
+  </tr>
+</table>
 
 ## 安装
 
@@ -193,6 +229,7 @@ templates/                  13 套场景模板
 references/                 模板选择、信息抽取、D2 语法、动画与构建管线
 examples/single-arch.d2     单画板示例
 examples/i18n/              多语言示例源文件（en / zh-CN / ja / ko）
+docs/samples/               13 套模板导出的 PNG 样例图，cards/ 为 README 展示用的卡片图
 .github/                    issue / PR 模板、CI 工作流与 Release 资产工作流
 README.{zh-CN,ja,ko}.md     README 翻译（以英文版为准）
 CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE

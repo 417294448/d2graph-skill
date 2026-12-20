@@ -24,6 +24,7 @@
 
 - [特長](#特長)
 - [テンプレート](#テンプレート)
+- [サンプル](#サンプル)
 - [インストール](#インストール)
 - [使い方](#使い方)
 - [多言語入力](#多言語入力)
@@ -55,6 +56,41 @@
 | データと構造 | ER 図 `er`、マインドマップ `mindmap`、組織図 `org-chart`、ロードマップ `timeline` |
 
 テンプレートの選び方は [references/templates.md](references/templates.md) を参照してください。
+
+## サンプル
+
+下のカードはすべて組み込みテンプレートから直接書き出したものです。カードをクリックするとフルサイズの図（PNG）が開きます。
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/samples/layered.png"><img src="docs/samples/cards/layered.png" alt="レイヤー構成のサンプル" width="400"></a><br><sub><b>レイヤー構成</b> · <code>layered</code></sub></td>
+    <td align="center"><a href="docs/samples/microservices.png"><img src="docs/samples/cards/microservices.png" alt="サービス構成のサンプル" width="400"></a><br><sub><b>サービス構成</b> · <code>microservices</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/flowchart.png"><img src="docs/samples/cards/flowchart.png" alt="業務フロー図のサンプル" width="400"></a><br><sub><b>業務フロー図</b> · <code>flowchart</code></sub></td>
+    <td align="center"><a href="docs/samples/mindmap.png"><img src="docs/samples/cards/mindmap.png" alt="マインドマップのサンプル" width="400"></a><br><sub><b>マインドマップ</b> · <code>mindmap</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/deployment.png"><img src="docs/samples/cards/deployment.png" alt="デプロイ構成のサンプル" width="400"></a><br><sub><b>デプロイ構成</b> · <code>deployment</code></sub></td>
+    <td align="center"><a href="docs/samples/state-machine.png"><img src="docs/samples/cards/state-machine.png" alt="状態遷移図のサンプル" width="400"></a><br><sub><b>状態遷移図</b> · <code>state-machine</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/cicd.png"><img src="docs/samples/cards/cicd.png" alt="CI/CD パイプラインのサンプル" width="400"></a><br><sub><b>CI/CD パイプライン</b> · <code>cicd</code></sub></td>
+    <td align="center"><a href="docs/samples/sequence.png"><img src="docs/samples/cards/sequence.png" alt="シーケンス図のサンプル" width="400"></a><br><sub><b>シーケンス図</b> · <code>sequence</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/swimlane.png"><img src="docs/samples/cards/swimlane.png" alt="スイムレーン図のサンプル" width="400"></a><br><sub><b>スイムレーン図</b> · <code>swimlane</code></sub></td>
+    <td align="center"><a href="docs/samples/org-chart.png"><img src="docs/samples/cards/org-chart.png" alt="組織図のサンプル" width="400"></a><br><sub><b>組織図</b> · <code>org-chart</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/er.png"><img src="docs/samples/cards/er.png" alt="ER 図のサンプル" width="400"></a><br><sub><b>ER 図</b> · <code>er</code></sub></td>
+    <td align="center"><a href="docs/samples/timeline.png"><img src="docs/samples/cards/timeline.png" alt="ロードマップのサンプル" width="400"></a><br><sub><b>ロードマップ</b> · <code>timeline</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/data-pipeline.png"><img src="docs/samples/cards/data-pipeline.png" alt="データパイプラインのサンプル" width="400"></a><br><sub><b>データパイプライン</b> · <code>data-pipeline</code></sub></td>
+    <td align="center" valign="middle"><b>全 13 種類のテンプレート</b><br><sub>選び方は <a href="references/templates.md">references/templates.md</a>、<br>ソースは <code>templates/</code> を参照してください。</sub></td>
+  </tr>
+</table>
 
 ## インストール
 
@@ -193,6 +229,7 @@ templates/                  13 種類のシナリオテンプレート
 references/                 テンプレート選択、情報抽出、D2 構文、アニメーションとビルドパイプライン
 examples/single-arch.d2     単一アートボードの例
 examples/i18n/              多言語サンプルソース（en / zh-CN / ja / ko）
+docs/samples/               13 種類のテンプレートから書き出した PNG サンプル。cards/ は README 用のカード画像
 .github/                    issue / PR テンプレート、CI ワークフロー、リリースアセットのワークフロー
 README.{zh-CN,ja,ko}.md     README の翻訳（英語版が基準）
 CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE

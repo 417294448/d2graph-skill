@@ -66,6 +66,9 @@ The archive keeps the `d2graph-skill/` folder at its root (the layout Claude.ai 
 | `templates/*.d2` | The 13 scenario templates |
 | `references/*.md` | Template selection, extraction, D2 syntax, animation and pipeline notes |
 | `examples/` | Single-artboard example and multilingual samples |
+| `docs/samples/` | Exported PNG previews of the 13 templates shown in the README Samples section |
+
+The README previews are exported from `templates/*.d2` with `scripts/build.mjs` and `scripts/check.mjs --out <dir>`, then downscaled to fit a 1200 px box. The README displays 1000×720 rounded card versions of those previews from `docs/samples/cards/` (same file names); regenerate both sets when a template's sample content changes.
 
 ## Guidelines
 

@@ -58,6 +58,7 @@ const INCLUDE = [
   'SECURITY.md',
   'agents',
   'assets',
+  'docs',
   'examples',
   'references',
   'scripts',

@@ -24,6 +24,7 @@ Rendering uses [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2) (WASM); 
 
 - [Features](#features)
 - [Templates](#templates)
+- [Samples](#samples)
 - [Installation](#installation)
 - [Usage](#usage)
 - [Multilingual input](#multilingual-input)
@@ -55,6 +56,41 @@ Rendering uses [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2) (WASM); 
 | Data and structure | ER diagram `er`, mind map `mindmap`, org chart `org-chart`, roadmap `timeline` |
 
 For help choosing a template, see [references/templates.md](references/templates.md).
+
+## Samples
+
+Every preview below is exported directly from its built-in template. Click a card to open the full-size diagram (PNG).
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/samples/layered.png"><img src="docs/samples/cards/layered.png" alt="Layered architecture sample" width="400"></a><br><sub><b>Layered architecture</b> · <code>layered</code></sub></td>
+    <td align="center"><a href="docs/samples/microservices.png"><img src="docs/samples/cards/microservices.png" alt="Microservices architecture sample" width="400"></a><br><sub><b>Microservices architecture</b> · <code>microservices</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/flowchart.png"><img src="docs/samples/cards/flowchart.png" alt="Business flowchart sample" width="400"></a><br><sub><b>Business flowchart</b> · <code>flowchart</code></sub></td>
+    <td align="center"><a href="docs/samples/mindmap.png"><img src="docs/samples/cards/mindmap.png" alt="Mind map sample" width="400"></a><br><sub><b>Mind map</b> · <code>mindmap</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/deployment.png"><img src="docs/samples/cards/deployment.png" alt="Deployment architecture sample" width="400"></a><br><sub><b>Deployment architecture</b> · <code>deployment</code></sub></td>
+    <td align="center"><a href="docs/samples/state-machine.png"><img src="docs/samples/cards/state-machine.png" alt="State machine sample" width="400"></a><br><sub><b>State machine</b> · <code>state-machine</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/cicd.png"><img src="docs/samples/cards/cicd.png" alt="CI/CD pipeline sample" width="400"></a><br><sub><b>CI/CD pipeline</b> · <code>cicd</code></sub></td>
+    <td align="center"><a href="docs/samples/sequence.png"><img src="docs/samples/cards/sequence.png" alt="Sequence diagram sample" width="400"></a><br><sub><b>Sequence diagram</b> · <code>sequence</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/swimlane.png"><img src="docs/samples/cards/swimlane.png" alt="Swimlane sample" width="400"></a><br><sub><b>Swimlane</b> · <code>swimlane</code></sub></td>
+    <td align="center"><a href="docs/samples/org-chart.png"><img src="docs/samples/cards/org-chart.png" alt="Org chart sample" width="400"></a><br><sub><b>Org chart</b> · <code>org-chart</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/er.png"><img src="docs/samples/cards/er.png" alt="ER diagram sample" width="400"></a><br><sub><b>ER diagram</b> · <code>er</code></sub></td>
+    <td align="center"><a href="docs/samples/timeline.png"><img src="docs/samples/cards/timeline.png" alt="Roadmap sample" width="400"></a><br><sub><b>Roadmap</b> · <code>timeline</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/data-pipeline.png"><img src="docs/samples/cards/data-pipeline.png" alt="Data pipeline sample" width="400"></a><br><sub><b>Data pipeline</b> · <code>data-pipeline</code></sub></td>
+    <td align="center" valign="middle"><b>13 templates included</b><br><sub>See <a href="references/templates.md">references/templates.md</a> to pick one,<br>or <code>templates/</code> for the source files.</sub></td>
+  </tr>
+</table>
 
 ## Installation
 
@@ -193,6 +229,7 @@ templates/                  13 scenario templates
 references/                 template selection, extraction, D2 syntax, animation and build pipeline
 examples/single-arch.d2     single-artboard example
 examples/i18n/              multilingual sample sources (en / zh-CN / ja / ko)
+docs/samples/               exported PNG previews of all 13 templates; cards/ holds the styled README cards
 .github/                    issue / PR templates, CI workflow and release-asset workflow
 README.{zh-CN,ja,ko}.md     README translations (English is the source of truth)
 CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
