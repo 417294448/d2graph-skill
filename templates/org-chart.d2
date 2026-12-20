@@ -1,0 +1,221 @@
+# Template: Organization / Hierarchy Chart (org-chart)
+# Answers: Who reports to whom, how teams are divided, and what each team is responsible for?
+# Use for: company/department org charts, project team responsibilities, reporting lines, function and team structure
+# Budget: 4 levels (CEO → centers/staff → team_group container → team cards), 2–6 direct-report centers under the CEO, 2–5 teams per center; ≤ 26 nodes total (including title block and group containers)
+# Adaptation rules:
+#   - Keep vars layout-engine: tala, theme: 0, pad: 32, and classes; only change vars title / description / data.root, the top title block, and the body
+#   - Direction is fixed to direction: down, top to bottom; do not switch back to dagre / elk (tala preserves the template's right-angle lines and dashed staff lines)
+#   - Keep the top title block (markdown, near: top-center, transparent borderless): the H1 is the diagram name (an English subtitle is optional), and the next line explains what solid/dashed lines mean
+#   - Levels: ceo_node (dark primary node) → vp_base (each center, light fill + same-hue stroke/text per business) → team_group container (light fill + dashed stroke, grid-columns: 1 stacks team cards vertically) → team_card (white rounded card)
+#   - Staff roles such as Strategy / PMO use staff_node (light gray fill + dashed stroke), connected from the CEO with dotted_line and a relationship label; direct reporting uses direct_line
+#   - Give each center a different color family (blue / purple / green / amber); team_group container fill and stroke stay in the same family as the team_card strokes
+#   - vp_base labels have two lines: center name (short acronym) + owner · core responsibilities; team_card labels have two lines: team name + responsibilities / headcount
+#   - Edges express reporting/ownership only: CEO → each center, each center → its team_group; horizontal collaboration is conveyed by the dashed staff line — do not hand-write collaboration edges
+#   - This template has its own dedicated styles (ceo_node / staff_node / vp_base / team_group / team_card / direct_line / dotted_line) and does not use the shared classes / theme-overrides of other templates
+
+vars: {
+  d2-config: {
+    layout-engine: tala
+    theme: 0
+    pad: 32
+    title: Corporate Organization Chart
+    description: The CEO directly manages four centers — Engineering, Product Design, Commercial Operations, and Corporate Functions — with Strategy & PMO as staff support
+    data: {
+      root: "Corporate Organization Chart|The CEO directly manages four centers, with Strategy & PMO as staff support; solid lines are direct reporting, dashed lines are staff and cross-functional collaboration"
+    }
+  }
+}
+
+direction: down
+
+title: ||md
+  # Corporate Organization Chart (Corporate Org)
+  Solid lines: direct reporting  |  Dashed lines: staff & cross-functional collaboration
+|| {
+  near: top-center
+  style: {
+    fill: transparent
+    stroke-width: 0
+  }
+}
+
+style: {
+  fill: "#F8FAFC"
+  stroke: "#E2E8F0"
+  stroke-width: 2
+  border-radius: 12
+}
+
+classes: {
+  ceo_node: {
+    shape: rectangle
+    style: {
+      fill: "#1E293B"
+      stroke: "#0F172A"
+      stroke-width: 2
+      border-radius: 10
+      shadow: true
+      font-color: "#FFFFFF"
+      font-size: 16
+      bold: true
+    }
+  }
+
+  staff_node: {
+    shape: rectangle
+    style: {
+      fill: "#F1F5F9"
+      stroke: "#94A3B8"
+      stroke-width: 1
+      stroke-dash: 4
+      border-radius: 8
+      font-color: "#334155"
+      font-size: 14
+    }
+  }
+
+  vp_base: {
+    shape: rectangle
+    style: {
+      border-radius: 8
+      stroke-width: 2
+      shadow: true
+      font-size: 15
+      bold: true
+    }
+  }
+
+  team_group: {
+    label: ""
+    grid-columns: 1
+    grid-gap: 10
+    style: {
+      border-radius: 10
+      stroke-width: 1
+      stroke-dash: 3
+    }
+  }
+
+  team_card: {
+    shape: rectangle
+    style: {
+      fill: "#FFFFFF"
+      stroke-width: 1
+      border-radius: 6
+      font-color: "#334155"
+      font-size: 13
+    }
+  }
+
+  direct_line: {
+    style: {
+      stroke: "#64748B"
+      stroke-width: 2
+    }
+  }
+
+  dotted_line: {
+    style: {
+      stroke: "#94A3B8"
+      stroke-width: 2
+      stroke-dash: 4
+    }
+  }
+}
+
+ceo: "Chief Executive Officer (CEO)\nAlex Chen · Global Strategy & Operations" {
+  class: ceo_node
+}
+
+pmo: "Strategy & PMO Office\nJordan Lee · Cross-functional / Business Analysis" {
+  class: staff_node
+}
+
+cto: "Engineering Center (CTO)\nSam Wang · Architecture & R&D Delivery" {
+  class: vp_base
+  style: {
+    fill: "#EFF6FF"
+    stroke: "#2563EB"
+    font-color: "#1E40AF"
+  }
+}
+
+cpo: "Product Design Center (CPO)\nIris Lin · Product Planning & UX" {
+  class: vp_base
+  style: {
+    fill: "#F5F3FF"
+    stroke: "#7C3AED"
+    font-color: "#5B21B6"
+  }
+}
+
+coo: "Commercial Operations Center (COO)\nPeter Zhao · Growth & Customer Success" {
+  class: vp_base
+  style: {
+    fill: "#ECFDF5"
+    stroke: "#059669"
+    font-color: "#065F46"
+  }
+}
+
+cfo: "Corporate Functions Center (CFO / CHO)\nGrace Liu · People, Finance & Compliance" {
+  class: vp_base
+  style: {
+    fill: "#FFFBEB"
+    stroke: "#D97706"
+    font-color: "#92400E"
+  }
+}
+
+tech_teams: {
+  class: team_group
+  style.fill: "#F0F7FF"
+  style.stroke: "#BFDBFE"
+
+  infra: "Infrastructure & DevOps\nSRE / Cloud · 12 people" {class: team_card; style.stroke: "#93C5FD"}
+  backend: "Core Engineering\nBackend / Microservices · 28 people" {class: team_card; style.stroke: "#93C5FD"}
+  frontend: "Frontend & Mobile\nWeb / App · 18 people" {class: team_card; style.stroke: "#93C5FD"}
+  qa: "Quality Assurance\nTesting / Automation · 10 people" {class: team_card; style.stroke: "#93C5FD"}
+}
+
+product_teams: {
+  class: team_group
+  style.fill: "#FAF5FF"
+  style.stroke: "#DDD6FE"
+
+  core_pm: "Core Product\nB2B / Platform · 10 people" {class: team_card; style.stroke: "#C4B5FD"}
+  ux: "UX Design\nUX / UI / Interaction · 8 people" {class: team_card; style.stroke: "#C4B5FD"}
+  data: "Data Intelligence\nBI / Business Analytics · 9 people" {class: team_card; style.stroke: "#C4B5FD"}
+}
+
+biz_teams: {
+  class: team_group
+  style.fill: "#F0FDF4"
+  style.stroke: "#A7F3D0"
+
+  mkt: "Marketing & Brand\nPR / Lead Generation · 12 people" {class: team_card; style.stroke: "#6EE7B7"}
+  sales: "Enterprise Sales\nKA / Channel Expansion · 22 people" {class: team_card; style.stroke: "#6EE7B7"}
+  cs: "Customer Success\nDelivery / After-sales · 16 people" {class: team_card; style.stroke: "#6EE7B7"}
+}
+
+corp_teams: {
+  class: team_group
+  style.fill: "#FFFDF5"
+  style.stroke: "#FDE68A"
+
+  hr: "Human Resources\nRecruiting / HRBP / Comp · 8 people" {class: team_card; style.stroke: "#FCD34D"}
+  finance: "Finance & Legal\nAccounting / Risk & Compliance · 7 people" {class: team_card; style.stroke: "#FCD34D"}
+  admin: "Admin & Procurement\nOffice / Asset Management · 5 people" {class: team_card; style.stroke: "#FCD34D"}
+}
+
+ceo -> pmo: "Staff support" {class: dotted_line}
+
+ceo -> cto: {class: direct_line}
+ceo -> cpo: {class: direct_line}
+ceo -> coo: {class: direct_line}
+ceo -> cfo: {class: direct_line}
+
+cto -> tech_teams: {class: direct_line}
+cpo -> product_teams: {class: direct_line}
+coo -> biz_teams: {class: direct_line}
+cfo -> corp_teams: {class: direct_line}

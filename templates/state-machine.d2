@@ -1,0 +1,89 @@
+# Template: State Machine Diagram (state-machine)
+# Answers: What states does an object have, and what events/conditions move it from one state to another?
+# Use for: order/ticket/approval state transitions, device or connection lifecycles, business object state design reviews
+# Budget: 4–12 states (including the shared black start and end nodes), ≤ 18 transitions; only 1 start and 1 end
+# Adaptation rules:
+#   - Keep the classes block; only change vars and the body
+#   - Layout is fixed to layout-engine: dagre (state machines always have cycles, and ELK scrambles the initial state)
+#   - Always use the black start and black end: begin: "" {class: start_dot; width: 18; height: 18}, end: "" {class: end_dot; width: 20; height: 20};
+#     connect the black start to the first business state with main (label the triggering event, e.g. "Place order", "Device admitted"), and connect the last business state to the black end with main (e.g. "Process ended", "Retired")
+#   - Business states use the default rectangle; the core state uses class: core; do not attach class: start to business states (the start oval belongs only to other templates' shared styles and is no longer used here)
+#   - Every transition carries an event label (e.g. "Payment succeeded", "Timeout 30 min"), starting with a verb, ≤ 8 CJK or about 16 Latin characters
+#   - Use class: main for the normal happy path, class: warn for exception/cancellation paths, class: async for automatic/timed triggers
+#   - State keys use English (pending, paid) and labels use English; when there are multiple terminal business states, connect all of them into the same black end node with main
+
+vars: {
+  d2-config: {
+    layout-engine: dagre
+    theme: 0
+    dark-theme: 200
+    theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    title: Order State Transitions
+    description: Order states from creation to completion and the events that trigger them
+    data: {
+      root: "Order State Machine|Main path: Pending Payment → Paid → Shipped → Completed; timeout or user action can move to Cancelled, and after-sales moves to Refunding"
+    }
+  }
+}
+
+style: {
+  fill: "#F6F9FC"
+  stroke: "#CBD6E0"
+  stroke-width: 2
+  border-radius: 12
+}
+
+# ---- Unified styles (shared by all templates, keep unchanged) ----
+classes: {
+  actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
+  core: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"; bold: true}}
+  store: {shape: cylinder; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  queue: {shape: queue; style: {fill: "#FFE7CB"; stroke-width: 0; border-radius: 20; font-color: "#9E2146"}}
+  ext: {shape: cloud; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  muted: {style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  start: {shape: oval; style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 20; shadow: true; font-color: "#6772E5"}}
+  start_dot: {shape: circle; style: {fill: "#111827"; stroke: "#111827"; stroke-width: 2}}
+  end_dot: {shape: circle; style: {fill: "#111827"; stroke: "#111827"; stroke-width: 2; double-border: true}}
+  decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  io: {shape: parallelogram; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  doc: {shape: page; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  table: {style: {fill: "#E6EBF1"; stroke: "#FFFFFF"; stroke-width: 1; border-radius: 12; font-color: "#6772E5"; bold: true}}
+  main: {style: {stroke: "#6772E5"; stroke-width: 2; animated: true}}
+  data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
+  event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
+  async: {style: {stroke: "#8A94A6"; stroke-dash: 3}}
+  back: {style: {stroke: "#0E7C86"; stroke-width: 2}}
+  warn: {style.stroke: "#D14343"}
+}
+
+direction: down
+
+begin: "" {class: start_dot; width: 18; height: 18}
+init: Order Created
+pending: Pending Payment
+paid: Paid {class: core}
+shipped: Shipped
+completed: Completed
+cancelled: Cancelled
+refunding: Refunding
+refunded: Refunded
+end: "" {class: end_dot; width: 20; height: 20}
+
+begin -> init: Place order {class: main}
+init -> pending: Submit {class: main}
+pending -> paid: Payment succeeded {class: main}
+pending -> cancelled: Timeout 30 min {class: async}
+pending -> cancelled: User cancels {class: warn}
+paid -> shipped: Warehouse ships {class: main}
+paid -> refunding: Request refund {class: warn}
+shipped -> completed: Confirm receipt {class: main}
+shipped -> completed: Auto-confirm in 7 days {class: async}
+completed -> refunding: After-sales refund {class: warn}
+refunding -> refunded: Refund received
+refunding -> paid: Withdraw request {class: async}
+
+completed -> end: Order completed {class: main}
+cancelled -> end: Process ended {class: main}
+refunded -> end: Refund completed {class: main}

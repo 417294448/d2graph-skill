@@ -1,0 +1,320 @@
+# Template: Layered Architecture Diagram (layered)
+# Answers: Which layers does the system have from top to bottom, what capabilities/components live in each layer, and how do requests depend downward layer by layer?
+# Use for: overall technical architecture, full technology stack overview, platform capability layering, middle-platform/trading platform panorama, "understand the system in one diagram"
+# Budget: 1 caller + 5 capability bands (3–5 components per band), about 20 shapes / 6 edges
+# Adaptation rules:
+#   - Keep the classes block (template-specific, unified across the diagram); only change vars title / description / data.root, the top title block, and the body
+#   - Structure is fixed to "caller + platform box": platform uses platform_box (grid-columns: 1 / grid-rows: 5 / grid-gap: 20) to stack 5 capability bands top to bottom; update grid-rows if the number of layers changes
+#   - Each capability band uses one band_* class (band_slate Access / band_indigo Orchestration & Core Trade / band_teal Capabilities / band_amber Data & Resources); update the band's grid-columns when the component count changes, and adjust card widths by column count (3 columns 316 / 4 columns 231 / 5 columns 180)
+#   - Pick component classes by semantics: card_entry access entry, card_core orchestration and key steps (heavier stroke), card_muted supporting components, card_cap capability engines (teal), card_store data storage (amber), card_ext external ecosystem (dashed)
+#   - Do not draw edges between layers (edges on grid cells scramble the layout); the layering is conveyed by top-to-bottom order; only the five-step pipeline from the 02 orchestration layer to the 03 core trade layer is chained with step_line
+#   - At the top level keep only two independent round-trip edges, caller -> platform (main_line, indigo animated) and platform -> caller (back_line, teal animated), with clear business semantics; never write bidirectional arrows
+#   - Keep the top title markdown block (near: top-center, transparent borderless): the H1 is the diagram name and the next line explains the request flow; vars.title matches the title
+#   - Colors are controlled uniformly by vars theme: 0 + dark-theme: 200 + theme-overrides; do not add node-level colors
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme: 0
+    dark-theme: 200
+    pad: 36
+    theme-overrides: {
+      N1: "#525F7F"
+      N2: "#6E7A90"
+      N3: "#A0AEC0"
+      N4: "#CBD6E0"
+      N5: "#E6EBF1"
+      N7: "#F6F9FC"
+      B1: "#8A94A6"
+      B2: "#525F7F"
+      B3: "#6772E5"
+      B4: "#FFFFFF"
+      B5: "#FFFFFF"
+      B6: "#E6EBF1"
+      AA2: "#6E7A90"
+      AA4: "#F6F9FC"
+      AA5: "#F6F9FC"
+      AB4: "#6772E5"
+      AB5: "#E6EBF1"
+    }
+    title: Enterprise Unified Trade & Fulfillment Platform Layers
+    description: Requests enter at the access layer, flow through orchestration into the standard five-step trade pipeline, and depend downward on risk control, pricing, distributed transactions, and storage
+    data: {
+      root: "Trade Platform Layers|Access → Orchestration → Five-step Trade Pipeline → Capabilities → Data & Infrastructure"
+    }
+  }
+}
+
+direction: down
+
+title: ||md
+  # Enterprise Unified Trade & Fulfillment Platform
+  Requests enter at the access layer, flow through orchestration into the standard five-step trade pipeline, and depend on risk control, pricing, distributed transactions, and storage
+|| {
+  near: top-center
+  style: {
+    fill: transparent
+    stroke-width: 0
+  }
+}
+
+style: {
+  fill: "#F6F9FC"
+  stroke: "#CBD6E0"
+  stroke-width: 1
+  border-radius: 16
+}
+
+classes: {
+  actor_card: {
+    shape: rectangle
+    width: 316
+    height: 64
+    style: {
+      fill: "#1E293B"
+      stroke: "#0F172A"
+      stroke-width: 2
+      border-radius: 10
+      shadow: true
+      font-color: "#FFFFFF"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  platform_box: {
+    grid-columns: 1
+    grid-rows: 5
+    grid-gap: 20
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#CBD6E0"
+      stroke-width: 2
+      border-radius: 14
+      shadow: true
+      font-color: "#32325D"
+      font-size: 16
+      bold: true
+    }
+  }
+
+  band_slate: {
+    grid-gap: 24
+    style: {
+      fill: "#F8FAFC"
+      stroke: "#E2E8F0"
+      stroke-width: 1
+      border-radius: 10
+      font-color: "#525F7F"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  band_indigo: {
+    grid-gap: 24
+    style: {
+      fill: "#F5F7FF"
+      stroke: "#D8DEFA"
+      stroke-width: 1
+      border-radius: 10
+      font-color: "#4B55C4"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  band_teal: {
+    grid-gap: 24
+    style: {
+      fill: "#F3FAF9"
+      stroke: "#CBEAE6"
+      stroke-width: 1
+      border-radius: 10
+      font-color: "#0E7C86"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  band_amber: {
+    grid-gap: 24
+    style: {
+      fill: "#FFFDF5"
+      stroke: "#F5E4B8"
+      stroke-width: 1
+      border-radius: 10
+      font-color: "#9D341E"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  card_entry: {
+    shape: rectangle
+    height: 76
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#6772E5"
+      stroke-width: 1
+      border-radius: 8
+      shadow: true
+      font-color: "#32325D"
+      font-size: 13
+    }
+  }
+
+  card_core: {
+    shape: rectangle
+    height: 76
+    style: {
+      fill: "#EEF0FF"
+      stroke: "#6772E5"
+      stroke-width: 2
+      border-radius: 8
+      shadow: true
+      font-color: "#3F47B8"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  card_muted: {
+    shape: rectangle
+    height: 76
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#CBD6E0"
+      stroke-width: 1
+      border-radius: 8
+      font-color: "#525F7F"
+      font-size: 13
+    }
+  }
+
+  card_cap: {
+    shape: rectangle
+    height: 76
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#1496A0"
+      stroke-width: 1
+      border-radius: 8
+      shadow: true
+      font-color: "#0D5C63"
+      font-size: 13
+    }
+  }
+
+  card_store: {
+    shape: rectangle
+    height: 76
+    style: {
+      fill: "#FFFBEB"
+      stroke: "#E6A23C"
+      stroke-width: 1
+      border-radius: 8
+      shadow: true
+      font-color: "#7A2E19"
+      font-size: 13
+    }
+  }
+
+  card_ext: {
+    shape: rectangle
+    height: 76
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#94A3B8"
+      stroke-width: 1
+      stroke-dash: 4
+      border-radius: 8
+      font-color: "#475569"
+      font-size: 13
+    }
+  }
+
+  main_line: {
+    style: {
+      stroke: "#6772E5"
+      stroke-width: 2
+      animated: true
+    }
+  }
+
+  back_line: {
+    style: {
+      stroke: "#0E7C86"
+      stroke-width: 2
+      animated: true
+    }
+  }
+
+  step_line: {
+    style: {
+      stroke: "#6772E5"
+      stroke-width: 2
+    }
+  }
+}
+
+caller: "Callers (Web / App / Open Platform)" {
+  class: actor_card
+}
+
+platform: "Unified Trade & Fulfillment Platform" {
+  class: platform_box
+
+  access: "01 · Access & Integration" {
+    class: band_slate
+    grid-columns: 3
+
+    api: "Request Ingress\nREST / gRPC Gateway" {class: card_entry; width: 316; style.bold: true}
+    record: "Flow Logging\nIdempotency & Request Audit" {class: card_muted; width: 316}
+    notify: "Result Callback\nWebhook · Message Sync" {class: card_muted; width: 316}
+  }
+
+  orch: "02 · Orchestration" {
+    class: band_indigo
+    grid-columns: 3
+
+    trade: "TradeOrchestrator\nCore Trade Flow Orchestration" {class: card_core; width: 316}
+    fsm: "StateMachineService\nOrder State Machine" {class: card_entry; width: 316}
+    ctx: "TradeContext\nShared End-to-End Context" {class: card_muted; width: 316}
+  }
+
+  pipeline: "03 · Core Trade (Five-step Standard Pipeline)" {
+    class: band_indigo
+    grid-columns: 5
+
+    validate: "01 Validate & Auth\nRisk · Rate Limit" {class: card_entry; width: 180}
+    pricing: "02 Price & Charge\nDiscount · Shipping" {class: card_entry; width: 180}
+    lock: "03 Reserve Stock\nInventory · Benefits" {class: card_core; width: 180}
+    settle: "04 Persist & Pay\nTx · Acquiring" {class: card_entry; width: 180}
+    fulfill: "05 Fulfillment\nDispatch · Proof" {class: card_entry; width: 180}
+
+    validate -> pricing -> lock -> settle -> fulfill: {class: step_line}
+  }
+
+  capability: "04 · Core Capabilities" {
+    class: band_teal
+    grid-columns: 4
+
+    risk: "Risk Decision Engine\nAnti-fraud · Rate Limits" {class: card_cap; width: 231; style.bold: true}
+    promo: "Promotion Pricing\nCoupons · Tiered Offers" {class: card_cap; width: 231}
+    tx: "Distributed Transactions\nTCC / SAGA Compensation" {class: card_cap; width: 231}
+    msg: "Messaging Engine\nSMS · Email · Push" {class: card_cap; width: 231}
+  }
+
+  data: "05 · Data & External" {
+    class: band_amber
+    grid-columns: 3
+
+    db: "Primary Trade DB\nMySQL Sharded Cluster" {class: card_store; width: 316}
+    cache: "Distributed Cache\nRedis Stock Deduction & Locks" {class: card_store; width: 316}
+    gateway: "External Ecosystem Gateway\nThird-party Pay · Logistics" {class: card_ext; width: 316}
+  }
+}
+
+caller -> platform: "Order request" {class: main_line}
+platform -> caller: "Result response" {class: back_line}

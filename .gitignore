@@ -1,0 +1,28 @@
+# Dependencies (run `npm install` from SKILL.md when missing)
+node_modules/
+
+# Local build output from running the skill (HTML / exported images / ZIP)
+.d2-page/
+
+# Temporary test documents (not part of version control)
+project/
+
+# Temporary .d2 intermediate files (normally written to the system temp directory; keep stray ones out of the repo)
+*.d2
+!examples/**/*.d2
+!templates/**/*.d2
+
+# Logs
+npm-debug.log*
+*.log
+
+# OS and editors
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+
+# Local Claude Code configuration
+.claude/settings.local.json

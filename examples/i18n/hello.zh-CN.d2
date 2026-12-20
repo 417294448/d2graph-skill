@@ -1,0 +1,22 @@
+# Sample source in Simplified Chinese. The generated page uses <html lang="zh-CN">.
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme: 0
+    dark-theme: 200
+    title: 你好，d2graph-skill
+    description: 简体中文最小示例
+    data: {
+      root: "你好|用中文需求生成的一张三个节点的示意图"
+    }
+  }
+}
+
+direction: right
+
+user: 用户 {shape: person}
+app: 网页应用 {shape: rectangle}
+db: 数据库 {shape: cylinder}
+
+user -> app: 打开页面
+app -> db: 读取数据

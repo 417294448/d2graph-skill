@@ -1,1 +1,173 @@
-# d2graph-skill
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
+  <img src="assets/logo.svg" alt="d2graph-skill logo" width="290">
+</picture>
+
+**Turn a codebase, a document, or a verbal description into one architecture diagram, delivered as a single offline HTML page.**
+
+English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](#installation)
+[![Renderer: D2 (WASM)](https://img.shields.io/badge/renderer-D2%20WASM-6C5CE7.svg)](https://d2lang.com)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
+</div>
+
+`d2graph-skill` is a [Claude Code](https://claude.com/claude-code) skill. Describe a system in any language, or point it at a repository or a document, and it draws **one** diagram from 13 built-in scenario templates. The result is a self-contained, offline HTML page that exports SVG, PNG, WebP, JPG, animated SVG, GIF and ZIP.
+
+Rendering uses [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2) (WASM); neither the native D2 CLI nor administrator rights are required. The `.d2` source is a temporary intermediate kept in the system temp directory, and the generated page is written to `.d2-page/<slug>/` in your workspace. The page embeds the `.d2` source in a source panel so it can be copied or downloaded, including in-page text edits.
+
+## Table of Contents
+
+- [Features](#features)
+- [Templates](#templates)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Multilingual input](#multilingual-input)
+- [The generated page](#the-generated-page)
+- [Project layout](#project-layout)
+- [Limitations](#limitations)
+- [Contributing](#contributing)
+- [License](#license)
+- [Acknowledgements](#acknowledgements)
+
+## Features
+
+- **13 scenario templates** — buildable `.d2` files, each with a header that states when to use it, the node budget and the rewrite rules.
+- **Any input language** — request or source material in Chinese, Japanese, Korean, English or another language; diagram text follows the language of the request. See [Multilingual input](#multilingual-input).
+- **One diagram per run** — single artboard, single HTML file, fully offline.
+- **Static and animated versions** — both are embedded. The page opens static by default; toggle with `A`, or use `Space` / `P` to play or pause, or build with `--animated` to open the animated diagram (flowing lines and icon transfer).
+- **Interactive appearance** — SVG or Sketch (hand-drawn) renderer, 9 canvas backgrounds, 9 node border styles, 6 line styles, three zoom modes, fullscreen, in-page text editing, Logo and signature branding, and an in-diagram title toggle.
+- **Four-language page UI** — switch page chrome (buttons, tooltips, hints, help, export labels) between English, Simplified Chinese, Japanese and Korean from the top bar; the diagram content itself is not translated.
+- **Exports that match the page** — SVG, PNG @1x/@2x/@3x, WebP @2x, JPG @2x, ZIP; in animated mode also animated SVG and looping GIF (composed in the browser, no native tools).
+- **Automatic layout polish** — left-to-right trees, swimlanes and layered rows are aligned, evenly spaced and re-routed automatically.
+- **Built-in self-test** — drives a headless browser through every export and mode and writes the images to disk.
+
+## Templates
+
+| Category | Templates |
+|---|---|
+| Technical architecture | Layered `layered`, service components `microservices`, deployment `deployment`, data pipeline `data-pipeline`, CI/CD `cicd` |
+| Process and interaction | Business flowchart `flowchart`, swimlane `swimlane`, sequence `sequence`, state machine `state-machine` |
+| Data and structure | ER diagram `er`, mind map `mindmap`, org chart `org-chart`, roadmap `timeline` |
+
+For help choosing a template, see [references/templates.md](references/templates.md).
+
+## Installation
+
+**Requirements:** Node.js 18 or newer. The self-test additionally requires Node.js 22+ and a local Chrome, Edge or Chromium.
+
+```bash
+git clone https://github.com/417294448/d2graph-skill.git
+cd d2graph-skill
+npm install
+```
+
+Place or symlink the directory into your Claude Code skills folder, for example `~/.claude/skills/d2graph-skill`. Then ask Claude in natural language, such as "draw this project as an architecture diagram" or "draw a sequence diagram for the login flow". The full workflow is documented in [SKILL.md](SKILL.md).
+
+## Usage
+
+### As a skill
+
+Talk to Claude in any language. Requests for an architecture diagram, flowchart, sequence diagram, ER diagram, mind map and so on trigger the skill: it reads your input, selects a template, writes the `.d2` to the temp directory, builds the page into `.d2-page/<slug>/`, and tells you where the HTML file is.
+
+### From the command line
+
+```bash
+# Build: single-artboard .d2 -> single-file HTML
+# (opens static by default; add --animated to open animated;
+#  without --layout the layout-engine declared in the .d2 is used)
+node scripts/build.mjs <input.d2> <output.html>
+
+# Self-test: verifies exports, play/pause, static/animated, SVG/Sketch,
+# backgrounds, borders, line styles and GIF composition, and writes images to disk
+node scripts/check.mjs <output.html> --out <images-dir> --screenshot <shot.png> --anim
+```
+
+| Option | Description |
+|---|---|
+| `build.mjs --animated` | Open the page on the animated diagram by default |
+| `build.mjs --lang <code>` | Explicit diagram language (overrides detection; also `vars.d2-config.data.lang`) |
+| `build.mjs --layout <engine>` | Override the layout engine: `elk`, `dagre` or `tala` |
+| `build.mjs --pad <px>` | Canvas padding (defaults to `pad` in the `.d2`, otherwise 40) |
+| `build.mjs --theme <id>` / `--dark-theme <id>` | D2 theme ids for light and dark diagrams |
+| `build.mjs --interval <ms>` / `--duration <ms>` | Animation timing (defaults: 2600 ms / 400 ms) |
+| `check.mjs --out <dir>` | Export board PNG, SVG, animated SVG (`--anim`) and ZIP bundle to a directory |
+| `check.mjs --screenshot <file>` / `--board <n>` | Capture a page screenshot / choose the board to capture |
+
+Try it:
+
+```bash
+node scripts/build.mjs templates/microservices.d2 .d2-page/demo/demo.html
+node scripts/build.mjs examples/i18n/hello.ja.d2 .d2-page/demo/hello-ja.html
+```
+
+The build receipt reports the artboard size, shape and connection counts, and an estimate of the default "Fit width" zoom. Below 45% the diagram is too wide to read; see "Readability tuning" in [references/templates.md](references/templates.md).
+
+## Multilingual input
+
+The skill is language-agnostic on both sides:
+
+- **You write in any language.** The assistant replies in your language.
+- **Diagram text follows your request.** Titles, node labels, connection labels and legends use the language you wrote in, unless you ask for another one. Code identifiers, product names and acronyms stay as they appear in the source.
+- **Unicode throughout.** `.d2` files are UTF-8; Chinese, Japanese, Korean, Cyrillic, Greek and other scripts render with the system fonts of the machine that opens the page. The build detects the diagram language (`zh-CN` / `zh-TW`, `ja`, `ko`, `ru`, `ar`, `he`, `el`, `hi`, `th`; other Latin-script text defaults to `en`, non-Russian Cyrillic to `ru`) and applies it to the diagram frame and exported SVGs so Han characters use the right regional glyphs. The page toolbar and panels stay English. For ambiguous text (for example French or kanji-only Japanese), set `lang` explicitly with `vars.d2-config.data.lang` or `--lang`.
+- **ASCII output paths.** The workspace folder and file names use an English kebab-case slug, so they are safe on every file system.
+- **Right-to-left scripts** (Arabic, Hebrew) are not re-ordered by D2's layout; keep those labels short. Details are in [references/d2-syntax.md](references/d2-syntax.md).
+
+Sample sources in several languages live in [`examples/i18n/`](examples/i18n/).
+
+## The generated page
+
+- Grid canvas with crop marks showing the export area; canvas size and zoom in the top-left corner.
+- `Static` / `Animated` switch (`A`) and canvas background (`B`): `Mist`, `White`, `Sand`, `Mint`, `Night`, `Dots`, `Blueprint`, `Gradient`, `Transparent`. `Night` follows the system dark mode; `Transparent` leaves PNG and WebP unfilled while JPG is always opaque.
+- Node border styles (`O`): `Card`, `White card`, `Neon`, `Flat`, `Outline`, `Stacked`, `Wireframe`, `Blueprint`, `Draft`.
+- Renderer (`R`): `SVG` or `Sketch`. Both are pre-rendered at build time, switching is instant, and exports follow the current choice (Sketch files use a `-sketch` suffix).
+- Line styles (`L`): `Original`, `Solid`, `Dashed`, `Dotted`, `Main path`, `Round`. Exports follow.
+- Branding (toolbar `Branding`): upload a Logo (fitted within 150×40) and enter a signature (20px, 15 font styles covering Chinese, Japanese, Korean and English with Windows and macOS system font stacks), each pinned to a corner. Exports include them; settings are stored in localStorage.
+- In-diagram title toggle (toolbar `Title`, or `T`; `?title=0` in the URL opens it hidden): hides the template's title block and legend and trims the blank space, consistently across the page and every export. Not shown for templates without an in-diagram title (ER diagram, mind map, sequence, state machine).
+- Text editing (`E` or double-click a label): edit node and connection text in place. Changes live in memory only and are lost on refresh; `Copy` or `Download .d2` in the source panel includes them.
+- Export groups: `Vector` (SVG), `Raster` (PNG @1x/@2x/@3x, WebP @2x, JPG @2x) and `Animated` (Animated SVG, GIF; animated mode only, longest side 2400px for large boards, about 8 fps).
+- Bottom dock: `Play` (animated mode) | `Static` / `Animated` | `Background`, `Border`, `Lines`, `Renderer`, `Edit text`, `Title`, `Branding` | `Fit width`, `Fit window`, `Actual size`, `Fullscreen`. Press `?` for the shortcut sheet; on phones the panels become bottom sheets.
+- A `D2 source` panel at the bottom with `Copy` and `Download .d2`; the footer shows the generation time, D2 version, layout engine and a GitHub icon link to the project.
+- Light and dark themes follow the system; text contrast meets WCAG AA.
+
+## Project layout
+
+```text
+SKILL.md                    skill entry point and workflow
+scripts/build.mjs           .d2 -> single-file HTML
+scripts/check.mjs           headless-browser self-test and image export
+assets/page.template.html   page template
+assets/logo*.svg  favicon.ico official logo (light / dark) and page favicon
+templates/                  13 scenario templates
+references/                 template selection, extraction, D2 syntax, animation and build pipeline
+examples/single-arch.d2     single-artboard example
+examples/i18n/              multilingual sample sources (en / zh-CN / ja / ko)
+.github/                    issue / PR templates and CI workflow
+README.{zh-CN,ja,ko}.md     README translations (English is the source of truth)
+CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
+```
+
+## Limitations
+
+- Only the WASM renderer is used. It produces SVG, animated SVG, PNG, WebP, JPG and ZIP; GIF is composed in the page (256 colors, so size and sharpness follow GIF limits). MP4, PDF and PPTX require the native D2 CLI.
+- D2 animation is still an alpha feature, so the `@d2lang/d2` version is pinned in `package-lock.json`.
+- CJK and other non-Latin text uses system fonts, so PNG and GIF exports may differ slightly between machines.
+- Language detection is heuristic: Latin-script languages default to `en`, non-Russian Cyrillic to `ru`, and kanji-only Japanese is reported as Chinese. Set `vars.d2-config.data.lang` or `--lang` when it matters.
+- Signature font presets cover Chinese, English, Japanese and Korean; other scripts use the system fallback.
+- The generated page UI defaults to English and can be switched to Simplified Chinese, Japanese or Korean in the top bar (remembered per browser); switching changes only page chrome, not diagram content.
+
+## Contributing
+
+Contributions are welcome: templates, language support, bug reports, documentation and translations. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md) first. Report security issues as described in [SECURITY.md](SECURITY.md); release notes live in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE). `@d2lang/d2` and D2 are distributed under their own licenses (MPL-2.0); see `node_modules/@d2lang/d2/LICENSE.txt` after installing.
+
+## Acknowledgements
+
+Built on [D2](https://d2lang.com) by Terrastruct.

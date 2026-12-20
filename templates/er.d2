@@ -1,0 +1,80 @@
+# Template: Data Model / ER Diagram (er)
+# Answers: What are the core data tables, what are the key fields of each table, and how are the tables related?
+# Use for: database design reviews, ORM model walkthroughs, reverse-engineering a data model from schema/migration, API data structure documentation
+# Budget: 3–8 tables, 3–8 fields per table (list only primary keys, foreign keys, and the most meaningful fields)
+# Adaptation rules:
+#   - Follow the arka ER sample style exactly: do not use the shared style block of other templates (no top-level style / theme-overrides / shared classes)
+#   - Use shape: sql-table for tables (new syntax; the old sql_table is deprecated); write fields as "field_name: type"
+#   - Use {constraint: primary-key | foreign-key | unique} (new syntax; underscore variants are deprecated)
+#   - Give each table one of tableBlue / tableGreen / tablePurple; the build restyles them after the reference sample: light header + white rounded body + 2px colored border + light gray dividers + black text
+#     Cycle blue → green → purple in table order (or business flow order) so adjacent tables differ in color; use only these three colors from the reference sample, do not add orange/cyan etc.
+#   - Tables must keep a light body + dark text: do not give tables a dark style.fill; page border presets (including the dark neon card) only redraw the outer border of tables,
+#     while header, divider, and text colors stay unchanged so dark-on-dark text never becomes unreadable (this also holds in sketch mode)
+#   - Relationship lines go from a foreign key field to the referenced primary key field: orders.user_id -> users.id
+#   - Keep lines at D2 defaults: ELK native orthogonal routing (rounded right-angle polylines), default blue 1.5px stroke, and triangle arrowheads; no style / class / dashed / animation
+#   - Edge labels use cardinality (1:N, N:1, 1:1) or a short relationship phrase (e.g. "owns", "line items"); no animation; table keys use the actual table name
+#   - Layout is fixed to layout-engine: elk, direction: right; do not switch to dagre (lines would become smooth curves)
+#   - If a field name conflicts with a reserved word (label, style, shape, width, etc.), wrap it in quotes: "label": varchar
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme: 0
+    dark-theme: 200
+    title: E-commerce Core Data Model
+    description: Fields and relationships of four core tables: users, orders, order items, and products
+    data: {
+      root: "Data Model|One user has many orders, one order has many line items, and each line item references one product"
+    }
+  }
+}
+
+classes: {
+  tableBlue: {style: {fill: "#eff6ff"; stroke: "#2563eb"; stroke-width: 2; font-color: "#1e3a8a"}}
+  tableGreen: {style: {fill: "#f0fdf4"; stroke: "#16a34a"; stroke-width: 2; font-color: "#14532d"}}
+  tablePurple: {style: {fill: "#faf5ff"; stroke: "#9333ea"; stroke-width: 2; font-color: "#581c87"}}
+}
+
+direction: right
+
+users: {
+  class: tableBlue
+  shape: sql-table
+  id: bigint {constraint: primary-key}
+  phone: varchar(20) {constraint: unique}
+  nickname: varchar(64)
+  created_at: datetime
+}
+
+orders: {
+  class: tableGreen
+  shape: sql-table
+  id: bigint {constraint: primary-key}
+  user_id: bigint {constraint: foreign-key}
+  status: tinyint
+  total_amount: decimal(10,2)
+  paid_at: datetime
+}
+
+order_items: {
+  class: tablePurple
+  shape: sql-table
+  id: bigint {constraint: primary-key}
+  order_id: bigint {constraint: foreign-key}
+  product_id: bigint {constraint: foreign-key}
+  quantity: int
+  price: decimal(10,2)
+}
+
+products: {
+  class: tableBlue
+  shape: sql-table
+  id: bigint {constraint: primary-key}
+  sku: varchar(32) {constraint: unique}
+  title: varchar(128)
+  stock: int
+}
+
+orders.user_id -> users.id: N:1
+order_items.order_id -> orders.id: N:1
+order_items.product_id -> products.id: N:1

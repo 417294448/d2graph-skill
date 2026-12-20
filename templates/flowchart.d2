@@ -1,0 +1,345 @@
+# Template: Business Process / Enterprise Approval Flowchart (flowchart)
+# Answers: Which stages does a task go through, where does it branch/loop back within a stage, and how does it end?
+# Use for: approval flows, business handling processes, enterprise processes like procurement/payment/expense, operational SOPs, incident handling steps
+# Budget: 4 stage containers (stage_1 ~ stage_4), 4–6 nodes per stage, about 25–35 shapes
+# Adaptation rules:
+#   - Keep vars layout-engine: tala, theme: 0, pad: 36, direction: down, and all classes; only change vars title / description / data.root, the top title block, and the body
+#   - Structure is fixed as a four-stage vertical flow: the outer flow container uses stage_grid (grid-columns: 1 / grid-rows: 4 / grid-gap: 44) to stack p1–p4 top to bottom, and each stage container sets direction: right so its nodes lay out horizontally
+#   - Layout is fixed to tala: the four stage containers align to equal widths and in-stage loop-backs are arranged automatically by tala (do not switch back to elk / dagre); start_node / end_node / closed_node set label.near: center-center to stop tala from moving oval labels outside the shape
+#   - Stage colors: p1 uses stage_1 light gray, p2 uses stage_2 light blue, p3 uses stage_3 light teal, p4 uses stage_4 light amber; stage names read "01 · Stage Name"
+#   - Node classes: start_node dark start oval, end_node green end oval, closed_node light red rejection end oval, step_node white regular step card, core_node indigo key step, doc_node light yellow output document (page), warn_node orange exception handling, decision_node purple decision diamond (label ends with "?")
+#   - Edge semantics: main_line blue solid main flow, pass_line green solid check passed, branch_line purple dashed tiered branch, loop_line orange dashed exception loop-back, reject_line red dashed rejection end; outgoing edges from decision nodes must carry labels (Yes/No + condition)
+#   - In-stage loops are written inside the stage container; cross-stage main links use pass_line to the entry node of the next stage (e.g. p1.budget_gate -> p2.sourcing)
+#   - Keep the top title markdown block (near: top-center, transparent borderless): the H1 is the diagram name (an English subtitle is optional), and the next line explains the five edge types; vars.title matches the title
+#   - This template has dedicated styles (stage_grid / stage_* / start_node / end_node / closed_node / step_node / core_node / doc_node / warn_node / decision_node / main_line / pass_line / branch_line / loop_line / reject_line) and does not use the shared classes / theme-overrides of other templates
+
+vars: {
+  d2-config: {
+    layout-engine: tala
+    theme: 0
+    pad: 36
+  }
+}
+
+direction: down
+
+title: ||md
+  # Enterprise Procurement-to-Pay Approval Flow
+  Blue solid: main flow  |  Green solid: check passed  |  Purple dashed: tiered branch  |  Orange dashed: exception loop  |  Red dashed: rejection end
+|| {
+  near: top-center
+  style: {
+    fill: transparent
+    stroke-width: 0
+  }
+}
+
+style: {
+  fill: "#F8FAFC"
+  stroke: "#E2E8F0"
+  stroke-width: 1
+  border-radius: 16
+}
+
+classes: {
+  stage_grid: {
+    label: ""
+    grid-columns: 1
+    grid-rows: 4
+    grid-gap: 44
+    style: {
+      fill: transparent
+      stroke-width: 0
+    }
+  }
+
+  stage_1: {
+    direction: right
+    style: {
+      fill: "#F1F5F9"
+      stroke: "#CBD5E1"
+      stroke-width: 1
+      border-radius: 12
+      font-color: "#334155"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  stage_2: {
+    direction: right
+    style: {
+      fill: "#F4F8FF"
+      stroke: "#BFDBFE"
+      stroke-width: 1
+      border-radius: 12
+      font-color: "#1E40AF"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  stage_3: {
+    direction: right
+    style: {
+      fill: "#F0FDFA"
+      stroke: "#99F6E4"
+      stroke-width: 1
+      border-radius: 12
+      font-color: "#115E59"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  stage_4: {
+    direction: right
+    style: {
+      fill: "#FFFBEB"
+      stroke: "#FDE68A"
+      stroke-width: 1
+      border-radius: 12
+      font-color: "#92400E"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  start_node: {
+    shape: oval
+    label.near: center-center
+    width: 188
+    height: 64
+    style: {
+      fill: "#1E293B"
+      stroke: "#0F172A"
+      stroke-width: 2
+      shadow: true
+      font-color: "#FFFFFF"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  end_node: {
+    shape: oval
+    label.near: center-center
+    width: 188
+    height: 64
+    style: {
+      fill: "#059669"
+      stroke: "#047857"
+      stroke-width: 2
+      shadow: true
+      font-color: "#FFFFFF"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  closed_node: {
+    shape: oval
+    label.near: center-center
+    width: 204
+    height: 66
+    style: {
+      fill: "#FEF2F2"
+      stroke: "#DC2626"
+      stroke-width: 2
+      font-color: "#991B1B"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  step_node: {
+    shape: rectangle
+    width: 224
+    height: 78
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#64748B"
+      stroke-width: 1
+      border-radius: 6
+      shadow: true
+      font-color: "#0F172A"
+      font-size: 13
+    }
+  }
+
+  core_node: {
+    shape: rectangle
+    width: 224
+    height: 78
+    style: {
+      fill: "#EEF2FF"
+      stroke: "#4F46E5"
+      stroke-width: 2
+      border-radius: 6
+      shadow: true
+      font-color: "#1E1B4B"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  doc_node: {
+    shape: page
+    width: 224
+    height: 82
+    style: {
+      fill: "#FFFBEB"
+      stroke: "#D97706"
+      stroke-width: 1
+      shadow: true
+      font-color: "#78350F"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  warn_node: {
+    shape: rectangle
+    width: 224
+    height: 76
+    style: {
+      fill: "#FFF7ED"
+      stroke: "#EA580C"
+      stroke-width: 1
+      border-radius: 6
+      font-color: "#9A3412"
+      font-size: 12
+    }
+  }
+
+  decision_node: {
+    shape: diamond
+    width: 216
+    height: 116
+    style: {
+      fill: "#F5F3FF"
+      stroke: "#7C3AED"
+      stroke-width: 2
+      font-color: "#4C1D95"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  main_line: {
+    style: {
+      stroke: "#2563EB"
+      stroke-width: 2
+      animated: true
+    }
+  }
+
+  pass_line: {
+    style: {
+      stroke: "#059669"
+      stroke-width: 2
+      animated: true
+    }
+  }
+
+  branch_line: {
+    style: {
+      stroke: "#7C3AED"
+      stroke-width: 2
+      stroke-dash: 4
+      animated: true
+    }
+  }
+
+  loop_line: {
+    style: {
+      stroke: "#EA580C"
+      stroke-width: 2
+      stroke-dash: 3
+      animated: true
+    }
+  }
+
+  reject_line: {
+    style: {
+      stroke: "#DC2626"
+      stroke-width: 2
+      stroke-dash: 4
+      animated: true
+    }
+  }
+}
+
+flow: {
+  class: stage_grid
+
+  p1: "01 · Initiation & Budget Check" {
+    class: stage_1
+
+    start: "Start · Request" {class: start_node}
+    apply: "Fill Purchase Request\nItems · Lead Time · Account" {class: step_node}
+    dept_review: "Business Need Review\nDept. Head Approval" {class: step_node}
+    budget_gate: "Dept. Budget\nSufficient?" {class: decision_node}
+    budget_fix: "Trim Scope or Request More\nResubmit After Revision" {class: warn_node}
+
+    start -> apply: {class: main_line}
+    apply -> dept_review: "Submit review" {class: main_line}
+    dept_review -> budget_gate: "System check" {class: main_line}
+    budget_gate -> budget_fix: "No: Insufficient" {class: loop_line}
+    budget_fix -> apply: "Return to adjust" {class: loop_line}
+  }
+
+  p2: "02 · Sourcing & Approval" {
+    class: stage_2
+
+    sourcing: "Vendor Sourcing & Quotes\nCompare at Least 3 Quotes" {class: step_node; style.stroke: "#3B82F6"}
+    amt_gate: "Purchase Amount\n> 50K?" {class: decision_node}
+    mgr_approve: "Standard Approval\nProcurement Director OK" {class: step_node; style.stroke: "#3B82F6"}
+    exec_approve: "Large-amount Joint Sign-off\nVP + Legal & Compliance" {class: core_node}
+    approve_gate: "Final Approval\nPassed?" {class: decision_node}
+    rejected: "Rejected · Closed" {class: closed_node}
+
+    sourcing -> amt_gate: "Submit quotes" {class: main_line}
+    amt_gate -> mgr_approve: "No: <= 50K" {class: main_line}
+    amt_gate -> exec_approve: "Yes: > 50K" {class: branch_line}
+    mgr_approve -> approve_gate: {class: main_line}
+    exec_approve -> approve_gate: {class: branch_line}
+    approve_gate -> rejected: "No: Reject" {class: reject_line}
+  }
+
+  p3: "03 · PO Execution & QC" {
+    class: stage_3
+
+    po_doc: "Issue Purchase Order (PO)\nE-sign · Contract Archive" {class: doc_node}
+    vendor_ack: "Vendor Confirms Order\nLock Delivery & Schedule" {class: step_node; style.stroke: "#0D9488"}
+    delivery: "Shipping & Arrival\nWarehouse Scan & Count" {class: step_node; style.stroke: "#0D9488"}
+    qc_gate: "QC Inspection\nPassed?" {class: decision_node}
+    return_handle: "Returns & Claims\nReissue or Chargeback Claim" {class: warn_node}
+
+    po_doc -> vendor_ack: "Send to vendor" {class: main_line}
+    vendor_ack -> delivery: "Ship & deliver" {class: main_line}
+    delivery -> qc_gate: "Start QC" {class: main_line}
+    qc_gate -> return_handle: "No: QC failed" {class: loop_line}
+    return_handle -> delivery: "Redeliver" {class: loop_line}
+  }
+
+  p4: "04 · Reconciliation & Payment" {
+    class: stage_4
+
+    reconcile: "Three-way Match\nPO · Receipt · VAT Invoice" {class: core_node; style.fill: "#ECFDF5"; style.stroke: "#059669"; style.font-color: "#065F46"}
+    invoice_gate: "Records and\nInvoices Match?" {class: decision_node}
+    dispute: "Hold & Investigate Gaps\nRequest Missing Documents" {class: warn_node}
+    pay_exec: "Finance Settlement\nOnline Bank · Voucher" {class: step_node; style.stroke: "#059669"}
+    done: "Archived · Done" {class: end_node}
+
+    reconcile -> invoice_gate: "Finance review" {class: main_line}
+    invoice_gate -> dispute: "No: Discrepancy" {class: loop_line}
+    dispute -> reconcile: "Refile & recheck" {class: loop_line}
+    invoice_gate -> pay_exec: "Yes: Matched" {class: pass_line}
+    pay_exec -> done: "Payment done" {class: pass_line}
+  }
+
+  p1.budget_gate -> p2.sourcing: "Yes: To sourcing" {class: pass_line}
+  p2.approve_gate -> p3.po_doc: "Yes: Issue PO" {class: pass_line}
+  p3.qc_gate -> p4.reconcile: "Yes: Start settlement" {class: pass_line}
+}

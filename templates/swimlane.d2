@@ -1,0 +1,139 @@
+# Template: Cross-role Flow / Swimlane Diagram (swimlane)
+# Answers: Which roles/departments are involved, which steps each role owns, and where the handoffs are?
+# Use for: cross-department collaboration flows, end-to-end business flows (order to delivery), support ticket routing, incident response, responsibility mapping
+# Budget: 2–5 lanes, 1–4 steps per role; ≤ 14 steps total
+# Adaptation rules:
+#   - Keep vars and classes; only change title / description, header, and the body; layout is fixed to dagre (ELK scrambles lane order), keep pad at 24
+#   - Keep the header title block at the top of the canvas (markdown, near: top-center, transparent borderless): the H1 is the diagram name (an English subtitle is optional),
+#     and the next line chains the main flow summary with → (≤ 60 CJK or about 120 Latin characters); keep vars.title consistent with the header title so exported images carry the title and summary
+#   - The body lives inside a swimlanes container: grid-rows equals the number of lanes, grid-columns: 1, grid-gap: 0;
+#     each lane is a child container ordered top to bottom as written, with class alternating between lane_light / lane_tint for zebra striping
+#   - direction: right is set inside the lane_light / lane_tint classes so nodes within a lane run left to right; do not scatter nodes outside the container
+#   - Each lane sets label.near: top-left so the lane name sits in the upper-left corner (label as "1. Support Team" — number + role name, ≤ 8 CJK or about 16 Latin characters)
+#     to avoid colliding with centered edge labels
+#   - Node classes: start = start oval, end = end oval, core = key step (indigo stroke), step = regular step,
+#     decision = decision diamond (label ends with "?"), doc = deliverable/postmortem; at most 1 decision node per lane
+#   - Keep start / end oval labels ≤ 6 CJK (about 12 Latin) characters: ovals scale proportionally with text, and long labels blow up into huge ovals that crowd the whole lane
+#   - Edge classes: main = forward main flow (indigo solid), alt = alternate branch (purple dashed), warn = exception fallback (red dashed),
+#     notify = notification loop after recovery or completion (teal solid); labels carry step numbers (1., 2., 3a., 3b.)
+#   - If two nodes in the same lane have no visible edge between them, add a hidden edge with `style.opacity: 0` to pin their left-to-right order (e.g. report -> close below),
+#     otherwise dagre may overlap or reverse them; reference cross-lane edges as `lane.node`
+#   - After layout, build.mjs vertically centers cards within the same lane and horizontally centers cards whose projections overlap across lanes into columns;
+#     cards with only one visible edge (hidden edges don't count) prefer attaching at edge midpoints (ovals use top/bottom/left/right poles, diamonds prefer the top vertex), falling back to other boundary ports when blocked
+#   - Visible edges are recomputed automatically by build.mjs routeSwimlaneOrthogonal: use a straight line when possible, let diamonds prefer free vertices,
+#     and otherwise route rounded right-angle polylines that avoid cards, bend as little as possible, and never cross or share points; a Z/U detour may be pulled into a straight diagonal
+#     when it stays within 15°–75°, clears cards, doesn't cross, and endpoints aren't crowded (like branch 3b) — no need to force it into a rounded right-angle polyline; do not hand-write route / edge styles;
+#     hidden edges do not participate in recomputation
+#   - At most 2 decision branches; for complex branching use the flowchart template instead
+
+vars: {
+  d2-config: {
+    layout-engine: dagre
+    theme: 0
+    dark-theme: 200
+    pad: 24
+    theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    dark-theme-overrides: { N1: "#525F7F"; N2: "#6E7A90"; N3: "#A0AEC0"; N4: "#CBD6E0"; N5: "#E6EBF1"; N7: "#F6F9FC"; B1: "#8A94A6"; B2: "#525F7F"; B3: "#6772E5"; B4: "#FFFFFF"; B5: "#FFFFFF"; B6: "#E6EBF1"; AA2: "#6E7A90"; AA4: "#F6F9FC"; AA5: "#F6F9FC"; AB4: "#6772E5"; AB5: "#E6EBF1" }
+    title: Production Incident Response Flow
+    description: Support logs user feedback, on-call SRE triages and mitigates, the tech lead decides rollback or hotfix, then recovery is verified and the loop closes with notifications and a postmortem
+  }
+}
+
+# ---- Title and flow summary block (included in exported images) ----
+header: |md
+  # Production Incident Response Flow (Swimlane)
+  Support logs report → On-call SRE triages & mitigates → Tech lead decides (rollback or hotfix) → Verify recovery → Notify & postmortem
+| {
+  near: top-center
+  style: {fill: transparent; stroke-width: 0}
+}
+
+style: {
+  fill: "#F6F9FC"
+  stroke: "#CBD6E0"
+  stroke-width: 2
+  border-radius: 12
+}
+
+# ---- Swimlane-specific styles (zebra-striped lanes + outlined cards) ----
+classes: {
+  lane_light: {
+    direction: right
+    style: {fill: "#FFFFFF"; stroke: "#CBD6E0"; stroke-width: 1; border-radius: 0; font-color: "#525F7F"; font-size: 15; bold: true}
+  }
+  lane_tint: {
+    direction: right
+    style: {fill: "#F6F9FC"; stroke: "#CBD6E0"; stroke-width: 1; border-radius: 0; font-color: "#525F7F"; font-size: 15; bold: true}
+  }
+  start: {shape: oval; style: {fill: "#FFFFFF"; stroke: "#6772E5"; stroke-width: 2; shadow: true; font-color: "#6772E5"; bold: true}}
+  end: {shape: oval; style: {fill: "#E6F4F1"; stroke: "#0E7C86"; stroke-width: 2; font-color: "#0E7C86"; bold: true}}
+  step: {shape: rectangle; style: {fill: "#FFFFFF"; stroke: "#CBD6E0"; stroke-width: 1; border-radius: 8; shadow: true; font-color: "#525F7F"}}
+  core: {shape: rectangle; style: {fill: "#FFFFFF"; stroke: "#6772E5"; stroke-width: 2; border-radius: 8; shadow: true; font-color: "#6772E5"; bold: true}}
+  decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke: "#7939A8"; stroke-width: 1; font-color: "#7939A8"; bold: true}}
+  doc: {shape: page; style: {fill: "#FFF9C9"; stroke: "#D97706"; stroke-width: 1; font-color: "#9D341E"; bold: true}}
+  main: {style: {stroke: "#6772E5"; stroke-width: 2; animated: true}}
+  alt: {style: {stroke: "#7939A8"; stroke-width: 2; stroke-dash: 4}}
+  warn: {style: {stroke: "#D14343"; stroke-width: 2; stroke-dash: 3}}
+  notify: {style: {stroke: "#0E7C86"; stroke-width: 2}}
+}
+
+swimlanes: {
+  label: ""
+  grid-rows: 4
+  grid-columns: 1
+  grid-gap: 0
+  style: {fill: "#FFFFFF"; stroke: "#CBD6E0"; stroke-width: 2; border-radius: 10}
+
+  customer: "1. Support Team" {
+    class: lane_light
+    label.near: top-left
+    report: "User report" {class: start}
+    close: "Close ticket" {class: end}
+
+    # Hidden edge: pin the left-to-right order of start and end
+    report -> close: {style.opacity: 0}
+  }
+
+  sre: "2. On-call SRE" {
+    class: lane_tint
+    label.near: top-left
+    triage: "Triage & initial mitigation" {class: core}
+    mitigate: "Hotfix / degrade & throttle" {class: step}
+    verify: "Recovered?" {class: decision}
+
+    # Hidden edge: keep the three nodes left to right, so the fallback loop cannot reverse them
+    triage -> mitigate: {style.opacity: 0}
+    mitigate -> verify: "5b. Fix complete" {class: alt}
+  }
+
+  lead: "3. Tech Lead" {
+    class: lane_light
+    label.near: top-left
+    decide: "Need rollback?" {class: decision}
+    review: "Postmortem & improvements" {class: doc}
+
+    decide -> review: {style.opacity: 0}
+  }
+
+  ops: "4. Release & Ops" {
+    class: lane_tint
+    label.near: top-left
+    rollback: "Execute version rollback" {class: core}
+  }
+
+  # ---- Cross-lane handoffs ----
+  customer.report -> sre.triage: "1. Dispatch incident ticket" {class: main}
+  sre.triage -> lead.decide: "2. Escalate impact & root cause" {class: main}
+
+  lead.decide -> ops.rollback: "3a. Yes (change-induced)" {class: main}
+  lead.decide -> sre.mitigate: "3b. No (not a release issue)" {class: alt}
+
+  ops.rollback -> sre.verify: "4. Rollback complete" {class: main}
+
+  # Verification failed: red dashed fallback
+  sre.verify -> sre.triage: "Not recovered: escalate or mitigate again" {class: warn}
+
+  # Verification passed: notify user and archive postmortem in parallel
+  sre.verify -> customer.close: "6a. Recovered: notify user" {class: notify}
+  sre.verify -> lead.review: "6b. Recovered: file postmortem" {class: main}
+}

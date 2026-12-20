@@ -1,0 +1,22 @@
+# Sample source in Japanese. The generated page uses <html lang="ja">.
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme: 0
+    dark-theme: 200
+    title: こんにちは、d2graph-skill
+    description: 日本語の最小サンプル
+    data: {
+      root: "こんにちは|日本語の依頼から生成した 3 ノードの図"
+    }
+  }
+}
+
+direction: right
+
+user: 利用者 {shape: person}
+app: Web アプリ {shape: rectangle}
+db: データベース {shape: cylinder}
+
+user -> app: ページを開く
+app -> db: データを読み込む

@@ -1,0 +1,272 @@
+# Template: Sequence Diagram (sequence)
+# Answers: During a single call/interaction, which messages are passed between participants, and in what order?
+# Use for: API call chains, login/auth/payment interaction flows, order/trade orchestration, cross-system integration docs
+# Budget: 3–7 participants, 6–18 messages; more than 18 messages means the scenario is too large — split it into two separate diagrams
+# Adaptation rules:
+#   - Keep the classes block and vars layout-engine: elk, theme: 0, dark-theme: 200, pad: 32; only change vars title / description / data.root, the top title block, and the body
+#   - Use the new sequence syntax: declare shape: sequence-diagram at the top level (the legacy sequence_diagram is deprecated); participants stay top-level in left-to-right appearance order; do not write direction / grid / nested containers (message groups are the only containers and use shape: edge-group)
+#   - Participant headers use the shared seq_* card classes (seq_caller / seq_purple / seq_rose / seq_orange / seq_green / seq_teal / seq_slate): same-spec rectangle cards (2px stroke, 8px radius, 13px text, regular weight, no shadow), distinguished by fill / font color only; keep labels single-line so header heights and top baselines align; lifelines inherit the stroke color
+#   - Write messages line by line in chronological order; write order is time order. Use class: seq_req (indigo solid) for requests, class: seq_res (teal dashed with arrowhead) for returns, class: seq_self (orange solid) for self-calls and class: seq_async (indigo dashed, animated) for async pushes such as ERP sync
+#   - Group phases with edge-group containers (shape: edge-group + class: seq_group), e.g. init / trade / deliver; keep the handler chain on a call as `participant.method` (e.g. order_svc.active)
+#   - Number message labels sequentially as "1. ...", "2. ...", describing the action and key data; exception branches can be noted in the label
+#   - Keep the top title markdown block (near: top-center, transparent borderless); vars.title matches the title
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme: 0
+    dark-theme: 200
+    pad: 32
+    theme-overrides: {
+      N1: "#525F7F"
+      N2: "#676C7E"
+      N3: "#A0AEC0"
+      N4: "#CBD6E0"
+      N5: "#E6EBF1"
+      N7: "#FFFFFF"
+      B1: "#0D32B2"
+      B2: "#0D32B2"
+      B3: "#6772E5"
+      B4: "#FFFFFF"
+      B5: "#FFFFFF"
+      B6: "#E6EBF1"
+      AA2: "#6E7A90"
+      AA4: "#F6F9FC"
+      AA5: "#F6F9FC"
+      AB4: "#6772E5"
+      AB5: "#E6EBF1"
+    }
+    dark-theme-overrides: {
+      N1: "#525F7F"
+      N2: "#676C7E"
+      N3: "#A0AEC0"
+      N4: "#CBD6E0"
+      N5: "#E6EBF1"
+      N7: "#FFFFFF"
+      B1: "#0D32B2"
+      B2: "#0D32B2"
+      B3: "#6772E5"
+      B4: "#FFFFFF"
+      B5: "#FFFFFF"
+      B6: "#E6EBF1"
+      AA2: "#6E7A90"
+      AA4: "#F6F9FC"
+      AA5: "#F6F9FC"
+      AB4: "#6772E5"
+      AB5: "#E6EBF1"
+    }
+    title: Enterprise Order & Payment Sequence Diagram
+    description: Client submits an order, OrderService orchestrates the trade core, persists state, returns the result and syncs ERP asynchronously
+    data: {
+      root: "Enterprise Order & Payment Sequence|Client request → OrderService orchestration → Core trade processing → Persist state, return result, async ERP sync"
+    }
+  }
+}
+
+title: ||md
+  # Enterprise Order & Payment Sequence
+  Client submits → OrderService orchestrates → Core trade processing → State persisted, result returned, async ERP sync
+|| {
+  near: top-center
+  style: {
+    fill: transparent
+    stroke-width: 0
+  }
+}
+
+style: {
+  fill: "#F6F9FC"
+  stroke: "#CBD6E0"
+  stroke-width: 1
+  border-radius: 16
+}
+
+classes: {
+  actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
+  core: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"; bold: true}}
+  store: {shape: cylinder; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  queue: {shape: queue; style: {fill: "#FFE7CB"; stroke-width: 0; border-radius: 20; font-color: "#9E2146"}}
+  ext: {shape: cloud; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  muted: {style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
+  start: {shape: oval; style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 20; shadow: true; font-color: "#6772E5"}}
+  decision: {shape: diamond; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  io: {shape: parallelogram; style: {fill: "#FFE0F5"; stroke-width: 0; border-radius: 20; font-color: "#7939A8"}}
+  doc: {shape: page; style: {fill: "#FFF9C9"; stroke-width: 0; border-radius: 20; font-color: "#9D341E"}}
+  table: {style: {fill: "#E6EBF1"; stroke: "#FFFFFF"; stroke-width: 1; border-radius: 12; font-color: "#6772E5"; bold: true}}
+
+  # Sequence participant headers: same-spec rounded rectangle cards (2px stroke, 8px radius, 13px regular text, no shadow);
+  # roles are distinguished by fill / font color only, and labels stay single-line so header heights and top baselines align.
+  seq_caller: {
+    shape: rectangle
+    style: {
+      fill: "#1E293B"
+      stroke: "#0F172A"
+      stroke-width: 2
+      border-radius: 8
+      font-color: "#FFFFFF"
+      font-size: 13
+    }
+  }
+  seq_purple: {
+    shape: rectangle
+    style: {
+      fill: "#FAF5FF"
+      stroke: "#9333EA"
+      stroke-width: 2
+      border-radius: 8
+      font-color: "#581C87"
+      font-size: 13
+    }
+  }
+  seq_rose: {
+    shape: rectangle
+    style: {
+      fill: "#FFF1F2"
+      stroke: "#E11D48"
+      stroke-width: 2
+      border-radius: 8
+      font-color: "#881337"
+      font-size: 13
+    }
+  }
+  seq_orange: {
+    shape: rectangle
+    style: {
+      fill: "#FFF7ED"
+      stroke: "#EA580C"
+      stroke-width: 2
+      border-radius: 8
+      font-color: "#7C2D12"
+      font-size: 13
+    }
+  }
+  seq_green: {
+    shape: rectangle
+    style: {
+      fill: "#F0FDF4"
+      stroke: "#16A34A"
+      stroke-width: 2
+      border-radius: 8
+      font-color: "#14532D"
+      font-size: 13
+    }
+  }
+  seq_teal: {
+    shape: rectangle
+    style: {
+      fill: "#F0FDFA"
+      stroke: "#0D9488"
+      stroke-width: 2
+      border-radius: 8
+      font-color: "#134E4A"
+      font-size: 13
+    }
+  }
+  seq_slate: {
+    shape: rectangle
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#64748B"
+      stroke-width: 2
+      border-radius: 8
+      font-color: "#334155"
+      font-size: 13
+    }
+  }
+  seq_group: {
+    style: {
+      fill: "#F8FAFC"
+      stroke: "#CBD5E1"
+      stroke-width: 1
+      stroke-dash: 4
+      border-radius: 8
+      font-color: "#475569"
+      font-size: 12
+      bold: true
+    }
+  }
+  seq_req: {
+    style: {
+      stroke: "#4F46E5"
+      stroke-width: 2
+      font-size: 13
+    }
+  }
+  seq_self: {
+    style: {
+      stroke: "#EA580C"
+      stroke-width: 2
+      font-size: 13
+    }
+  }
+  seq_res: {
+    target-arrowhead.shape: arrow
+    style: {
+      stroke: "#0E7C86"
+      stroke-width: 2
+      stroke-dash: 4
+      font-size: 13
+    }
+  }
+  seq_async: {
+    style: {
+      stroke: "#6772E5"
+      stroke-width: 2
+      stroke-dash: 4
+      animated: true
+      font-size: 13
+    }
+  }
+  main: {style: {stroke: "#6772E5"; stroke-width: 2; animated: true}}
+  data: {style.stroke: "#7939A8"; icon.style.animated: 2/s}
+  event: {style: {stroke: "#9E2146"; stroke-dash: 3}; icon.style.animated: 1/s; icon.shape: diamond}
+  async: {style: {stroke: "#8A94A6"; stroke-dash: 3}}
+  back: {style: {stroke: "#0E7C86"; stroke-width: 2}}
+  warn: {style.stroke: "#D14343"}
+}
+
+shape: sequence-diagram
+
+caller: "Client / Business Caller" {class: seq_caller}
+order_svc: "OrderService" {class: seq_purple}
+state_svc: "OrderStateService" {class: seq_rose}
+workflow: "Core Trade Workflow" {class: seq_orange}
+risk_inv: "Risk & Inventory Service" {class: seq_green}
+payment: "Unified Payment Gateway" {class: seq_teal}
+erp: "Warehouse & Finance ERP" {class: seq_slate}
+
+init: "Phase 1 · Request Intake & Order Initialization" {
+  shape: edge-group
+  class: seq_group
+  caller -> order_svc.active: "1. Submit order request" {class: seq_req}
+  order_svc.active -> state_svc: "2. Create order · write [Processing]" {class: seq_req}
+}
+
+trade: "Phase 2 · Trade Orchestration, Inventory Lock & Payment" {
+  shape: edge-group
+  class: seq_group
+  order_svc.active -> workflow.exec: "3. Start trade orchestration" {class: seq_req}
+  workflow.exec -> workflow.exec: "4. Validate parameters & generate item snapshot" {class: seq_self}
+  workflow.exec -> workflow.exec: "5. Pricing engine (coupons + shipping estimate)" {class: seq_self}
+
+  workflow.exec -> risk_inv.fetch: "6. Rule checks: risk control & reserve inventory" {class: seq_req}
+  risk_inv.fetch -> risk_inv.fetch: "7. Check anti-fraud policy / decrement Redis stock" {class: seq_self}
+  risk_inv.fetch -> workflow.exec: "8. Return risk approval & inventory token" {class: seq_res}
+
+  workflow.exec -> workflow.exec: "9. Build sub-order lines → sum payable amount" {class: seq_self}
+
+  workflow.exec -> payment.pay: "10. Initiate charge: call channel for payment" {class: seq_req}
+  payment.pay -> workflow.exec: "11. Return successful payment transaction" {class: seq_res}
+
+  workflow.exec -> order_svc.active: "12. Return trade processing result" {class: seq_res}
+}
+
+deliver: "Phase 3 · State Persistence & Result Delivery" {
+  shape: edge-group
+  class: seq_group
+  order_svc.active -> state_svc: "13. Update order to [Paid / Awaiting Fulfillment]" {class: seq_req}
+  order_svc.active -> caller: "14. Return order details / SSE progress notification" {class: seq_res}
+  caller."Supports subscribing to the SSE stream for live inventory-lock and payment progress"
+  order_svc.active -> erp: "15. Async sync fulfillment order & finance entry" {class: seq_async}
+}

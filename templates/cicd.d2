@@ -1,0 +1,319 @@
+# Template: CI/CD Pipeline Diagram (cicd)
+# Answers: Which stages does code pass from commit to production, where are the gates/checkpoints/rollbacks, and what does the platform base provide?
+# Use for: DevSecOps pipelines, build & release processes, GitOps release standards, platform engineering foundation overviews
+# Budget: 4 stage columns (4 nodes each) + 1 platform base bar (4 nodes), about 26 shapes / 19 edges
+# Adaptation rules:
+#   - Keep vars layout-engine: tala, theme: 200, pad: 36, and all classes; only change vars title / description / data.root, the top title block, and the body
+#   - Structure is fixed to "four horizontal stages on top + platform base below": the outer pipeline uses pipeline_stack (label: "", direction: down, transparent borderless) to stack stages and platform vertically; stages uses stages_grid (grid-rows: 1 / grid-columns: 4 / grid-gap: 48) to line up s1–s4 horizontally, and each stage column uses col_base (grid-columns: 1 / grid-rows: 4 / grid-gap: 24) to stack 4 nodes vertically, with the stage's stroke and title color set on the node
+#   - In-stage steps are chained with step_line (s1_1 -> s1_2 -> s1_3 -> s1_4); cross-stage handoffs use handoff_line from the last node of one stage to the first node of the next, with an action label (Push image / Sync staging / Promote to prod)
+#   - The s4 production release column uses a 2×2 subgrid (grid-rows: 2 / grid-columns: 2): row 1 is Canary rollout → SLO checks, row 2 splits Full rollout / Auto-rollback out of SLO checks, so the healthy and unhealthy paths do not stack on one vertical axis and cross cards
+#   - Node classes: card_pill_start blue start pill (source commit), card_pill_end green end pill (full rollout), card_std regular step card, card_gate amber gate card (starts with ◆), card_store purple artifact card (starts with [Artifact]), card_rollback red dashed rollback card (starts with ↺), card_ops platform base card
+#   - Edge semantics: blue solid step_line in-stage steps, green animated handoff_line cross-stage delivery/promotion (animated: true), red dashed rollback_line SLO anomaly auto-rollback, amber dotted ops_line platform base support; label healthy/unhealthy branches with handoff_line / rollback_line respectively
+#   - The platform base container uses platform_bar (4-column dashed dark bar, title label.near: bottom-center at the bottom so the four ops_line edges do not cross the title); connect one ops_line downward from each stage container to its matching base node — do not merge them into one line, and do not let the base drift to the right of the canvas
+#   - Layout is fixed to tala: cross-stage handoffs use right-angle polylines that do not cross cards; base cards align column by column at the width of the stage columns above (card_ops width 268 = s1–s3 column width, the last base node sets width: 656 = s4 two-column subgrid width), with ops_line dropping vertically from the column center; adjust both widths if you change card widths or the s4 grid
+#   - Keep the top title markdown block (near: top-center, transparent borderless): the H1 is the diagram name (an English subtitle is optional), and the next line explains the four edge types; vars.title matches the title
+#   - The whole diagram uses a dark theme (canvas #0B1120, cards #1E293B, light text) with dedicated classes; do not use other templates' shared white-card classes / theme-overrides
+
+vars: {
+  d2-config: {
+    layout-engine: tala
+    theme: 200
+    pad: 36
+    title: Cloud-Native DevSecOps CI/CD Pipeline Blueprint
+    description: Source commits pass CI quality and security gates, artifact signing and GitOps config, staging validation and sign-off, then canary rollout to production with SLO-driven auto-rollback, all backed by platform security, policy, load-testing, and observability services
+    data: {
+      root: "DevSecOps Pipeline|CI → Artifacts & Config → Staging Validation → Production Release; automatic rollback on anomalies, backed horizontally by the platform base"
+    }
+  }
+}
+
+direction: down
+
+title: ||md
+  # Cloud-Native DevSecOps CI/CD Pipeline Blueprint (Midnight Engineering Edition)
+  Blue solid: in-stage steps  |  Green animated: cross-stage handoff  |  Red dashed: SLO auto-rollback  |  Amber dotted: platform base support
+|| {
+  near: top-center
+  style: {
+    fill: transparent
+    stroke-width: 0
+  }
+}
+
+style: {
+  fill: "#0B1120"
+  stroke: "#1E293B"
+  stroke-width: 2
+  border-radius: 16
+}
+
+classes: {
+  pipeline_stack: {
+    label: ""
+    direction: down
+    style: {
+      fill: transparent
+      stroke-width: 0
+    }
+  }
+
+  stages_grid: {
+    label: ""
+    grid-rows: 1
+    grid-columns: 4
+    grid-gap: 48
+    style: {
+      fill: transparent
+      stroke-width: 0
+    }
+  }
+
+  col_base: {
+    grid-columns: 1
+    grid-rows: 4
+    grid-gap: 24
+    style: {
+      fill: "#111827"
+      stroke-width: 2
+      border-radius: 12
+      font-size: 14
+      bold: true
+    }
+  }
+
+  platform_bar: {
+    label.near: bottom-center
+    grid-rows: 1
+    grid-columns: 4
+    grid-gap: 48
+    style: {
+      fill: "#111827"
+      stroke: "#334155"
+      stroke-width: 1
+      stroke-dash: 4
+      border-radius: 12
+      font-color: "#E2E8F0"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  card_std: {
+    shape: rectangle
+    width: 220
+    height: 80
+    style: {
+      fill: "#1E293B"
+      stroke: "#334155"
+      stroke-width: 1
+      border-radius: 8
+      font-color: "#F1F5F9"
+      font-size: 13
+    }
+  }
+
+  card_pill_start: {
+    shape: rectangle
+    width: 220
+    height: 80
+    style: {
+      fill: "#1D4ED8"
+      stroke: "#60A5FA"
+      stroke-width: 2
+      border-radius: 40
+      font-color: "#FFFFFF"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  card_pill_end: {
+    shape: rectangle
+    width: 220
+    height: 80
+    style: {
+      fill: "#047857"
+      stroke: "#34D399"
+      stroke-width: 2
+      border-radius: 40
+      font-color: "#FFFFFF"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  card_gate: {
+    shape: rectangle
+    width: 220
+    height: 80
+    style: {
+      fill: "#271E13"
+      stroke: "#F59E0B"
+      stroke-width: 2
+      border-radius: 8
+      font-color: "#FDE68A"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  card_store: {
+    shape: rectangle
+    width: 220
+    height: 80
+    style: {
+      fill: "#1E1B3A"
+      stroke: "#8B5CF6"
+      stroke-width: 2
+      border-radius: 8
+      font-color: "#EDE9FE"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  card_rollback: {
+    shape: rectangle
+    width: 220
+    height: 80
+    style: {
+      fill: "#2A1215"
+      stroke: "#F43F5E"
+      stroke-width: 2
+      stroke-dash: 4
+      border-radius: 8
+      font-color: "#FDA4AF"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  card_ops: {
+    shape: rectangle
+    width: 268
+    height: 76
+    style: {
+      fill: "#1E293B"
+      stroke: "#475569"
+      stroke-width: 1
+      border-radius: 8
+      font-color: "#E2E8F0"
+      font-size: 13
+    }
+  }
+
+  step_line: {
+    style: {
+      stroke: "#60A5FA"
+      stroke-width: 2
+    }
+  }
+
+  handoff_line: {
+    style: {
+      stroke: "#34D399"
+      stroke-width: 2
+      animated: true
+    }
+  }
+
+  rollback_line: {
+    style: {
+      stroke: "#FB7185"
+      stroke-width: 2
+      stroke-dash: 4
+    }
+  }
+
+  ops_line: {
+    style: {
+      stroke: "#FBBF24"
+      stroke-width: 1
+      stroke-dash: 3
+    }
+  }
+}
+
+pipeline: {
+  class: pipeline_stack
+
+  stages: {
+    class: stages_grid
+
+    s1: "01 · Continuous Integration" {
+      class: col_base
+      style.stroke: "#3B82F6"
+      style.font-color: "#93C5FD"
+
+      s1_1: "▶ Source Commit & MR\nGitLab · Webhook Trigger" {class: card_pill_start}
+      s1_2: "Quality & Security Checks\nSAST · Secrets · Unit ≥80%" {class: card_std; style.stroke: "#3B82F6"}
+      s1_3: "Multi-stage Container Build\nDocker BuildKit · Caching" {class: card_std; style.stroke: "#3B82F6"}
+      s1_4: "◆ CI Image Security Gate\nBlock Trivy High CVEs" {class: card_gate}
+
+      s1_1 -> s1_2 -> s1_3 -> s1_4: {class: step_line}
+    }
+
+    s2: "02 · Artifacts & Config (GitOps)" {
+      class: col_base
+      style.stroke: "#8B5CF6"
+      style.font-color: "#C4B5FD"
+
+      s2_1: "[Artifact] Signed Image\nHarbor · Cosign Signature" {class: card_store}
+      s2_2: "Helm Manifest Update\nPin Immutable Image Tag" {class: card_std; style.stroke: "#8B5CF6"}
+      s2_3: "◆ Policy Compliance Check\nOPA · Baseline Config Audit" {class: card_gate}
+      s2_4: "[Artifact] GitOps Manifest\nLock Production Branch" {class: card_store}
+
+      s2_1 -> s2_2 -> s2_3 -> s2_4: {class: step_line; style.stroke: "#A78BFA"}
+    }
+
+    s3: "03 · Staging Validation (QA)" {
+      class: col_base
+      style.stroke: "#06B6D4"
+      style.font-color: "#67E8F9"
+
+      s3_1: "ArgoCD Auto-sync Staging\nRolling Deploy to Cluster" {class: card_std; style.stroke: "#06B6D4"}
+      s3_2: "API & Contract Testing\nFull API E2E Regression" {class: card_std; style.stroke: "#06B6D4"}
+      s3_3: "Load Test & Penetration Scan\nDAST · P99 Latency Baseline" {class: card_std; style.stroke: "#06B6D4"}
+      s3_4: "◆ Staging Exit Gate\nQA & Tech Lead Sign-off" {class: card_gate}
+
+      s3_1 -> s3_2 -> s3_3 -> s3_4: {class: step_line; style.stroke: "#22D3EE"}
+    }
+
+    s4: "04 · Production Release" {
+      class: col_base
+      grid-rows: 2
+      grid-columns: 2
+      grid-gap: 72
+      style.stroke: "#10B981"
+      style.font-color: "#6EE7B7"
+
+      s4_1: "Canary Progressive Rollout\nArgo Rollouts · 10%→50%" {class: card_std; style.stroke: "#10B981"; style.bold: true}
+      s4_2: "◆ Automated SLO Checks\nError Rate · Latency Check" {class: card_gate}
+      s4_3: "✓ Full Production Rollout\n100% Traffic · Stable Run" {class: card_pill_end}
+      s4_4: "↺ Auto-rollback in Seconds\nRestore Last Stable Build" {class: card_rollback}
+
+      s4_1 -> s4_2: {class: step_line; style.stroke: "#34D399"}
+      s4_2 -> s4_3: "Healthy" {class: handoff_line}
+      s4_2 -> s4_4: "Error" {class: rollback_line}
+    }
+
+    s1.s1_4 -> s2.s2_1: "Push image" {class: handoff_line}
+    s2.s2_4 -> s3.s3_1: "Sync staging" {class: handoff_line}
+    s3.s3_4 -> s4.s4_1: "Promote to prod" {class: handoff_line}
+  }
+
+  platform: "05 · Platform Engineering & Observability" {
+    class: platform_bar
+
+    p_sec: "Secrets & Signing Center\nHashiCorp Vault · KMS" {class: card_ops}
+    p_policy: "Cluster Audit & Policy\nKyverno · Audit Logs" {class: card_ops}
+    p_test: "Elastic Load & Mock Pool\nK8s Runner · Traffic Replay" {class: card_ops}
+    p_obs: "Full-stack Monitoring & Alerts\nPrometheus · Feishu / DingTalk Alerts" {class: card_ops; width: 656}
+  }
+
+  stages.s1 -> platform.p_sec: "Signing credential check" {class: ops_line}
+  stages.s2 -> platform.p_policy: "Change audit trail" {class: ops_line}
+  stages.s3 -> platform.p_test: "Dynamic resource pool" {class: ops_line}
+  stages.s4 -> platform.p_obs: "SLI collection & alerts" {class: ops_line}
+  stages -> platform: {style.opacity: 0}
+}
