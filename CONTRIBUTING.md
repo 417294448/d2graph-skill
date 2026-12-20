@@ -44,6 +44,17 @@ node scripts/install.mjs --from-zip dist/d2graph.zip --agent all --scope project
 
 The archive keeps the `d2graph-skill/` folder at its root (the layout Claude.ai expects for manual skill upload) and bundles `node_modules/@d2lang/d2`, so an extracted copy builds without `npm install`. The build is reproducible: the same tree always produces identical bytes (timestamps default to a fixed UTC epoch; set `SOURCE_DATE_EPOCH` to override). Never commit `dist/` or the generated zip.
 
+### README samples
+
+The README Samples section is generated from `templates/*.d2` and the localized sources in `examples/samples/`:
+
+```bash
+node scripts/samples.mjs                 # all 13 samples
+node scripts/samples.mjs --only er,cicd  # a subset
+```
+
+For each sample the script builds the page, exports the board at @2x on the default canvas and on the Night canvas, writes the 1200 px click-through preview to `docs/samples/<id>.png`, and cuts a 16:10 card from the region listed in `SAMPLES` to `docs/samples/cards/<id>.png` plus `<id>-dark.png`. Samples marked `dark: false` skip the Night card because that palette leaves their connector label pills unreadable. The `cicd` hero is a curated MLOps sketch export kept in place (`custom: true`), so the script skips it. Update `SAMPLES` when a template's layout or wording changes so the crops stay clean.
+
 ### Releases
 
 1. Update `CHANGELOG.md` and the `version` in `package.json`.
@@ -59,6 +70,7 @@ The archive keeps the `d2graph-skill/` folder at its root (the layout Claude.ai 
 | `agents/openai.yaml` | Optional Codex UI metadata |
 | `scripts/build.mjs` | `.d2` to single-file HTML, post-processing of layouts and routes |
 | `scripts/check.mjs` | Headless-browser self-test and image export |
+| `scripts/samples.mjs` | Regenerates the README sample previews and cards |
 | `scripts/install.mjs` | Install / link the skill for all supported agents, or install from a release zip |
 | `scripts/package.mjs` | Build the `d2graph.zip` release asset (bundles `@d2lang/d2`) |
 | `scripts/zip.mjs` | Dependency-free ZIP reader/writer shared by `package.mjs` and `install.mjs` |
@@ -66,9 +78,8 @@ The archive keeps the `d2graph-skill/` folder at its root (the layout Claude.ai 
 | `templates/*.d2` | The 13 scenario templates |
 | `references/*.md` | Template selection, extraction, D2 syntax, animation and pipeline notes |
 | `examples/` | Single-artboard example and multilingual samples |
-| `docs/samples/` | Exported PNG previews of the 13 templates shown in the README Samples section |
-
-The README previews are exported from `templates/*.d2` with `scripts/build.mjs` and `scripts/check.mjs --out <dir>`, then downscaled to fit a 1200 px box. The README displays 1000×720 rounded card versions of those previews from `docs/samples/cards/` (same file names); regenerate both sets when a template's sample content changes.
+| `examples/samples/` | Localized sample sources (`ja` / `zh-CN` / `ko`) shown as README cards |
+| `docs/samples/` | README sample previews and 16:10 cards, including the dark-mode variants |
 
 ## Guidelines
 

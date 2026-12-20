@@ -1,0 +1,83 @@
+vars: {
+  d2-config: {
+    layout-engine: dagre
+    title: 周末露营装备指南
+    description: 从住宿、厨房、穿戴、安全与氛围五个方面整理周末露营所需的装备清单
+    data: {
+      root: "周末露营装备指南|按住宿、厨房、穿戴、安全与氛围五类整理周末露营装备与实用建议"
+    }
+  }
+}
+
+classes: {
+  rootTopic: { style: { fill: "#0f172a"; stroke: "#0f172a"; stroke-width: 2; border-radius: 14; font-color: "#ffffff" } }
+  branchBlue: { style: { fill: "#eff6ff"; stroke: "#2563eb"; stroke-width: 2; border-radius: 10; font-color: "#1e3a8a" } }
+  branchGreen: { style: { fill: "#f0fdf4"; stroke: "#16a34a"; stroke-width: 2; border-radius: 10; font-color: "#14532d" } }
+  branchPurple: { style: { fill: "#faf5ff"; stroke: "#9333ea"; stroke-width: 2; border-radius: 10; font-color: "#581c87" } }
+  branchAmber: { style: { fill: "#fffbeb"; stroke: "#d97706"; stroke-width: 2; border-radius: 10; font-color: "#78350f" } }
+  branchTeal: { style: { fill: "#f0fdfa"; stroke: "#0d9488"; stroke-width: 2; border-radius: 10; font-color: "#115e59" } }
+}
+
+direction: right
+
+root: "周末露营装备指南" { class: rootTopic }
+
+stay: "住宿装备" { class: branchBlue }
+s1: "帐篷与地钉" { class: branchBlue }
+s2: "防潮垫" { class: branchBlue }
+s3: "睡袋" { class: branchBlue }
+s4: "营地灯" { class: branchBlue }
+
+kitchen: "厨房用品" { class: branchGreen }
+k1: "卡式炉与气罐" { class: branchGreen }
+k2: "折叠锅具" { class: branchGreen }
+k3: "保温水壶" { class: branchGreen }
+k4: "食材保鲜盒" { class: branchGreen }
+
+wear: "个人穿戴" { class: branchPurple }
+w1: "防风外套" { class: branchPurple }
+w2: "防滑徒步鞋" { class: branchPurple }
+w3: "防晒帽" { class: branchPurple }
+w4: "驱蚊液" { class: branchPurple }
+
+safety: "安全应急" { class: branchAmber }
+f1: "便携急救包" { class: branchAmber }
+f2: "头灯与备电" { class: branchAmber }
+f3: "防风火柴" { class: branchAmber }
+f4: "应急哨与地图" { class: branchAmber }
+
+vibe: "氛围布置" { class: branchTeal }
+v1: "折叠桌椅" { class: branchTeal }
+v2: "天幕与灯串" { class: branchTeal }
+v3: "蓝牙音箱" { class: branchTeal }
+v4: "垃圾收纳袋" { class: branchTeal }
+
+root -> stay
+stay -> s1
+stay -> s2
+stay -> s3
+stay -> s4
+
+root -> kitchen
+kitchen -> k1
+kitchen -> k2
+kitchen -> k3
+kitchen -> k4
+
+root -> wear
+wear -> w1
+wear -> w2
+wear -> w3
+wear -> w4
+
+root -> safety
+safety -> f1
+safety -> f2
+safety -> f3
+safety -> f4
+
+root -> vibe
+vibe -> v1
+vibe -> v2
+vibe -> v3
+vibe -> v4

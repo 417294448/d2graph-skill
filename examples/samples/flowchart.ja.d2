@@ -1,0 +1,335 @@
+vars: {
+  d2-config: {
+    layout-engine: tala
+    theme: 0
+    pad: 36
+    title: 経費精算の承認フロー
+    description: 経費精算の申請から予算確認、証憑審査、会計処理、支払実行・記録保管までの四段階承認フロー
+    data: {
+      root: "経費精算の承認フロー|申請から支払・保管までを四段階で承認する業務フロー"
+    }
+  }
+}
+
+direction: down
+
+title: ||md
+  # 経費精算の承認フロー
+  青実線: 主な流れ  |  緑実線: 審査通過  |  紫破線: 金額による分岐  |  橙破線: 差戻しループ  |  赤破線: 却下・終了
+|| {
+  near: top-center
+  style: {
+    fill: transparent
+    stroke-width: 0
+  }
+}
+
+style: {
+  fill: "#F8FAFC"
+  stroke: "#E2E8F0"
+  stroke-width: 1
+  border-radius: 16
+}
+
+classes: {
+  stage_grid: {
+    label: ""
+    grid-columns: 1
+    grid-rows: 4
+    grid-gap: 44
+    style: {
+      fill: transparent
+      stroke-width: 0
+    }
+  }
+
+  stage_1: {
+    direction: right
+    style: {
+      fill: "#F1F5F9"
+      stroke: "#CBD5E1"
+      stroke-width: 1
+      border-radius: 12
+      font-color: "#334155"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  stage_2: {
+    direction: right
+    style: {
+      fill: "#F4F8FF"
+      stroke: "#BFDBFE"
+      stroke-width: 1
+      border-radius: 12
+      font-color: "#1E40AF"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  stage_3: {
+    direction: right
+    style: {
+      fill: "#F0FDFA"
+      stroke: "#99F6E4"
+      stroke-width: 1
+      border-radius: 12
+      font-color: "#115E59"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  stage_4: {
+    direction: right
+    style: {
+      fill: "#FFFBEB"
+      stroke: "#FDE68A"
+      stroke-width: 1
+      border-radius: 12
+      font-color: "#92400E"
+      font-size: 14
+      bold: true
+    }
+  }
+
+  start_node: {
+    shape: oval
+    label.near: center-center
+    width: 188
+    height: 64
+    style: {
+      fill: "#1E293B"
+      stroke: "#0F172A"
+      stroke-width: 2
+      shadow: true
+      font-color: "#FFFFFF"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  end_node: {
+    shape: oval
+    label.near: center-center
+    width: 188
+    height: 64
+    style: {
+      fill: "#059669"
+      stroke: "#047857"
+      stroke-width: 2
+      shadow: true
+      font-color: "#FFFFFF"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  closed_node: {
+    shape: oval
+    label.near: center-center
+    width: 204
+    height: 66
+    style: {
+      fill: "#FEF2F2"
+      stroke: "#DC2626"
+      stroke-width: 2
+      font-color: "#991B1B"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  step_node: {
+    shape: rectangle
+    width: 224
+    height: 78
+    style: {
+      fill: "#FFFFFF"
+      stroke: "#64748B"
+      stroke-width: 1
+      border-radius: 6
+      shadow: true
+      font-color: "#0F172A"
+      font-size: 13
+    }
+  }
+
+  core_node: {
+    shape: rectangle
+    width: 224
+    height: 78
+    style: {
+      fill: "#EEF2FF"
+      stroke: "#4F46E5"
+      stroke-width: 2
+      border-radius: 6
+      shadow: true
+      font-color: "#1E1B4B"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  doc_node: {
+    shape: page
+    width: 224
+    height: 82
+    style: {
+      fill: "#FFFBEB"
+      stroke: "#D97706"
+      stroke-width: 1
+      shadow: true
+      font-color: "#78350F"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  warn_node: {
+    shape: rectangle
+    width: 224
+    height: 76
+    style: {
+      fill: "#FFF7ED"
+      stroke: "#EA580C"
+      stroke-width: 1
+      border-radius: 6
+      font-color: "#9A3412"
+      font-size: 12
+    }
+  }
+
+  decision_node: {
+    shape: diamond
+    width: 216
+    height: 116
+    style: {
+      fill: "#F5F3FF"
+      stroke: "#7C3AED"
+      stroke-width: 2
+      font-color: "#4C1D95"
+      font-size: 13
+      bold: true
+    }
+  }
+
+  main_line: {
+    style: {
+      stroke: "#2563EB"
+      stroke-width: 2
+      animated: true
+    }
+  }
+
+  pass_line: {
+    style: {
+      stroke: "#059669"
+      stroke-width: 2
+      animated: true
+    }
+  }
+
+  branch_line: {
+    style: {
+      stroke: "#7C3AED"
+      stroke-width: 2
+      stroke-dash: 4
+      animated: true
+    }
+  }
+
+  loop_line: {
+    style: {
+      stroke: "#EA580C"
+      stroke-width: 2
+      stroke-dash: 3
+      animated: true
+    }
+  }
+
+  reject_line: {
+    style: {
+      stroke: "#DC2626"
+      stroke-width: 2
+      stroke-dash: 4
+      animated: true
+    }
+  }
+}
+
+flow: {
+  class: stage_grid
+
+  p1: "01 · 申請と予算確認" {
+    class: stage_1
+
+    start: "開始 · 経費申請" {class: start_node}
+    apply: "経費精算申請書\n用途・金額・領収書" {class: step_node}
+    dept_review: "上長による内容確認\n業務の必要性を審査" {class: step_node}
+    budget_gate: "部門予算は\n十分か?" {class: decision_node}
+    budget_fix: "予算超過のため\n申請内容を修正" {class: warn_node}
+
+    start -> apply: {class: main_line}
+    apply -> dept_review: "上長へ提出" {class: main_line}
+    dept_review -> budget_gate: "予算照合" {class: main_line}
+    budget_gate -> budget_fix: "No: 予算不足" {class: loop_line}
+    budget_fix -> apply: "再申請" {class: loop_line}
+  }
+
+  p2: "02 · 証憑審査と承認" {
+    class: stage_2
+
+    receipt_check: "領収書・証憑を確認\n金額と日付を照合" {class: step_node; style.stroke: "#3B82F6"}
+    amount_gate: "精算金額は\n5万円超?" {class: decision_node}
+    mgr_approve: "通常承認\n部長が決裁" {class: step_node; style.stroke: "#3B82F6"}
+    exec_approve: "高額連携承認\n役員・経理が確認" {class: core_node}
+    approve_gate: "最終承認は\n完了した?" {class: decision_node}
+    rejected: "却下 · 終了" {class: closed_node}
+
+    receipt_check -> amount_gate: "証憑を提出" {class: main_line}
+    amount_gate -> mgr_approve: "No: 5万円以下" {class: main_line}
+    amount_gate -> exec_approve: "Yes: 5万円超" {class: branch_line}
+    mgr_approve -> approve_gate: {class: main_line}
+    exec_approve -> approve_gate: {class: branch_line}
+    approve_gate -> rejected: "No: 却下" {class: reject_line}
+  }
+
+  p3: "03 · 会計処理と支払準備" {
+    class: stage_3
+
+    entry_doc: "仕訳伝票を作成\n勘定科目を設定" {class: doc_node}
+    pay_register: "支払予定に登録\n振込先を確認" {class: step_node; style.stroke: "#0D9488"}
+    acc_review: "証憑と税区分を確認\n不備がないか点検" {class: step_node; style.stroke: "#0D9488"}
+    review_gate: "経理チェック\n合格?" {class: decision_node}
+    fix_handle: "不足書類を依頼\n再提出を待つ" {class: warn_node}
+
+    entry_doc -> pay_register: "仕訳を起票" {class: main_line}
+    pay_register -> acc_review: "支払情報を連携" {class: main_line}
+    acc_review -> review_gate: "チェック開始" {class: main_line}
+    review_gate -> fix_handle: "No: 不備あり" {class: loop_line}
+    fix_handle -> acc_review: "修正して再確認" {class: loop_line}
+  }
+
+  p4: "04 · 支払実行と記録保管" {
+    class: stage_4
+
+    reconcile: "三者照合\n申請・証憑・仕訳" {class: core_node; style.fill: "#ECFDF5"; style.stroke: "#059669"; style.font-color: "#065F46"}
+    match_gate: "照合結果は\n一致した?" {class: decision_node}
+    dispute: "差異を調査\n追加書類を依頼" {class: warn_node}
+    pay_exec: "経費を振込支払\n銀行オンライン決済" {class: step_node; style.stroke: "#059669"}
+    done: "記録保管 · 完了" {class: end_node}
+
+    reconcile -> match_gate: "経理が確認" {class: main_line}
+    match_gate -> dispute: "No: 差異あり" {class: loop_line}
+    dispute -> reconcile: "再確認" {class: loop_line}
+    match_gate -> pay_exec: "Yes: 一致" {class: pass_line}
+    pay_exec -> done: "振込完了" {class: pass_line}
+  }
+
+  p1.budget_gate -> p2.receipt_check: "Yes: 証憑審査へ" {class: pass_line}
+  p2.approve_gate -> p3.entry_doc: "Yes: 会計処理へ" {class: pass_line}
+  p3.review_gate -> p4.reconcile: "Yes: 支払へ" {class: pass_line}
+}

@@ -40,12 +40,12 @@
 - **13 套场景模板**：每套都是可直接构建的 `.d2` 文件，文件头写明适用场景、节点预算和改写规则。
 - **任意输入语言**：可用中文、日语、韩语、英语或其他语言提需求或提供材料，图中文字跟随请求语言。详见[多语言输入](#多语言输入)。
 - **一次一张图**：单画板、单文件 HTML、完全离线可用。
-- **静态与动态同时内嵌**：页面默认打开静态图，按 `A` 切换，按 `Space` 或 `P` 播放/暂停；构建时加 `--animated` 可直接打开动态图（连线流动、图标传输）。
+- **静态与动态内嵌**：页面默认打开静态图，按 `A` 切换，按 `Space` / `P` 播放或暂停；构建时加 `--animated` 可直接以动态图打开（连线流动、图标传输）。
 - **可交互的外观**：SVG / Sketch（手绘）渲染、9 种画布背景、9 种节点边框风格、6 种连线风格、三档缩放、全屏、页面内改字、Logo 与签名标识，以及图内标题显示开关。
 - **四语言页面界面**：可在顶部栏将页面界面（按钮、提示、帮助与导出标签）切换为 English、简体中文、日本語、한국어；图面内容不会被翻译。
 - **所见即所得的导出**：SVG、PNG @1x/@2x/@3x、WebP @2x、JPG @2x、ZIP；动态模式下另有动画 SVG 与循环 GIF（浏览器内逐帧合成，无需原生工具）。
-- **自动排版优化**：从左到右的树形图、泳道图、分层架构行会自动对齐、等距排布并重算正交连线。
-- **内置自检脚本**：通过无头浏览器验证所有导出格式与模式，并将图片写入磁盘。
+- **自动排版优化**：思维导图、泳道图与分层架构行会自动对齐、等距排布并重算连线。
+- **内置自检**：用无头浏览器验证全部导出与模式；加 `--out` 或 `--screenshot` 可将结果写入磁盘。
 
 ## 模板
 
@@ -59,50 +59,63 @@
 
 ## 样例展示
 
-以下每张卡片均由内置模板直接导出，点击卡片可查看大图（PNG）。
+所有样例均由内置模板导出。主图以 Sketch 手绘风展示完整的 CI/CD 流水线蓝图；下面 12 张卡片各截取模板中最有代表性的局部。标有 日本語、简体中文 或 한국어 的卡片使用对应语言的示例输入。点击任意图片可查看大图（PNG）；深色模式下，支持的卡片会切换为 Night 画布版本。
+
+<p align="center">
+  <a href="docs/samples/cicd.png"><img src="docs/samples/cards/cicd.png" alt="AI 模型发布 CI/CD 流水线蓝图（Sketch 渲染）" width="860"></a><br>
+  <sub><b>CI/CD 流水线</b> · <code>cicd</code> · Sketch</sub>
+</p>
+
+### 技术架构
 
 <table>
   <tr>
-    <td align="center"><a href="docs/samples/layered.png"><img src="docs/samples/cards/layered.png" alt="分层架构样例" width="400"></a><br><sub><b>分层架构</b> · <code>layered</code></sub></td>
+    <td align="center"><a href="docs/samples/layered.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/layered-dark.png"><img src="docs/samples/cards/layered.png" alt="分层架构样例" width="400"></picture></a><br><sub><b>分层架构</b> · <code>layered</code></sub></td>
     <td align="center"><a href="docs/samples/microservices.png"><img src="docs/samples/cards/microservices.png" alt="微服务架构样例" width="400"></a><br><sub><b>微服务架构</b> · <code>microservices</code></sub></td>
   </tr>
   <tr>
-    <td align="center"><a href="docs/samples/flowchart.png"><img src="docs/samples/cards/flowchart.png" alt="业务流程图样例" width="400"></a><br><sub><b>业务流程图</b> · <code>flowchart</code></sub></td>
-    <td align="center"><a href="docs/samples/mindmap.png"><img src="docs/samples/cards/mindmap.png" alt="思维导图样例" width="400"></a><br><sub><b>思维导图</b> · <code>mindmap</code></sub></td>
-  </tr>
-  <tr>
-    <td align="center"><a href="docs/samples/deployment.png"><img src="docs/samples/cards/deployment.png" alt="部署架构样例" width="400"></a><br><sub><b>部署架构</b> · <code>deployment</code></sub></td>
-    <td align="center"><a href="docs/samples/state-machine.png"><img src="docs/samples/cards/state-machine.png" alt="状态机样例" width="400"></a><br><sub><b>状态机</b> · <code>state-machine</code></sub></td>
-  </tr>
-  <tr>
-    <td align="center"><a href="docs/samples/cicd.png"><img src="docs/samples/cards/cicd.png" alt="CI/CD 流水线样例" width="400"></a><br><sub><b>CI/CD 流水线</b> · <code>cicd</code></sub></td>
-    <td align="center"><a href="docs/samples/sequence.png"><img src="docs/samples/cards/sequence.png" alt="时序图样例" width="400"></a><br><sub><b>时序图</b> · <code>sequence</code></sub></td>
-  </tr>
-  <tr>
-    <td align="center"><a href="docs/samples/swimlane.png"><img src="docs/samples/cards/swimlane.png" alt="泳道图样例" width="400"></a><br><sub><b>泳道图</b> · <code>swimlane</code></sub></td>
-    <td align="center"><a href="docs/samples/org-chart.png"><img src="docs/samples/cards/org-chart.png" alt="组织架构样例" width="400"></a><br><sub><b>组织架构</b> · <code>org-chart</code></sub></td>
-  </tr>
-  <tr>
-    <td align="center"><a href="docs/samples/er.png"><img src="docs/samples/cards/er.png" alt="ER 图样例" width="400"></a><br><sub><b>ER 图</b> · <code>er</code></sub></td>
-    <td align="center"><a href="docs/samples/timeline.png"><img src="docs/samples/cards/timeline.png" alt="路线图样例" width="400"></a><br><sub><b>路线图</b> · <code>timeline</code></sub></td>
-  </tr>
-  <tr>
+    <td align="center"><a href="docs/samples/deployment.png"><img src="docs/samples/cards/deployment.png" alt="部署架构样例" width="400"></a><br><sub><b>部署架构</b> · <code>deployment</code> · 한국어</sub></td>
     <td align="center"><a href="docs/samples/data-pipeline.png"><img src="docs/samples/cards/data-pipeline.png" alt="数据管道样例" width="400"></a><br><sub><b>数据管道</b> · <code>data-pipeline</code></sub></td>
-    <td align="center" valign="middle"><b>共 13 套模板</b><br><sub>选择方法见 <a href="references/templates.md">references/templates.md</a>，<br>模板源文件位于 <code>templates/</code>。</sub></td>
+  </tr>
+</table>
+
+### 流程与交互
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/samples/flowchart.png"><img src="docs/samples/cards/flowchart.png" alt="业务流程图样例" width="400"></a><br><sub><b>业务流程图</b> · <code>flowchart</code> · 日本語</sub></td>
+    <td align="center"><a href="docs/samples/swimlane.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/swimlane-dark.png"><img src="docs/samples/cards/swimlane.png" alt="泳道图样例" width="400"></picture></a><br><sub><b>泳道图</b> · <code>swimlane</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/sequence.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/sequence-dark.png"><img src="docs/samples/cards/sequence.png" alt="时序图样例" width="400"></picture></a><br><sub><b>时序图</b> · <code>sequence</code></sub></td>
+    <td align="center"><a href="docs/samples/state-machine.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/state-machine-dark.png"><img src="docs/samples/cards/state-machine.png" alt="状态机样例" width="400"></picture></a><br><sub><b>状态机</b> · <code>state-machine</code></sub></td>
+  </tr>
+</table>
+
+### 数据与结构
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/samples/er.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/er-dark.png"><img src="docs/samples/cards/er.png" alt="ER 图样例" width="400"></picture></a><br><sub><b>ER 图</b> · <code>er</code></sub></td>
+    <td align="center"><a href="docs/samples/mindmap.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/mindmap-dark.png"><img src="docs/samples/cards/mindmap.png" alt="思维导图样例" width="400"></picture></a><br><sub><b>思维导图</b> · <code>mindmap</code> · 简体中文</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/org-chart.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/org-chart-dark.png"><img src="docs/samples/cards/org-chart.png" alt="组织架构样例" width="400"></picture></a><br><sub><b>组织架构</b> · <code>org-chart</code></sub></td>
+    <td align="center"><a href="docs/samples/timeline.png"><img src="docs/samples/cards/timeline.png" alt="路线图样例" width="400"></a><br><sub><b>路线图</b> · <code>timeline</code></sub></td>
   </tr>
 </table>
 
 ## 安装
 
-**环境要求**：Node.js 18 或更高版本。Release zip 已内置 `@d2lang/d2`，无需再执行 `npm install`；自检脚本另需 Node.js 22+ 以及本机 Chrome、Edge 或 Chromium。
+**环境要求**：Node.js 18 或更高版本。Release zip 已内置 `@d2lang/d2`（无需 `npm install`）；自检另需 Node.js 22+ 与本机 Chrome、Edge 或 Chromium。
 
 ### 方式一：下载 Release zip
 
-从 [最新稳定版 GitHub Release](https://github.com/417294448/d2graph-skill/releases) 下载 [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip)。压缩包根目录为 `d2graph-skill/` 技能文件夹，并已内置 `@d2lang/d2`，无需 `git clone` 或 `npm install`：
+从 [最新稳定版 GitHub Release](https://github.com/417294448/d2graph-skill/releases) 下载 [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip)。压缩包内是可直接使用的 `d2graph-skill/` 技能文件夹：
 
 - **Claude.ai**：在 **Settings → Capabilities → Skills** 中上传 `d2graph.zip`。
 - **任意编程智能体**：将压缩包解压到下方表格对应的技能目录，例如 `unzip d2graph.zip -d ~/.claude/skills` 会得到 `~/.claude/skills/d2graph-skill/`。
-- **从 Release 压缩包一键安装到所有智能体**（在仓库或已解压的副本中执行）：运行 `node scripts/install.mjs --from-release` 会下载最新稳定版的 `d2graph.zip` 并安装自包含副本；本地压缩包可用 `node scripts/install.mjs --from-zip ./d2graph.zip`。加 `--force` 可覆盖已有安装。
+- **从 Release 压缩包安装到所有智能体**（在仓库或已解压的副本中执行）：`node scripts/install.mjs --from-release` 下载最新压缩包并安装自包含副本；`--from-zip ./d2graph.zip` 安装本地压缩包；加 `--force` 覆盖已有安装。
 
 ### 方式二：克隆并链接
 
@@ -127,7 +140,7 @@ node scripts/install.mjs --status
 node scripts/install.mjs --uninstall --agent all
 ```
 
-安装脚本默认将仓库链接到各智能体的技能目录（系统不支持符号链接时会自动回退为复制，也可用 `--copy` 强制复制）；`--force` 可替换已有安装，`--dry-run` 只预览不写入。也可以手动把仓库复制或软链接到下表路径。
+安装脚本默认把仓库软链接到各智能体的技能目录（不支持符号链接时自动改为复制）；可用 `--copy`、`--force`、`--dry-run` 控制行为。也可以手动复制或软链接到下表路径。
 
 | 智能体 / harness | 项目级 | 用户级 |
 |---|---|---|
@@ -191,7 +204,7 @@ node scripts/build.mjs examples/i18n/hello.zh-CN.d2 .d2-page/demo/hello-zh.html
 
 - **你用任何语言提问**，助手用你的语言回复。
 - **图中文字跟随请求语言**：标题、节点标签、连线标签和图例都使用你所用的语言，除非你另行指定。代码标识符、产品名和缩写保持源文件中的写法。
-- **全程 Unicode**：`.d2` 文件为 UTF-8；中文、日文、韩文、西里尔文、希腊文等由打开页面的机器上的系统字体渲染。构建时会检测图面语言（`zh-CN` / `zh-TW`、`ja`、`ko`、`ru`、`ar`、`he`、`el`、`hi`、`th`；其他拉丁字母文字默认 `en`，非俄语西里尔文字默认 `ru`），并应用到图面容器和导出的 SVG，让汉字使用正确的地区字形。页面工具栏与面板保持英文。启发式无法区分的文字（例如法语、纯汉字日文）可通过 `vars.d2-config.data.lang` 或 `--lang` 显式指定语言。
+- **全程 Unicode**：`.d2` 文件为 UTF-8；中文、日文、韩文、西里尔文、希腊文等由打开页面的机器上的系统字体渲染。构建时会检测图面语言（`zh-CN` / `zh-TW`、`ja`、`ko`、`ru`、`ar`、`he`、`el`、`hi`、`th`；其他拉丁字母文字默认 `en`，非俄语西里尔文字默认 `ru`），并应用到图面容器和导出的 SVG，让汉字使用正确的地区字形。启发式无法区分的文字（例如法语、纯汉字日文）可通过 `vars.d2-config.data.lang` 或 `--lang` 显式指定。
 - **输出路径保持 ASCII**：工作区目录和文件名使用英文 kebab-case slug，在任何文件系统上都安全。
 - **从右到左的文字**（阿拉伯语、希伯来语）不会被 D2 布局重新排序，标签请尽量简短。详见 [references/d2-syntax.md](references/d2-syntax.md)。
 
@@ -205,7 +218,7 @@ node scripts/build.mjs examples/i18n/hello.zh-CN.d2 .d2-page/demo/hello-zh.html
 - 渲染器（`R`）：`SVG` 或 `Sketch`。构建时两份都会预渲染，页面内切换即时生效，导出跟随当前选择（Sketch 文件名带 `-sketch` 后缀）。
 - 连线风格（`L`）：`Original`、`Solid`、`Dashed`、`Dotted`、`Main path`、`Round`，导出同样跟随。
 - 标识（工具栏 `Branding`）：上传 Logo（150×40 内等比缩放）、填写签名（20px，15 种字体风格，覆盖中文、日文、韩文与英文，使用 Windows 与 macOS 系统字体），各选一个角固定；导出会带上。设置保存在浏览器 localStorage。
-- 图内标题开关（工具栏 `Title`，或按 `T`；URL 加 `?title=0` 打开即隐藏）：隐藏模板顶部的标题块与图例并裁掉顶部留白，页面与所有导出保持一致。没有图内标题的模板（ER 图、思维导图、时序图、状态机）不显示该按钮。
+- 图内标题开关（工具栏 `Title`，或按 `T`；URL 加 `?title=0` 打开即隐藏）：隐藏模板顶部的标题块与图例并裁掉顶部留白，页面与所有导出保持一致。没有图内标题的模板（ER 图、思维导图、状态机）不显示该按钮。
 - 改字（`E` 或双击标签）：直接修改节点和连线文字。改动只保存在内存，刷新即失效；源码面板的 `Copy` 或 `Download .d2` 会包含当前改动。
 - 导出分组：`Vector`（SVG）、`Raster`（PNG @1x/@2x/@3x、WebP @2x、JPG @2x）、`Animated`（动画 SVG、GIF；仅动态模式显示，大画板最长边 2400px，约 8fps）。
 - 底部控制条：`Play`（动态模式）｜`Static` / `Animated`｜`Background`、`Border`、`Lines`、`Renderer`、`Edit text`、`Title`、`Branding`｜`Fit width`、`Fit window`、`Actual size`、`Fullscreen`。按 `?` 查看快捷键；手机上浮层变为底部面板。
@@ -220,6 +233,7 @@ AGENTS.md                   面向 Codex / Cursor / Qoder / TRAE 的仓库指南
 agents/openai.yaml          Codex 可选的界面元数据
 scripts/build.mjs           .d2 -> 单文件 HTML
 scripts/check.mjs           无头浏览器自检与图片导出
+scripts/samples.mjs         重新生成 README 样例预览图与卡片
 scripts/install.mjs         为所有受支持的智能体安装 / 链接技能，或从 Release 压缩包安装
 scripts/package.mjs         构建 d2graph.zip Release 资产（内置 @d2lang/d2）
 scripts/zip.mjs             package.mjs 与 install.mjs 共用的零依赖 ZIP 读写模块
@@ -229,7 +243,8 @@ templates/                  13 套场景模板
 references/                 模板选择、信息抽取、D2 语法、动画与构建管线
 examples/single-arch.d2     单画板示例
 examples/i18n/              多语言示例源文件（en / zh-CN / ja / ko）
-docs/samples/               13 套模板导出的 PNG 样例图，cards/ 为 README 展示用的卡片图
+examples/samples/           README 卡片使用的本地化样例源文件（ja / zh-CN / ko）
+docs/samples/               README 样例预览图与卡片（含可用的 Night 版本）
 .github/                    issue / PR 模板、CI 工作流与 Release 资产工作流
 README.{zh-CN,ja,ko}.md     README 翻译（以英文版为准）
 CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
@@ -237,7 +252,7 @@ CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
 
 ## 限制
 
-- 仅使用 WASM 渲染器，支持输出 SVG、动画 SVG、PNG、WebP、JPG 与 ZIP；GIF 由页面内合成（256 色，体积与清晰度受 GIF 格式限制）。MP4、PDF、PPTX 需要原生 D2 CLI。
+- 仅使用 WASM 渲染器。可导出 SVG、动画 SVG、PNG、WebP、JPG 与 ZIP；GIF 由页面内逐帧合成（256 色、最长边 2400px、约 8fps），体积与清晰度受格式限制。MP4、PDF、PPTX 需使用原生 D2 CLI。
 - D2 动画仍为 alpha 特性，因此 `@d2lang/d2` 版本锁定在 `package-lock.json`。
 - 中日韩等非拉丁文字依赖系统字体，不同机器导出的 PNG / GIF 可能有细微差异。
 - 语言检测基于启发式：拉丁字母语言默认 `en`，非俄语西里尔文字默认 `ru`，纯汉字日文会被判为中文；必要时请用 `vars.d2-config.data.lang` 或 `--lang` 指定。

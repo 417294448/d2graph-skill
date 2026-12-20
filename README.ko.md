@@ -40,12 +40,12 @@
 - **13가지 시나리오 템플릿**: 바로 빌드할 수 있는 `.d2` 파일이며, 머리말에 용도, 노드 수 예산, 수정 규칙이 정리되어 있습니다.
 - **입력 언어 제한 없음**: 중국어, 일본어, 한국어, 영어 등 어떤 언어로든 요청하거나 자료를 제공할 수 있으며, 다이어그램 안의 글자는 요청 언어를 따릅니다. [다국어 입력](#다국어-입력)을 참고하세요.
 - **한 번에 한 장**: 단일 아트보드, 단일 HTML 파일, 완전 오프라인.
-- **정적 버전과 애니메이션 버전 동시 내장**: 페이지는 기본적으로 정적 버전으로 열리며 `A`로 전환하고 `Space` 또는 `P`로 재생/일시정지합니다. `--animated`로 빌드하면 애니메이션 버전(선 흐름, 아이콘 이동)으로 열립니다.
+- **정적·애니메이션 버전 내장**: 기본적으로 정적 버전으로 열리며 `A`로 전환, `Space` / `P`로 재생/일시정지합니다. `--animated`로 빌드하면 애니메이션 버전(선 흐름, 아이콘 이동)으로 엽니다.
 - **조작 가능한 외관**: SVG / Sketch(손그림) 렌더러, 캔버스 배경 9종, 노드 테두리 스타일 9종, 선 스타일 6종, 확대/축소 3단계, 전체 화면, 페이지 내 텍스트 편집, 로고와 서명, 다이어그램 내 제목 표시 전환.
 - **4개 언어 페이지 UI**: 상단 바에서 페이지 UI(버튼, 툴팁, 힌트, 도움말, 내보내기 라벨)를 English, 简体中文, 日本語, 한국어로 전환할 수 있습니다. 다이어그램 내용은 번역되지 않습니다.
 - **보이는 그대로 내보내기**: SVG, PNG @1x/@2x/@3x, WebP @2x, JPG @2x, ZIP. 애니메이션 모드에서는 애니메이션 SVG와 반복 GIF도 내보낼 수 있습니다(브라우저에서 프레임 단위로 합성하므로 네이티브 도구가 필요 없습니다).
-- **자동 레이아웃 정리**: 왼쪽에서 오른쪽으로 펼쳐지는 트리, 스윔레인, 계층 구조 행을 자동으로 정렬하고 간격을 고르게 하며 직각 연결선을 다시 계산합니다.
-- **내장 셀프 테스트**: 헤드리스 브라우저로 모든 내보내기와 모드를 검증하고 이미지를 디스크에 저장합니다.
+- **자동 레이아웃 정리**: 마인드맵, 스윔레인, 계층 구조 행을 자동으로 정렬하고 간격을 고르게 하며 연결선을 다시 계산합니다.
+- **내장 셀프 테스트**: 헤드리스 브라우저로 모든 내보내기와 모드를 검증하며, `--out` 또는 `--screenshot`을 추가하면 결과를 디스크에 저장합니다.
 
 ## 템플릿
 
@@ -59,50 +59,63 @@
 
 ## 샘플
 
-아래 카드는 모두 내장 템플릿에서 직접 내보낸 것이며, 카드를 클릭하면 원본 크기의 다이어그램(PNG)이 열립니다.
+모든 샘플은 내장 템플릿에서 내보냈습니다. 히어로는 Sketch 렌더러로 CI/CD 파이프라인 전체를 보여 주고, 아래 12개 카드는 각 템플릿의 특징을 가장 잘 드러내는 부분을 16:10으로 잘라 담았습니다. 日本語·简体中文·한국어 태그가 붙은 카드는 해당 언어의 샘플 입력을 사용합니다. 이미지를 클릭하면 원본 크기의 PNG가 열리고, 다크 모드에서는 지원되는 카드가 Night 캔버스 버전으로 바뀝니다.
+
+<p align="center">
+  <a href="docs/samples/cicd.png"><img src="docs/samples/cards/cicd.png" alt="AI 모델 릴리스 CI/CD 파이프라인 블루프린트(Sketch 렌더러)" width="860"></a><br>
+  <sub><b>CI/CD 파이프라인</b> · <code>cicd</code> · Sketch</sub>
+</p>
+
+### 기술 아키텍처
 
 <table>
   <tr>
-    <td align="center"><a href="docs/samples/layered.png"><img src="docs/samples/cards/layered.png" alt="계층 구조 샘플" width="400"></a><br><sub><b>계층 구조</b> · <code>layered</code></sub></td>
+    <td align="center"><a href="docs/samples/layered.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/layered-dark.png"><img src="docs/samples/cards/layered.png" alt="계층 구조 샘플" width="400"></picture></a><br><sub><b>계층 구조</b> · <code>layered</code></sub></td>
     <td align="center"><a href="docs/samples/microservices.png"><img src="docs/samples/cards/microservices.png" alt="마이크로서비스 아키텍처 샘플" width="400"></a><br><sub><b>마이크로서비스 아키텍처</b> · <code>microservices</code></sub></td>
   </tr>
   <tr>
-    <td align="center"><a href="docs/samples/flowchart.png"><img src="docs/samples/cards/flowchart.png" alt="업무 흐름도 샘플" width="400"></a><br><sub><b>업무 흐름도</b> · <code>flowchart</code></sub></td>
-    <td align="center"><a href="docs/samples/mindmap.png"><img src="docs/samples/cards/mindmap.png" alt="마인드맵 샘플" width="400"></a><br><sub><b>마인드맵</b> · <code>mindmap</code></sub></td>
-  </tr>
-  <tr>
-    <td align="center"><a href="docs/samples/deployment.png"><img src="docs/samples/cards/deployment.png" alt="배포 아키텍처 샘플" width="400"></a><br><sub><b>배포 아키텍처</b> · <code>deployment</code></sub></td>
-    <td align="center"><a href="docs/samples/state-machine.png"><img src="docs/samples/cards/state-machine.png" alt="상태 머신 샘플" width="400"></a><br><sub><b>상태 머신</b> · <code>state-machine</code></sub></td>
-  </tr>
-  <tr>
-    <td align="center"><a href="docs/samples/cicd.png"><img src="docs/samples/cards/cicd.png" alt="CI/CD 파이프라인 샘플" width="400"></a><br><sub><b>CI/CD 파이프라인</b> · <code>cicd</code></sub></td>
-    <td align="center"><a href="docs/samples/sequence.png"><img src="docs/samples/cards/sequence.png" alt="시퀀스 다이어그램 샘플" width="400"></a><br><sub><b>시퀀스 다이어그램</b> · <code>sequence</code></sub></td>
-  </tr>
-  <tr>
-    <td align="center"><a href="docs/samples/swimlane.png"><img src="docs/samples/cards/swimlane.png" alt="스윔레인 샘플" width="400"></a><br><sub><b>스윔레인</b> · <code>swimlane</code></sub></td>
-    <td align="center"><a href="docs/samples/org-chart.png"><img src="docs/samples/cards/org-chart.png" alt="조직도 샘플" width="400"></a><br><sub><b>조직도</b> · <code>org-chart</code></sub></td>
-  </tr>
-  <tr>
-    <td align="center"><a href="docs/samples/er.png"><img src="docs/samples/cards/er.png" alt="ER 다이어그램 샘플" width="400"></a><br><sub><b>ER 다이어그램</b> · <code>er</code></sub></td>
-    <td align="center"><a href="docs/samples/timeline.png"><img src="docs/samples/cards/timeline.png" alt="로드맵 샘플" width="400"></a><br><sub><b>로드맵</b> · <code>timeline</code></sub></td>
-  </tr>
-  <tr>
+    <td align="center"><a href="docs/samples/deployment.png"><img src="docs/samples/cards/deployment.png" alt="배포 아키텍처 샘플" width="400"></a><br><sub><b>배포 아키텍처</b> · <code>deployment</code> · 한국어</sub></td>
     <td align="center"><a href="docs/samples/data-pipeline.png"><img src="docs/samples/cards/data-pipeline.png" alt="데이터 파이프라인 샘플" width="400"></a><br><sub><b>데이터 파이프라인</b> · <code>data-pipeline</code></sub></td>
-    <td align="center" valign="middle"><b>총 13가지 템플릿</b><br><sub>선택 방법은 <a href="references/templates.md">references/templates.md</a>,<br>템플릿 소스는 <code>templates/</code>를 참고하세요.</sub></td>
+  </tr>
+</table>
+
+### 프로세스와 상호작용
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/samples/flowchart.png"><img src="docs/samples/cards/flowchart.png" alt="업무 흐름도 샘플" width="400"></a><br><sub><b>업무 흐름도</b> · <code>flowchart</code> · 日本語</sub></td>
+    <td align="center"><a href="docs/samples/swimlane.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/swimlane-dark.png"><img src="docs/samples/cards/swimlane.png" alt="스윔레인 샘플" width="400"></picture></a><br><sub><b>스윔레인</b> · <code>swimlane</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/sequence.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/sequence-dark.png"><img src="docs/samples/cards/sequence.png" alt="시퀀스 다이어그램 샘플" width="400"></picture></a><br><sub><b>시퀀스 다이어그램</b> · <code>sequence</code></sub></td>
+    <td align="center"><a href="docs/samples/state-machine.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/state-machine-dark.png"><img src="docs/samples/cards/state-machine.png" alt="상태 머신 샘플" width="400"></picture></a><br><sub><b>상태 머신</b> · <code>state-machine</code></sub></td>
+  </tr>
+</table>
+
+### 데이터와 구조
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/samples/er.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/er-dark.png"><img src="docs/samples/cards/er.png" alt="ER 다이어그램 샘플" width="400"></picture></a><br><sub><b>ER 다이어그램</b> · <code>er</code></sub></td>
+    <td align="center"><a href="docs/samples/mindmap.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/mindmap-dark.png"><img src="docs/samples/cards/mindmap.png" alt="마인드맵 샘플" width="400"></picture></a><br><sub><b>마인드맵</b> · <code>mindmap</code> · 简体中文</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/org-chart.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/org-chart-dark.png"><img src="docs/samples/cards/org-chart.png" alt="조직도 샘플" width="400"></picture></a><br><sub><b>조직도</b> · <code>org-chart</code></sub></td>
+    <td align="center"><a href="docs/samples/timeline.png"><img src="docs/samples/cards/timeline.png" alt="로드맵 샘플" width="400"></a><br><sub><b>로드맵</b> · <code>timeline</code></sub></td>
   </tr>
 </table>
 
 ## 설치
 
-**요구 사항**: Node.js 18 이상. 릴리스 zip에는 `@d2lang/d2`가 번들되어 있어 `npm install`이 필요 없습니다. 셀프 테스트에는 Node.js 22 이상과 로컬 Chrome, Edge 또는 Chromium이 추가로 필요합니다.
+**요구 사항**: Node.js 18 이상. 릴리스 zip에는 `@d2lang/d2`가 번들되어 있고(`npm install` 불필요), 셀프 테스트에는 Node.js 22 이상과 로컬 Chrome, Edge 또는 Chromium이 추가로 필요합니다.
 
 ### 방법 1: 릴리스 zip 다운로드
 
-[최신 안정 버전 GitHub Release](https://github.com/417294448/d2graph-skill/releases)에서 [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip)을 다운로드합니다. 아카이브 루트는 `d2graph-skill/` 폴더이며 `@d2lang/d2`가 번들되어 있어 `git clone`이나 `npm install`이 필요 없습니다.
+[최신 안정 버전 GitHub Release](https://github.com/417294448/d2graph-skill/releases)에서 [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip)을 다운로드합니다. 아카이브에는 바로 쓸 수 있는 `d2graph-skill/` 스킬 폴더가 들어 있습니다:
 
 - **Claude.ai**: **Settings → Capabilities → Skills**에서 `d2graph.zip`을 업로드합니다.
 - **모든 코딩 에이전트**: 아래 표의 스킬 디렉터리에 아카이브를 압축 해제합니다(예: `unzip d2graph.zip -d ~/.claude/skills` → `~/.claude/skills/d2graph-skill/`).
-- **릴리스 아카이브로 모든 에이전트에 한 번에 설치**(저장소 또는 압축 해제된 사본에서 실행): `node scripts/install.mjs --from-release`는 최신 안정 버전의 `d2graph.zip`을 다운로드해 자체 포함 사본을 설치합니다. 로컬 아카이브에는 `node scripts/install.mjs --from-zip ./d2graph.zip`을 사용합니다. `--force`로 기존 설치를 교체할 수 있습니다.
+- **릴리스 아카이브로 모든 에이전트에 한 번에 설치**(저장소 또는 압축 해제된 사본에서 실행): `node scripts/install.mjs --from-release`는 최신 아카이브를 내려받아 자체 포함 사본을 설치하고, `--from-zip ./d2graph.zip`은 로컬 아카이브를 사용합니다. `--force`로 기존 설치를 교체합니다.
 
 ### 방법 2: 클론 후 링크
 
@@ -127,7 +140,7 @@ node scripts/install.mjs --status
 node scripts/install.mjs --uninstall --agent all
 ```
 
-설치 스크립트는 저장소를 각 에이전트의 스킬 폴더에 링크합니다(심볼릭 링크를 사용할 수 없는 환경에서는 자동으로 복사로 대체되며, `--copy`로 강제 복사, `--force`로 기존 설치 교체, `--dry-run`으로 미리보기를 할 수 있습니다). 아래 경로에 직접 복사하거나 링크해도 됩니다.
+설치 스크립트는 기본적으로 저장소를 각 에이전트의 스킬 폴더에 심볼릭 링크하며, 심볼릭 링크를 쓸 수 없으면 복사로 대체합니다. `--copy`, `--force`, `--dry-run`으로 동작을 제어할 수 있습니다. 아래 경로에 직접 복사하거나 링크해도 됩니다.
 
 | 에이전트 / 하네스 | 프로젝트 수준 | 사용자 수준 |
 |---|---|---|
@@ -191,7 +204,7 @@ node scripts/build.mjs examples/i18n/hello.ko.d2 .d2-page/demo/hello-ko.html
 
 - **어떤 언어로 써도 됩니다.** 어시스턴트는 사용자의 언어로 답합니다.
 - **다이어그램 글자는 요청 언어를 따릅니다.** 제목, 노드 라벨, 연결 라벨, 범례는 다른 언어를 요청하지 않는 한 사용자가 쓴 언어로 작성됩니다. 코드 식별자, 제품 이름, 약어는 원본 그대로 유지합니다.
-- **전 구간 Unicode 지원.** `.d2` 파일은 UTF-8이며, 중국어, 일본어, 한국어, 키릴 문자, 그리스 문자 등은 페이지를 여는 컴퓨터의 시스템 글꼴로 그려집니다. 빌드 시 다이어그램 언어(`zh-CN` / `zh-TW`, `ja`, `ko`, `ru`, `ar`, `he`, `el`, `hi`, `th`; 기타 라틴 문자는 `en`, 러시아어가 아닌 키릴 문자는 `ru`)를 판별해 다이어그램 프레임과 내보낸 SVG에 적용하므로 한자가 올바른 지역 자형으로 표시됩니다. 페이지 도구 모음과 패널은 영어로 유지됩니다. 판별이 모호한 텍스트(예: 프랑스어, 가나가 없는 일본어)는 `vars.d2-config.data.lang` 또는 `--lang`으로 명시적으로 지정하세요.
+- **전 구간 Unicode 지원.** `.d2` 파일은 UTF-8이며, 중국어, 일본어, 한국어, 키릴 문자, 그리스 문자 등은 페이지를 여는 컴퓨터의 시스템 글꼴로 그려집니다. 빌드 시 다이어그램 언어(`zh-CN` / `zh-TW`, `ja`, `ko`, `ru`, `ar`, `he`, `el`, `hi`, `th`; 기타 라틴 문자는 `en`, 러시아어가 아닌 키릴 문자는 `ru`)를 판별해 다이어그램 프레임과 내보낸 SVG에 적용하므로 한자가 올바른 지역 자형으로 표시됩니다. 판별이 모호한 텍스트(예: 프랑스어, 가나가 없는 일본어)는 `vars.d2-config.data.lang` 또는 `--lang`으로 명시적으로 지정하세요.
 - **ASCII 출력 경로.** 작업 폴더와 파일 이름은 영어 kebab-case 슬러그를 사용하므로 어떤 파일 시스템에서도 안전합니다.
 - **오른쪽에서 왼쪽으로 쓰는 문자**(아랍어, 히브리어)는 D2 레이아웃에서 재정렬되지 않으므로 라벨을 짧게 유지하세요. 자세한 내용은 [references/d2-syntax.md](references/d2-syntax.md)를 참고하세요.
 
@@ -205,7 +218,7 @@ node scripts/build.mjs examples/i18n/hello.ko.d2 .d2-page/demo/hello-ko.html
 - 렌더러(`R`): `SVG` 또는 `Sketch`. 빌드 시 둘 다 미리 렌더링하므로 전환이 즉시 이루어지고, 내보내기도 현재 선택을 따릅니다(Sketch 파일 이름에는 `-sketch` 접미사가 붙습니다).
 - 선 스타일(`L`): `Original`, `Solid`, `Dashed`, `Dotted`, `Main path`, `Round`. 내보내기도 따릅니다.
 - 브랜딩(도구 모음 `Branding`): 로고(150×40 안에 맞춤)와 서명(20px, 중국어·일본어·한국어·영어를 지원하는 글꼴 스타일 15종, Windows 및 macOS 시스템 글꼴 사용)을 각각 네 모서리 중 한 곳에 배치합니다. 내보내기에 포함되며 설정은 브라우저 localStorage에 저장됩니다.
-- 다이어그램 내 제목 전환(도구 모음 `Title` 또는 `T`; URL에 `?title=0`을 붙이면 숨긴 상태로 열림): 템플릿 상단의 제목 블록과 범례를 숨기고 위쪽 여백을 줄이며 페이지와 모든 내보내기에 일관되게 적용됩니다. 다이어그램 내 제목이 없는 템플릿(ER 다이어그램, 마인드맵, 시퀀스 다이어그램, 상태 머신)에서는 버튼이 표시되지 않습니다.
+- 다이어그램 내 제목 전환(도구 모음 `Title` 또는 `T`; URL에 `?title=0`을 붙이면 숨긴 상태로 열림): 템플릿 상단의 제목 블록과 범례를 숨기고 위쪽 여백을 줄이며 페이지와 모든 내보내기에 일관되게 적용됩니다. 다이어그램 내 제목이 없는 템플릿(ER 다이어그램, 마인드맵, 상태 머신)에서는 버튼이 표시되지 않습니다.
 - 텍스트 편집(`E` 또는 라벨 더블클릭): 노드와 연결선 텍스트를 그 자리에서 수정합니다. 변경 사항은 메모리에만 저장되어 새로 고치면 사라지며, 소스 패널의 `Copy` 또는 `Download .d2`에는 반영됩니다.
 - 내보내기 그룹: `Vector`(SVG), `Raster`(PNG @1x/@2x/@3x, WebP @2x, JPG @2x), `Animated`(애니메이션 SVG, GIF; 애니메이션 모드에서만 표시, 큰 보드는 긴 변 2400px, 약 8fps).
 - 하단 도크: `Play`(애니메이션 모드) | `Static` / `Animated` | `Background`, `Border`, `Lines`, `Renderer`, `Edit text`, `Title`, `Branding` | `Fit width`, `Fit window`, `Actual size`, `Fullscreen`. `?`를 누르면 단축키 목록이 열리고, 휴대폰에서는 패널이 하단 시트로 바뀝니다.
@@ -220,6 +233,7 @@ AGENTS.md                   Codex / Cursor / Qoder / TRAE용 저장소 가이드
 agents/openai.yaml          Codex 선택적 UI 메타데이터
 scripts/build.mjs           .d2 -> 단일 HTML
 scripts/check.mjs           헤드리스 브라우저 셀프 테스트와 이미지 내보내기
+scripts/samples.mjs         README 샘플 미리보기와 카드 다시 생성
 scripts/install.mjs         지원되는 모든 에이전트에 설치/링크, 또는 릴리스 zip에서 설치
 scripts/package.mjs         d2graph.zip 릴리스 자산 생성(@d2lang/d2 번들)
 scripts/zip.mjs             package.mjs와 install.mjs가 사용하는 의존성 없는 ZIP 리더/라이터
@@ -229,7 +243,8 @@ templates/                  13가지 시나리오 템플릿
 references/                 템플릿 선택, 정보 추출, D2 문법, 애니메이션과 빌드 파이프라인
 examples/single-arch.d2     단일 아트보드 예제
 examples/i18n/              다국어 샘플 소스(en / zh-CN / ja / ko)
-docs/samples/               13가지 템플릿 PNG 미리보기. cards/는 README용 카드 이미지
+examples/samples/           README 카드에 쓰는 현지화된 샘플 소스(ja / zh-CN / ko)
+docs/samples/               README 샘플 미리보기와 카드(지원되는 Night 버전 포함)
 .github/                    이슈 / PR 템플릿, CI 워크플로, 릴리스 자산 워크플로
 README.{zh-CN,ja,ko}.md     README 번역(영어판이 기준)
 CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
@@ -237,7 +252,7 @@ CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
 
 ## 제한 사항
 
-- WASM 렌더러만 사용합니다. SVG, 애니메이션 SVG, PNG, WebP, JPG, ZIP을 출력할 수 있고 GIF는 페이지 안에서 합성합니다(256색이므로 크기와 선명도는 GIF 형식의 제약을 받습니다). MP4, PDF, PPTX에는 네이티브 D2 CLI가 필요합니다.
+- WASM 렌더러만 사용합니다. 내보내기 형식은 SVG, 애니메이션 SVG, PNG, WebP, JPG, ZIP이며, GIF는 페이지 안에서 합성합니다(256색, 긴 변 2400px, 약 8fps). GIF의 크기와 선명도는 형식 제약을 받습니다. MP4, PDF, PPTX에는 네이티브 D2 CLI가 필요합니다.
 - D2 애니메이션은 아직 알파 기능이므로 `@d2lang/d2` 버전을 `package-lock.json`에 고정했습니다.
 - 한국어 등 비라틴 문자는 시스템 글꼴을 사용하므로 PNG와 GIF 내보내기 결과가 컴퓨터마다 약간 다를 수 있습니다.
 - 언어 판별은 휴리스틱입니다: 라틴 문자 언어는 기본 `en`, 러시아어가 아닌 키릴 문자는 `ru`, 가나가 없는 일본어는 중국어로 판별됩니다. 필요하면 `vars.d2-config.data.lang`이나 `--lang`을 지정하세요.
