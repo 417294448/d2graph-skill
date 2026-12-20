@@ -22,6 +22,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - Flowchart stage containers are no longer mistaken for swimlanes.
+- `build.mjs` now polyfills `globalThis.crypto` inside D2's worker thread on Node 18, so the Node 18 CI matrix builds every template instead of failing with "globalThis.crypto is not available".
 - Language detection now distinguishes Traditional and Simplified Chinese and requires a meaningful kana/Hangul share before switching language.
 - A single stray kana no longer flips Chinese diagrams to Japanese.
 - Page UI labels, style preset names and character-width guidance now match across code, docs and translations.

@@ -13,13 +13,30 @@
 // The payload's containers list container group classes (base64 of the shape ID) so the page can give
 // containers a lighter border when the border style changes.
 // Requires @d2lang/d2 (WASM). Prefers node_modules next to this skill; set D2_NODE_MODULES to point at another node_modules directory.
-import { createRequire } from 'node:module';
+import { createRequire, syncBuiltinESMExports } from 'node:module';
+import { webcrypto } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// Node 18 does not expose Web Crypto globally; D2's WASM glue requires globalThis.crypto.
+if (!globalThis.crypto) globalThis.crypto = webcrypto;
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skillRoot = path.resolve(here, '..');
+
+// D2 renders in a worker thread, whose globalThis.crypto is also missing on Node 18; preload the polyfill there.
+if (Number(process.versions.node.split('.')[0]) < 19) {
+  const nodeWorkerThreads = createRequire(import.meta.url)('node:worker_threads');
+  const BaseWorker = nodeWorkerThreads.Worker;
+  const cryptoShim = path.join(here, 'worker-crypto-polyfill.cjs');
+  nodeWorkerThreads.Worker = class WorkerWithCrypto extends BaseWorker {
+    constructor(filename, options = {}) {
+      super(filename, { ...options, execArgv: [...(options.execArgv || process.execArgv), '--require', cryptoShim] });
+    }
+  };
+  syncBuiltinESMExports();
+}
 
 function loadD2() {
   const bases = [];
