@@ -415,9 +415,11 @@
   footer a:hover { color: var(--ink); }
   .foot-logo { display: inline-flex; flex: none; text-decoration: none; }
   .foot-logo svg { display: block; width: clamp(168px, 18vw, 200px); height: auto; }
+  .mark-line { stroke: var(--ink); }
+  .mark-dot { fill: var(--ink); stroke: var(--paper); }
+  .mark-accent { fill: var(--brand); stroke: var(--paper); }
   .logo-word { fill: var(--ink); }
   .logo-skill { fill: var(--brand); }
-  .logo-sub { fill: var(--ink-3); }
   .foot-meta { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .foot-meta a { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; color: var(--ink-3); text-decoration: none; }
   .foot-meta a:hover { color: var(--ink); }
@@ -466,33 +468,11 @@
 <header class="bar">
   <div class="file">
     <a href="https://github.com/417294448/d2graph-skill" target="_blank" rel="noopener noreferrer" aria-label="d2graph-skill on GitHub">
-      <svg class="brand-mark" viewBox="0 0 256 256" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="markBg" x1="12" y1="12" x2="244" y2="244" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#0B1021"/>
-            <stop offset="55%" stop-color="#111833"/>
-            <stop offset="100%" stop-color="#1E1B4B"/>
-          </linearGradient>
-          <radialGradient id="markGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(188 72) rotate(135) scale(180)">
-            <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.32"/>
-            <stop offset="100%" stop-color="#4F46E5" stop-opacity="0"/>
-          </radialGradient>
-          <linearGradient id="markEdge" x1="70" y1="74" x2="178" y2="182" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#FFFFFF"/>
-            <stop offset="100%" stop-color="#CBD5E1"/>
-          </linearGradient>
-          <linearGradient id="markFlow" x1="70" y1="128" x2="198" y2="128" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#38BDF8"/>
-            <stop offset="100%" stop-color="#818CF8"/>
-          </linearGradient>
-        </defs>
-        <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#markBg)"/>
-        <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#markGlow)"/>
-        <path d="M 70 74 L 124 74 A 54 54 0 0 1 178 128 A 54 54 0 0 1 124 182 L 70 182 Z" stroke="url(#markEdge)" stroke-width="14" stroke-linejoin="round"/>
-        <path d="M 70 128 L 154 128" stroke="url(#markFlow)" stroke-width="12" stroke-linecap="round"/>
-        <rect x="55" y="59" width="30" height="30" rx="8" fill="#F8FAFC" stroke="#0F1629" stroke-width="5"/>
-        <circle cx="70" cy="182" r="15" fill="#818CF8" stroke="#0F1629" stroke-width="5"/>
-        <polygon points="178,106 200,128 178,150 156,128" fill="url(#markFlow)" stroke="#0F1629" stroke-width="5" stroke-linejoin="round"/>
+      <svg class="brand-mark" viewBox="22 12 84 96" fill="none" aria-hidden="true">
+        <path class="mark-line" d="M 34 26 H 54 A 34 34 0 0 1 54 94 H 34 Z" stroke-width="7" stroke-linejoin="round"/>
+        <circle class="mark-dot" cx="34" cy="26" r="8" stroke-width="3"/>
+        <circle class="mark-dot" cx="34" cy="94" r="8" stroke-width="3"/>
+        <circle class="mark-accent" cx="88" cy="60" r="8" stroke-width="3"/>
       </svg>
     </a>
     <span class="mono" id="file"></span>
@@ -752,46 +732,16 @@
 
   <footer id="foot">
     <a class="foot-logo" href="https://github.com/417294448/d2graph-skill" target="_blank" rel="noopener noreferrer" aria-label="d2graph-skill on GitHub">
-      <svg viewBox="0 0 580 140" width="580" height="140" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="lockupBg" x1="12" y1="12" x2="244" y2="244" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#0B1021"/>
-            <stop offset="55%" stop-color="#111833"/>
-            <stop offset="100%" stop-color="#1E1B4B"/>
-          </linearGradient>
-          <radialGradient id="lockupGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(188 72) rotate(135) scale(180)">
-            <stop offset="0%" stop-color="#4F46E5" stop-opacity="0.32"/>
-            <stop offset="100%" stop-color="#4F46E5" stop-opacity="0"/>
-          </radialGradient>
-          <linearGradient id="lockupEdge" x1="70" y1="74" x2="178" y2="182" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#FFFFFF"/>
-            <stop offset="100%" stop-color="#CBD5E1"/>
-          </linearGradient>
-          <linearGradient id="lockupFlow" x1="70" y1="128" x2="198" y2="128" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#38BDF8"/>
-            <stop offset="100%" stop-color="#818CF8"/>
-          </linearGradient>
-        </defs>
-        <g transform="translate(14, 14) scale(0.4375)">
-          <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#lockupBg)"/>
-          <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#lockupGlow)"/>
-          <path d="M 70 74 L 124 74 A 54 54 0 0 1 178 128 A 54 54 0 0 1 124 182 L 70 182 Z"
-                stroke="url(#lockupEdge)" stroke-width="14" stroke-linejoin="round"/>
-          <path d="M 70 128 L 154 128"
-                stroke="url(#lockupFlow)" stroke-width="12" stroke-linecap="round"/>
-          <rect x="55" y="59" width="30" height="30" rx="8"
-                fill="#F8FAFC" stroke="#0F1629" stroke-width="5"/>
-          <circle cx="70" cy="182" r="15"
-                  fill="#818CF8" stroke="#0F1629" stroke-width="5"/>
-          <polygon points="178,106 200,128 178,150 156,128"
-                   fill="url(#lockupFlow)" stroke="#0F1629" stroke-width="5" stroke-linejoin="round"/>
+      <svg viewBox="0 0 440 120" width="440" height="120" fill="none" aria-hidden="true">
+        <g>
+          <path class="mark-line" d="M 34 26 H 54 A 34 34 0 0 1 54 94 H 34 Z" stroke-width="7" stroke-linejoin="round"/>
+          <circle class="mark-dot" cx="34" cy="26" r="8" stroke-width="3"/>
+          <circle class="mark-dot" cx="34" cy="94" r="8" stroke-width="3"/>
+          <circle class="mark-accent" cx="88" cy="60" r="8" stroke-width="3"/>
         </g>
-        <text x="148" y="74"
-              font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-              font-size="44" font-weight="700" letter-spacing="-1.2" class="logo-word">d2graph<tspan class="logo-skill">-skill</tspan></text>
-        <text x="150" y="106"
-              font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-              font-size="12" font-weight="600" letter-spacing="2.6" class="logo-sub">DECLARATIVE DIAGRAMMING FOR AI AGENTS</text>
+        <text x="124" y="73"
+              font-family="Inter, -apple-system, 'Segoe UI', Roboto, sans-serif"
+              font-size="40" font-weight="650" letter-spacing="-0.8" class="logo-word">d2graph<tspan font-weight="400" class="logo-skill">-skill</tspan></text>
       </svg>
     </a>
     <p class="foot-meta"><span id="foot-meta"></span><a href="https://github.com/417294448/d2graph-skill" target="_blank" rel="noopener noreferrer" aria-label="Open d2graph-skill on GitHub" title="github.com/417294448/d2graph-skill"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" fill="currentColor"/></svg></a></p>
