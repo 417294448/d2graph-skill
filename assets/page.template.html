@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__</title>
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/x-icon" href="__FAVICON__">
 <style>
   :root {
     color-scheme: light dark;
@@ -356,7 +356,7 @@
   }
   .sheet h2 { margin: 0 0 12px; font-size: 17px; }
   .keys-list { display: grid; gap: 2px; margin: 0; }
-  .keys-list div { display: grid; grid-template-columns: 4.5em 1fr; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--hair); }
+  .keys-list div { display: grid; grid-template-columns: 5.5em 1fr; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--hair); }
   .keys-list dt { display: flex; gap: 4px; }
   .keys-list dd { margin: 0; font-size: 13px; color: var(--ink-2); }
   .sheet-done {
@@ -497,15 +497,15 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="keys-title">
     <h2 id="keys-title">Keyboard shortcuts</h2>
     <dl class="keys-list">
-      <div id="key-play"><dt><kbd>Space</kbd></dt><dd>Play / Pause</dd></div>
-      <div><dt><kbd>M</kbd></dt><dd>Static / Animated</dd></div>
+      <div id="key-play"><dt><kbd>Space</kbd><kbd>P</kbd></dt><dd>Play / Pause</dd></div>
+      <div><dt><kbd>A</kbd></dt><dd>Static / Animated</dd></div>
       <div><dt><kbd>B</kbd></dt><dd>Background</dd></div>
-      <div><dt><kbd>E</kbd></dt><dd>Border</dd></div>
+      <div><dt><kbd>O</kbd></dt><dd>Border</dd></div>
       <div><dt><kbd>L</kbd></dt><dd>Lines</dd></div>
       <div><dt><kbd>R</kbd></dt><dd>SVG / Sketch</dd></div>
-      <div><dt><kbd>T</kbd></dt><dd>Edit text</dd></div>
-      <div id="key-title"><dt><kbd>H</kbd></dt><dd>In-diagram title</dd></div>
-      <div><dt><kbd>0</kbd></dt><dd>Zoom</dd></div>
+      <div><dt><kbd>E</kbd></dt><dd>Edit text</dd></div>
+      <div id="key-title"><dt><kbd>T</kbd></dt><dd>In-diagram title</dd></div>
+      <div><dt><kbd>Z</kbd></dt><dd>Zoom</dd></div>
       <div><dt><kbd>F</kbd></dt><dd>Fullscreen</dd></div>
       <div class="multi"><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Previous / Next</dd></div>
       <div><dt><kbd>Esc</kbd></dt><dd>Close</dd></div>
@@ -543,7 +543,7 @@
         <div class="progress" aria-hidden="true"><i id="bar"></i></div>
         <span class="counter mono" id="counter"></span>
         <span class="sep" aria-hidden="true"></span>
-        <div class="seg" id="mode-seg" role="radiogroup" aria-label="Display mode" title="Static / Animated (M)">
+        <div class="seg" id="mode-seg" role="radiogroup" aria-label="Display mode" title="Static / Animated (A)">
           <button type="button" role="radio" data-value="static" aria-checked="true">Static</button>
           <button type="button" role="radio" data-value="animated" aria-checked="false">Animated</button>
         </div>
@@ -553,7 +553,7 @@
             <span class="tool-prev chip" id="look-bg-prev" aria-hidden="true"></span>
             <span class="lbl">Background</span>
           </button>
-          <button class="tool look-sub" id="look-border" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="Border (E)">
+          <button class="tool look-sub" id="look-border" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="Border (O)">
             <span class="tool-prev mini" id="look-border-prev" data-b="card" aria-hidden="true"></span>
             <span class="lbl">Border</span>
           </button>
@@ -566,15 +566,15 @@
             <span class="look-val" id="look-renderer-prev">SVG</span>
           </button>
         </div>
-        <button class="tool look-fallback" id="look" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="Appearance: Background B · Border E · Lines L · Renderer R">
+        <button class="tool look-fallback" id="look" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="look-panel" title="Appearance: Background B · Border O · Lines L · Renderer R">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="5.6" stroke="currentColor" stroke-width="1.5"/><path d="M8 2.4a5.6 5.6 0 0 1 0 11.2Z" fill="currentColor"/></svg>
           <span class="lbl">Appearance</span>
         </button>
-        <button class="tool" id="edit" type="button" aria-pressed="false" title="Edit text (T): click a label to edit its text directly; changes are lost on reload">
+        <button class="tool" id="edit" type="button" aria-pressed="false" title="Edit text (E): click a label to edit its text directly; changes are lost on reload">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 3.5h7M6 3.5v9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M12.5 5.5v6M11.3 5.5h2.4M11.3 11.5h2.4" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
           <span class="lbl" id="edit-label">Edit text</span>
         </button>
-        <button class="tool" id="title-btn" type="button" aria-pressed="false" title="Title (H): hide the in-diagram title and legend; exported images follow" hidden>
+        <button class="tool" id="title-btn" type="button" aria-pressed="false" title="Title (T): hide the in-diagram title and legend; exported images follow" hidden>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M5 5.8h6M5 8.8h3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path class="strike" d="M2.5 13.5 13.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
           <span class="lbl">Title</span>
         </button>
@@ -583,7 +583,7 @@
           <span class="lbl">Branding</span>
         </button>
         <span class="sep sep-tools" aria-hidden="true"></span>
-        <button class="tool zoom" id="view" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="view-panel" title="View: zoom 0 · Fullscreen F">
+        <button class="tool zoom" id="view" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="view-panel" title="View: zoom Z · Fullscreen F">
           <svg class="i-actual" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <svg class="i-fit" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5l4-4M6.5 9.5l-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <svg class="i-fill" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8h11M2.5 8 5 5.5M2.5 8 5 10.5M13.5 8 11 5.5M13.5 8 11 10.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -793,7 +793,7 @@
       'Keyboard shortcuts': '键盘快捷键',
       'Play / Pause': '播放 / 暂停',
       'Static / Animated': '静态 / 动态',
-      'Static / Animated (M)': '静态 / 动态 (M)',
+      'Static / Animated (A)': '静态 / 动态 (A)',
       'Background': '背景',
       'Border': '边框',
       'Lines': '连线',
@@ -819,19 +819,19 @@
       'Animated': '动态',
       'Appearance': '外观',
       'Background (B)': '背景 (B)',
-      'Border (E)': '边框 (E)',
+      'Border (O)': '边框 (O)',
       'Lines (L)': '连线 (L)',
       'Renderer (R)': '渲染 (R)',
-      'Appearance: Background B · Border E · Lines L · Renderer R': '外观：背景 B · 边框 E · 连线 L · 渲染 R',
-      'Edit text (T): click a label to edit its text directly; changes are lost on reload': '编辑文字 (T)：点击标签可直接修改文字，刷新后修改会丢失',
+      'Appearance: Background B · Border O · Lines L · Renderer R': '外观：背景 B · 边框 E · 连线 L · 渲染 R',
+      'Edit text (E): click a label to edit its text directly; changes are lost on reload': '编辑文字 (E)：点击标签可直接修改文字，刷新后修改会丢失',
       'Title': '标题',
-      'Title (H): hide the in-diagram title and legend; exported images follow': '标题 (H)：隐藏图内标题与图例，导出图片同步生效',
-      'Title (H): hidden, click to show the in-diagram title': '标题 (H)：已隐藏，点击显示图内标题',
+      'Title (T): hide the in-diagram title and legend; exported images follow': '标题 (T)：隐藏图内标题与图例，导出图片同步生效',
+      'Title (T): hidden, click to show the in-diagram title': '标题 (T)：已隐藏，点击显示图内标题',
       'Branding': '品牌',
       'Branding: add a Logo / signature in the corners; exported images include it': '品牌：在四角添加 Logo 或签名，导出图片会包含',
       'View': '视图',
-      'View: zoom 0 · Fullscreen F': '视图：缩放 0 · 全屏 F',
-      'View: {mode}, press 0 to switch to {next}': '视图：{mode}，按 0 切换到 {next}',
+      'View: zoom Z · Fullscreen F': '视图：缩放 Z · 全屏 F',
+      'View: {mode}, press Z to switch to {next}': '视图：{mode}，按 Z 切换到 {next}',
       'Fit width': '铺满宽度',
       'Fit window': '适应窗口',
       'Actual size': '实际尺寸',
@@ -896,7 +896,7 @@
       'Steps': '步骤',
       'Background: {name} (B)': '背景：{name} (B)',
       'Background: {name}': '背景：{name}',
-      'Border: {name} (E)': '边框：{name} (E)',
+      'Border: {name} (O)': '边框：{name} (O)',
       'Border: {name}': '边框：{name}',
       'Lines: {name} (L)': '连线：{name} (L)',
       'Lines: {name}': '连线：{name}',
@@ -932,7 +932,7 @@
       'Keyboard shortcuts': 'キーボードショートカット',
       'Play / Pause': '再生 / 一時停止',
       'Static / Animated': '静的 / アニメーション',
-      'Static / Animated (M)': '静的 / アニメーション (M)',
+      'Static / Animated (A)': '静的 / アニメーション (A)',
       'Background': '背景',
       'Border': '枠線',
       'Lines': '線',
@@ -958,19 +958,19 @@
       'Animated': 'アニメーション',
       'Appearance': '外観',
       'Background (B)': '背景 (B)',
-      'Border (E)': '枠線 (E)',
+      'Border (O)': '枠線 (O)',
       'Lines (L)': '線 (L)',
       'Renderer (R)': 'レンダラー (R)',
-      'Appearance: Background B · Border E · Lines L · Renderer R': '外観：背景 B · 枠線 E · 線 L · レンダラー R',
-      'Edit text (T): click a label to edit its text directly; changes are lost on reload': 'テキスト編集 (T)：ラベルをクリックして直接編集できます。変更は再読み込みで失われます',
+      'Appearance: Background B · Border O · Lines L · Renderer R': '外観：背景 B · 枠線 E · 線 L · レンダラー R',
+      'Edit text (E): click a label to edit its text directly; changes are lost on reload': 'テキスト編集 (E)：ラベルをクリックして直接編集できます。変更は再読み込みで失われます',
       'Title': 'タイトル',
-      'Title (H): hide the in-diagram title and legend; exported images follow': 'タイトル (H)：図内タイトルと凡例を非表示にし、エクスポート画像にも反映',
-      'Title (H): hidden, click to show the in-diagram title': 'タイトル (H)：非表示中。クリックで図内タイトルを表示',
+      'Title (T): hide the in-diagram title and legend; exported images follow': 'タイトル (T)：図内タイトルと凡例を非表示にし、エクスポート画像にも反映',
+      'Title (T): hidden, click to show the in-diagram title': 'タイトル (T)：非表示中。クリックで図内タイトルを表示',
       'Branding': 'ブランディング',
       'Branding: add a Logo / signature in the corners; exported images include it': 'ブランディング：隅にロゴや署名を追加でき、エクスポート画像にも含まれます',
       'View': '表示',
-      'View: zoom 0 · Fullscreen F': '表示：ズーム 0 · フルスクリーン F',
-      'View: {mode}, press 0 to switch to {next}': '表示：{mode}。0 を押すと {next} に切り替え',
+      'View: zoom Z · Fullscreen F': '表示：ズーム Z · フルスクリーン F',
+      'View: {mode}, press Z to switch to {next}': '表示：{mode}。Z を押すと {next} に切り替え',
       'Fit width': '幅に合わせる',
       'Fit window': 'ウィンドウに合わせる',
       'Actual size': '実寸',
@@ -1035,7 +1035,7 @@
       'Steps': 'ステップ',
       'Background: {name} (B)': '背景：{name} (B)',
       'Background: {name}': '背景：{name}',
-      'Border: {name} (E)': '枠線：{name} (E)',
+      'Border: {name} (O)': '枠線：{name} (O)',
       'Border: {name}': '枠線：{name}',
       'Lines: {name} (L)': '線：{name} (L)',
       'Lines: {name}': '線：{name}',
@@ -1071,7 +1071,7 @@
       'Keyboard shortcuts': '키보드 단축키',
       'Play / Pause': '재생 / 일시정지',
       'Static / Animated': '정적 / 애니메이션',
-      'Static / Animated (M)': '정적 / 애니메이션 (M)',
+      'Static / Animated (A)': '정적 / 애니메이션 (A)',
       'Background': '배경',
       'Border': '테두리',
       'Lines': '선',
@@ -1097,19 +1097,19 @@
       'Animated': '애니메이션',
       'Appearance': '모양',
       'Background (B)': '배경 (B)',
-      'Border (E)': '테두리 (E)',
+      'Border (O)': '테두리 (O)',
       'Lines (L)': '선 (L)',
       'Renderer (R)': '렌더러 (R)',
-      'Appearance: Background B · Border E · Lines L · Renderer R': '모양: 배경 B · 테두리 E · 선 L · 렌더러 R',
-      'Edit text (T): click a label to edit its text directly; changes are lost on reload': '텍스트 편집 (T): 레이블을 클릭해 직접 수정하세요. 새로고침하면 변경 사항이 사라집니다',
+      'Appearance: Background B · Border O · Lines L · Renderer R': '모양: 배경 B · 테두리 E · 선 L · 렌더러 R',
+      'Edit text (E): click a label to edit its text directly; changes are lost on reload': '텍스트 편집 (E): 레이블을 클릭해 직접 수정하세요. 새로고침하면 변경 사항이 사라집니다',
       'Title': '제목',
-      'Title (H): hide the in-diagram title and legend; exported images follow': '제목 (H): 다이어그램 제목과 범례를 숨기며 내보낸 이미지에도 반영',
-      'Title (H): hidden, click to show the in-diagram title': '제목 (H): 숨김 상태, 클릭하면 다이어그램 제목 표시',
+      'Title (T): hide the in-diagram title and legend; exported images follow': '제목 (T): 다이어그램 제목과 범례를 숨기며 내보낸 이미지에도 반영',
+      'Title (T): hidden, click to show the in-diagram title': '제목 (T): 숨김 상태, 클릭하면 다이어그램 제목 표시',
       'Branding': '브랜딩',
       'Branding: add a Logo / signature in the corners; exported images include it': '브랜딩: 모서리에 로고/서명을 추가하며 내보낸 이미지에도 포함',
       'View': '보기',
-      'View: zoom 0 · Fullscreen F': '보기: 확대/축소 0 · 전체 화면 F',
-      'View: {mode}, press 0 to switch to {next}': '보기: {mode}, 0을 눌러 {next}(으)로 전환',
+      'View: zoom Z · Fullscreen F': '보기: 확대/축소 Z · 전체 화면 F',
+      'View: {mode}, press Z to switch to {next}': '보기: {mode}, Z를 눌러 {next}(으)로 전환',
       'Fit width': '너비 맞춤',
       'Fit window': '창 맞춤',
       'Actual size': '실제 크기',
@@ -1174,7 +1174,7 @@
       'Steps': '단계',
       'Background: {name} (B)': '배경: {name} (B)',
       'Background: {name}': '배경: {name}',
-      'Border: {name} (E)': '테두리: {name} (E)',
+      'Border: {name} (O)': '테두리: {name} (O)',
       'Border: {name}': '테두리: {name}',
       'Lines: {name} (L)': '선: {name} (L)',
       'Lines: {name}': '선: {name}',
@@ -2092,7 +2092,7 @@
     const lineName = T(line.name);
     $('look-bg').title = T('Background: {name} (B)', { name: bgName });
     $('look-bg').setAttribute('aria-label', T('Background: {name}', { name: bgName }));
-    $('look-border').title = T('Border: {name} (E)', { name: borderName });
+    $('look-border').title = T('Border: {name} (O)', { name: borderName });
     $('look-border').setAttribute('aria-label', T('Border: {name}', { name: borderName }));
     $('look-line').title = T('Lines: {name} (L)', { name: lineName });
     $('look-line').setAttribute('aria-label', T('Lines: {name}', { name: lineName }));
@@ -2289,7 +2289,7 @@
     stage.dataset.zoom = mode;
     const next = ZOOM_MODES[(ZOOM_MODES.indexOf(mode) + 1) % ZOOM_MODES.length];
     $('zoom-label').textContent = T(ZOOM_LABEL[mode]);
-    $('view').setAttribute('aria-label', T('View: {mode}, press 0 to switch to {next}', { mode: T(ZOOM_LABEL[mode]), next: T(ZOOM_LABEL[next]) }));
+    $('view').setAttribute('aria-label', T('View: {mode}, press Z to switch to {next}', { mode: T(ZOOM_LABEL[mode]), next: T(ZOOM_LABEL[next]) }));
     syncSeg('opt-zoom', mode);
     updateZoom();
   }
@@ -2434,7 +2434,7 @@
     const btn = $('title-btn');
     btn.setAttribute('aria-pressed', String(titleHidden));
     btn.dataset.on = titleHidden ? '1' : '';
-    btn.title = T(titleHidden ? 'Title (H): hidden, click to show the in-diagram title' : 'Title (H): hide the in-diagram title and legend; exported images follow');
+    btn.title = T(titleHidden ? 'Title (T): hidden, click to show the in-diagram title' : 'Title (T): hide the in-diagram title and legend; exported images follow');
   }
   $('title-btn').hidden = !titleBlock;
   $('key-title').style.display = titleBlock ? '' : 'none';
@@ -2561,17 +2561,16 @@
     if (key === '?') { event.preventDefault(); openSheet(); }
     else if (key === 'ArrowLeft') show(current - 1);
     else if (key === 'ArrowRight') show(current + 1);
-    else if (key === ' ') { event.preventDefault(); setPlaying(!playing); }
+    else if (key === ' ' || key === 'p') { event.preventDefault(); setPlaying(!playing); }
     else if (key === 'f') toggleFull();
-    else if (key === 'm') setMode(mode === 'animated' ? 'static' : 'animated');
+    else if (key === 'a') setMode(mode === 'animated' ? 'static' : 'animated');
     else if (key === 'b') setBg(presetIndex + 1);
-    else if (key === 'e') setBorder(borderIndex + 1);
+    else if (key === 'o') setBorder(borderIndex + 1);
     else if (key === 'l') setLine(lineIndex + 1);
     else if (key === 'r') setRenderer(renderer === 'sketch' ? 'svg' : 'sketch');
-    else if (key === 't') $('edit').click();
-    else if (key === 'h') setTitleHidden(!titleHidden);
-    // Use the physical key for digit 0: on AZERTY and similar layouts, 0 needs Shift so event.key is not '0'
-    else if (key === '0' || event.code === 'Digit0' || event.code === 'Numpad0') cycleZoom();
+    else if (key === 'e') $('edit').click();
+    else if (key === 't') setTitleHidden(!titleHidden);
+    else if (key === 'z') cycleZoom();
   });
 
   // ?title=0 hides the in-diagram title on open, for sharing a title-less version directly.
@@ -3471,8 +3470,8 @@
       if ($('keys-sheet').hidden) uiProblems.push('keys:open');
       press('Escape');
       if (!$('keys-sheet').hidden) uiProblems.push('keys:esc');
-      press('à', 'Digit0'); // On AZERTY keyboards, pressing the 0 key without Shift produces à
-      if (stage.dataset.zoom !== 'fit') uiProblems.push(`key:digit0=${stage.dataset.zoom}`);
+      press('z');
+      if (stage.dataset.zoom !== 'fit') uiProblems.push(`key:z=${stage.dataset.zoom}`);
       setZoom('fill');
       lines.push(`ui:${uiProblems.length ? 'fail' : 'ok'}(${uiProblems.length ? uiProblems.join(',') : 'look,view,mode,keys'})`);
 

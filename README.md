@@ -39,7 +39,7 @@ Rendering uses [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2) (WASM); 
 - **13 scenario templates** — buildable `.d2` files, each with a header that states when to use it, the node budget and the rewrite rules.
 - **Any input language** — request or source material in Chinese, Japanese, Korean, English or another language; diagram text follows the language of the request. See [Multilingual input](#multilingual-input).
 - **One diagram per run** — single artboard, single HTML file, fully offline.
-- **Static and animated versions** — both are embedded. The page opens static by default; toggle with `M`, or build with `--animated` to open the animated diagram (flowing lines and icon transfer).
+- **Static and animated versions** — both are embedded. The page opens static by default; toggle with `A`, or use `Space` / `P` to play or pause, or build with `--animated` to open the animated diagram (flowing lines and icon transfer).
 - **Interactive appearance** — SVG or Sketch (hand-drawn) renderer, 9 canvas backgrounds, 9 node border styles, 6 line styles, three zoom modes, fullscreen, in-page text editing, Logo and signature branding, and an in-diagram title toggle.
 - **Four-language page UI** — switch page chrome (buttons, tooltips, hints, help, export labels) between English, Simplified Chinese, Japanese and Korean from the top bar; the diagram content itself is not translated.
 - **Exports that match the page** — SVG, PNG @1x/@2x/@3x, WebP @2x, JPG @2x, ZIP; in animated mode also animated SVG and looping GIF (composed in the browser, no native tools).
@@ -122,13 +122,13 @@ Sample sources in several languages live in [`examples/i18n/`](examples/i18n/).
 ## The generated page
 
 - Grid canvas with crop marks showing the export area; canvas size and zoom in the top-left corner.
-- `Static` / `Animated` switch (`M`) and canvas background (`B`): `Mist`, `White`, `Sand`, `Mint`, `Night`, `Dots`, `Blueprint`, `Gradient`, `Transparent`. `Night` follows the system dark mode; `Transparent` leaves PNG and WebP unfilled while JPG is always opaque.
-- Node border styles (`E`): `Card`, `White card`, `Neon`, `Flat`, `Outline`, `Stacked`, `Wireframe`, `Blueprint`, `Draft`.
+- `Static` / `Animated` switch (`A`) and canvas background (`B`): `Mist`, `White`, `Sand`, `Mint`, `Night`, `Dots`, `Blueprint`, `Gradient`, `Transparent`. `Night` follows the system dark mode; `Transparent` leaves PNG and WebP unfilled while JPG is always opaque.
+- Node border styles (`O`): `Card`, `White card`, `Neon`, `Flat`, `Outline`, `Stacked`, `Wireframe`, `Blueprint`, `Draft`.
 - Renderer (`R`): `SVG` or `Sketch`. Both are pre-rendered at build time, switching is instant, and exports follow the current choice (Sketch files use a `-sketch` suffix).
 - Line styles (`L`): `Original`, `Solid`, `Dashed`, `Dotted`, `Main path`, `Round`. Exports follow.
 - Branding (toolbar `Branding`): upload a Logo (fitted within 150×40) and enter a signature (20px, 15 font styles covering Chinese, Japanese, Korean and English with Windows and macOS system font stacks), each pinned to a corner. Exports include them; settings are stored in localStorage.
-- In-diagram title toggle (toolbar `Title`, or `H`; `?title=0` in the URL opens it hidden): hides the template's title block and legend and trims the blank space, consistently across the page and every export. Not shown for templates without an in-diagram title (ER diagram, mind map, sequence, state machine).
-- Text editing (`T` or double-click a label): edit node and connection text in place. Changes live in memory only and are lost on refresh; `Copy` or `Download .d2` in the source panel includes them.
+- In-diagram title toggle (toolbar `Title`, or `T`; `?title=0` in the URL opens it hidden): hides the template's title block and legend and trims the blank space, consistently across the page and every export. Not shown for templates without an in-diagram title (ER diagram, mind map, sequence, state machine).
+- Text editing (`E` or double-click a label): edit node and connection text in place. Changes live in memory only and are lost on refresh; `Copy` or `Download .d2` in the source panel includes them.
 - Export groups: `Vector` (SVG), `Raster` (PNG @1x/@2x/@3x, WebP @2x, JPG @2x) and `Animated` (Animated SVG, GIF; animated mode only, longest side 2400px for large boards, about 8 fps).
 - Bottom dock: `Play` (animated mode) | `Static` / `Animated` | `Background`, `Border`, `Lines`, `Renderer`, `Edit text`, `Title`, `Branding` | `Fit width`, `Fit window`, `Actual size`, `Fullscreen`. Press `?` for the shortcut sheet; on phones the panels become bottom sheets.
 - A `D2 source` panel at the bottom with `Copy` and `Download .d2`; the footer shows the generation time, D2 version, layout engine and a GitHub icon link to the project.
@@ -141,7 +141,7 @@ SKILL.md                    skill entry point and workflow
 scripts/build.mjs           .d2 -> single-file HTML
 scripts/check.mjs           headless-browser self-test and image export
 assets/page.template.html   page template
-assets/logo*.svg            official logo (light / dark)
+assets/logo*.svg  favicon.ico official logo (light / dark) and page favicon
 templates/                  13 scenario templates
 references/                 template selection, extraction, D2 syntax, animation and build pipeline
 examples/single-arch.d2     single-artboard example

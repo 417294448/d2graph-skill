@@ -17,6 +17,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - `flowchart` and `cicd` templates use the `tala` layout engine; flowchart connection classes are animated and stage 04 has its own background color.
 - The in-diagram title toggle moved from the "Branding" panel to its own toolbar button.
+- Keyboard shortcuts now use direct mnemonics: `A` Static / Animated, `B` Background, `O` Border, `L` Lines, `R` Renderer, `E` Edit text, `T` In-diagram title, `Z` Zoom, `F` Fullscreen, and `P` / `Space` Play / Pause; help sheet, tooltips and docs updated in all four UI languages.
 
 ### Fixed
 
@@ -28,6 +29,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Sequence diagram template rebuilt on the new `sequence-diagram` syntax with `edge-group` phases, unified participant cards, request/response/self/async message classes and an in-diagram title block.
 - Generated pages now link to the GitHub project from the footer next to the build metadata.
 - Added the official d2graph-skill logo to the README files and to the generated page header and footer.
+- Generated pages now embed a multi-size `favicon.ico` (16 / 32 / 48 / 64 px) as a data URI so the browser-tab icon works offline in the single-file HTML.
 - The footer links to the GitHub repository through the GitHub mark icon instead of showing the repository URL as text.
 - In-diagram markdown title lines are now centered inside their title block (including static, Sketch, dark and animated SVGs).
 - Fixed the Neon border style on sequence diagrams: the title block and phase group backgrounds now keep their original paint, and all participant headers receive the same dark neon card style.

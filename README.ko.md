@@ -39,7 +39,7 @@
 - **13가지 시나리오 템플릿**: 바로 빌드할 수 있는 `.d2` 파일이며, 머리말에 용도, 노드 수 예산, 수정 규칙이 정리되어 있습니다.
 - **입력 언어 제한 없음**: 중국어, 일본어, 한국어, 영어 등 어떤 언어로든 요청하거나 자료를 제공할 수 있으며, 다이어그램 안의 글자는 요청 언어를 따릅니다. [다국어 입력](#다국어-입력)을 참고하세요.
 - **한 번에 한 장**: 단일 아트보드, 단일 HTML 파일, 완전 오프라인.
-- **정적 버전과 애니메이션 버전 동시 내장**: 페이지는 기본적으로 정적 버전으로 열리며 `M`으로 전환합니다. `--animated`로 빌드하면 애니메이션 버전(선 흐름, 아이콘 이동)으로 열립니다.
+- **정적 버전과 애니메이션 버전 동시 내장**: 페이지는 기본적으로 정적 버전으로 열리며 `A`로 전환하고 `Space` 또는 `P`로 재생/일시정지합니다. `--animated`로 빌드하면 애니메이션 버전(선 흐름, 아이콘 이동)으로 열립니다.
 - **조작 가능한 외관**: SVG / Sketch(손그림) 렌더러, 캔버스 배경 9종, 노드 테두리 스타일 9종, 선 스타일 6종, 확대/축소 3단계, 전체 화면, 페이지 내 텍스트 편집, 로고와 서명, 다이어그램 내 제목 표시 전환.
 - **4개 언어 페이지 UI**: 상단 바에서 페이지 UI(버튼, 툴팁, 힌트, 도움말, 내보내기 라벨)를 English, 简体中文, 日本語, 한국어로 전환할 수 있습니다. 다이어그램 내용은 번역되지 않습니다.
 - **보이는 그대로 내보내기**: SVG, PNG @1x/@2x/@3x, WebP @2x, JPG @2x, ZIP. 애니메이션 모드에서는 애니메이션 SVG와 반복 GIF도 내보낼 수 있습니다(브라우저에서 프레임 단위로 합성하므로 네이티브 도구가 필요 없습니다).
@@ -122,13 +122,13 @@ node scripts/build.mjs examples/i18n/hello.ko.d2 .d2-page/demo/hello-ko.html
 ## 생성되는 페이지
 
 - 내보내기 범위를 표시하는 재단선이 있는 격자 캔버스. 왼쪽 위에 캔버스 크기와 확대율을 표시합니다.
-- `Static` / `Animated` 전환(`M`)과 캔버스 배경(`B`): `Mist`, `White`, `Sand`, `Mint`, `Night`, `Dots`, `Blueprint`, `Gradient`, `Transparent`. `Night`은 시스템 다크 모드를 따르며, `Transparent`는 PNG와 WebP에서 배경을 채우지 않고 JPG는 항상 불투명입니다.
-- 노드 테두리 스타일(`E`): `Card`, `White card`, `Neon`, `Flat`, `Outline`, `Stacked`, `Wireframe`, `Blueprint`, `Draft`.
+- `Static` / `Animated` 전환(`A`)과 캔버스 배경(`B`): `Mist`, `White`, `Sand`, `Mint`, `Night`, `Dots`, `Blueprint`, `Gradient`, `Transparent`. `Night`은 시스템 다크 모드를 따르며, `Transparent`는 PNG와 WebP에서 배경을 채우지 않고 JPG는 항상 불투명입니다.
+- 노드 테두리 스타일(`O`): `Card`, `White card`, `Neon`, `Flat`, `Outline`, `Stacked`, `Wireframe`, `Blueprint`, `Draft`.
 - 렌더러(`R`): `SVG` 또는 `Sketch`. 빌드 시 둘 다 미리 렌더링하므로 전환이 즉시 이루어지고, 내보내기도 현재 선택을 따릅니다(Sketch 파일 이름에는 `-sketch` 접미사가 붙습니다).
 - 선 스타일(`L`): `Original`, `Solid`, `Dashed`, `Dotted`, `Main path`, `Round`. 내보내기도 따릅니다.
 - 브랜딩(도구 모음 `Branding`): 로고(150×40 안에 맞춤)와 서명(20px, 중국어·일본어·한국어·영어를 지원하는 글꼴 스타일 15종, Windows 및 macOS 시스템 글꼴 사용)을 각각 네 모서리 중 한 곳에 배치합니다. 내보내기에 포함되며 설정은 브라우저 localStorage에 저장됩니다.
-- 다이어그램 내 제목 전환(도구 모음 `Title` 또는 `H`; URL에 `?title=0`을 붙이면 숨긴 상태로 열림): 템플릿 상단의 제목 블록과 범례를 숨기고 위쪽 여백을 줄이며 페이지와 모든 내보내기에 일관되게 적용됩니다. 다이어그램 내 제목이 없는 템플릿(ER 다이어그램, 마인드맵, 시퀀스 다이어그램, 상태 머신)에서는 버튼이 표시되지 않습니다.
-- 텍스트 편집(`T` 또는 라벨 더블클릭): 노드와 연결선 텍스트를 그 자리에서 수정합니다. 변경 사항은 메모리에만 저장되어 새로 고치면 사라지며, 소스 패널의 `Copy` 또는 `Download .d2`에는 반영됩니다.
+- 다이어그램 내 제목 전환(도구 모음 `Title` 또는 `T`; URL에 `?title=0`을 붙이면 숨긴 상태로 열림): 템플릿 상단의 제목 블록과 범례를 숨기고 위쪽 여백을 줄이며 페이지와 모든 내보내기에 일관되게 적용됩니다. 다이어그램 내 제목이 없는 템플릿(ER 다이어그램, 마인드맵, 시퀀스 다이어그램, 상태 머신)에서는 버튼이 표시되지 않습니다.
+- 텍스트 편집(`E` 또는 라벨 더블클릭): 노드와 연결선 텍스트를 그 자리에서 수정합니다. 변경 사항은 메모리에만 저장되어 새로 고치면 사라지며, 소스 패널의 `Copy` 또는 `Download .d2`에는 반영됩니다.
 - 내보내기 그룹: `Vector`(SVG), `Raster`(PNG @1x/@2x/@3x, WebP @2x, JPG @2x), `Animated`(애니메이션 SVG, GIF; 애니메이션 모드에서만 표시, 큰 보드는 긴 변 2400px, 약 8fps).
 - 하단 도크: `Play`(애니메이션 모드) | `Static` / `Animated` | `Background`, `Border`, `Lines`, `Renderer`, `Edit text`, `Title`, `Branding` | `Fit width`, `Fit window`, `Actual size`, `Fullscreen`. `?`를 누르면 단축키 목록이 열리고, 휴대폰에서는 패널이 하단 시트로 바뀝니다.
 - 하단에 `Copy`와 `Download .d2`를 제공하는 `D2 source` 패널이 있습니다. 푸터에는 생성 시각, D2 버전, 레이아웃 엔진과 GitHub 프로젝트로 연결되는 GitHub 아이콘 링크가 표시됩니다.
@@ -141,7 +141,7 @@ SKILL.md                    스킬 진입점과 워크플로
 scripts/build.mjs           .d2 -> 단일 HTML
 scripts/check.mjs           헤드리스 브라우저 셀프 테스트와 이미지 내보내기
 assets/page.template.html   페이지 템플릿
-assets/logo*.svg            공식 로고(라이트 / 다크)
+assets/logo*.svg  favicon.ico 공식 로고(라이트 / 다크) 및 페이지 파비콘
 templates/                  13가지 시나리오 템플릿
 references/                 템플릿 선택, 정보 추출, D2 문법, 애니메이션과 빌드 파이프라인
 examples/single-arch.d2     단일 아트보드 예제

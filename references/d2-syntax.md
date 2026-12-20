@@ -41,7 +41,7 @@ high -> ec2 <- low: managed   # multiple endpoints
 - Arrowhead types: default `triangle`; you can set `shape` on `source-arrowhead` / `target-arrowhead`: `triangle` `arrow` `diamond` `circle` `box` `cf-one` `cf-many` `cross`, etc.
 - Referencing an existing connection: `(a -> b)[0].style.stroke: red` (numbered by creation order).
 - Connection to connection (the docs' `connecting-to-connections` case `(a -> b)[0] -> (c -> d)[0]`, branches attached to a connection) needs a newer D2 build; this skill's built-in WASM v0.11.0 validation reports `connection missing destination` and does not support it.
-- Connection styling is natively supported: `style.stroke` / `stroke-width` / `stroke-dash` (dashed, rendered as `stroke-dasharray`); nodes can use `stroke` + `stroke-width` + `border-radius` to draw rounded colored borders; in the page, `E` switches border style and `L` switches line style.
+- Connection styling is natively supported: `style.stroke` / `stroke-width` / `stroke-dash` (dashed, rendered as `stroke-dasharray`); nodes can use `stroke` + `stroke-width` + `border-radius` to draw rounded colored borders; in the page, `O` switches border style and `L` switches line style.
 
 ## Containers and nesting
 

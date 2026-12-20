@@ -66,6 +66,7 @@ if (!inputArg || !outputArg || flags.help) {
 const inputPath = path.resolve(inputArg);
 const outputPath = path.resolve(outputArg);
 const templatePath = path.join(skillRoot, 'assets', 'page.template.html');
+const faviconPath = path.join(skillRoot, 'assets', 'favicon.ico');
 const interval = Number(flags.interval ?? 2600);
 const duration = Number(flags.duration ?? 400);
 const theme = Number(flags.theme ?? 0);
@@ -164,6 +165,7 @@ if (!(duration >= 0 && duration < interval)) {
 // as a stray node, which blows up the shape count and makes the title fall back to the file name.
 const source = readFileSync(inputPath, 'utf8').replace(/^\uFEFF/, '');
 const template = readFileSync(templatePath, 'utf8');
+const faviconDataUri = `data:image/x-icon;base64,${readFileSync(faviconPath).toString('base64')}`;
 // Without --layout, use vars.d2-config.layout-engine from the .d2 (e.g. org-chart and flowchart use tala), else elk.
 const declaredLayout = (source.match(/^\s*layout-engine:\s*(elk|dagre|tala)\b/m) || [])[1];
 const layout = String(flags.layout ?? declaredLayout ?? 'elk');
@@ -1710,9 +1712,10 @@ try {
   const json = JSON.stringify(payload)
     .replace(/</g, '\\u003c')
     .replace(/[\u2028\u2029]/g, (ch) => (ch === '\u2028' ? '\\u2028' : '\\u2029'));
-  if (!template.includes('__PAYLOAD__') || !template.includes('__TITLE__')) throw new Error('Template is missing the __TITLE__ / __PAYLOAD__ placeholders');
+  if (!template.includes('__PAYLOAD__') || !template.includes('__TITLE__') || !template.includes('__FAVICON__')) throw new Error('Template is missing the __TITLE__ / __FAVICON__ / __PAYLOAD__ placeholders');
   const html = template
     .replace('__TITLE__', () => title.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])))
+    .replace('__FAVICON__', () => faviconDataUri)
     .replace('__PAYLOAD__', () => json);
 
   mkdirSync(path.dirname(outputPath), { recursive: true });

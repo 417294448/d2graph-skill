@@ -39,7 +39,7 @@
 - **13 套场景模板**：每套都是可直接构建的 `.d2` 文件，文件头写明适用场景、节点预算和改写规则。
 - **任意输入语言**：可用中文、日语、韩语、英语或其他语言提需求或提供材料，图中文字跟随请求语言。详见[多语言输入](#多语言输入)。
 - **一次一张图**：单画板、单文件 HTML、完全离线可用。
-- **静态与动态同时内嵌**：页面默认打开静态图，按 `M` 切换；构建时加 `--animated` 可直接打开动态图（连线流动、图标传输）。
+- **静态与动态同时内嵌**：页面默认打开静态图，按 `A` 切换，按 `Space` 或 `P` 播放/暂停；构建时加 `--animated` 可直接打开动态图（连线流动、图标传输）。
 - **可交互的外观**：SVG / Sketch（手绘）渲染、9 种画布背景、9 种节点边框风格、6 种连线风格、三档缩放、全屏、页面内改字、Logo 与签名标识，以及图内标题显示开关。
 - **四语言页面界面**：可在顶部栏将页面界面（按钮、提示、帮助与导出标签）切换为 English、简体中文、日本語、한국어；图面内容不会被翻译。
 - **所见即所得的导出**：SVG、PNG @1x/@2x/@3x、WebP @2x、JPG @2x、ZIP；动态模式下另有动画 SVG 与循环 GIF（浏览器内逐帧合成，无需原生工具）。
@@ -122,13 +122,13 @@ node scripts/build.mjs examples/i18n/hello.zh-CN.d2 .d2-page/demo/hello-zh.html
 ## 生成页面
 
 - 网格画布，裁切角标标出导出范围，左上角显示画布尺寸与缩放比例。
-- `Static` / `Animated` 切换（`M`）与画布背景（`B`）：`Mist`、`White`、`Sand`、`Mint`、`Night`、`Dots`、`Blueprint`、`Gradient`、`Transparent`。`Night` 跟随系统深色模式；`Transparent` 导出 PNG / WebP 时不填底色，JPG 始终不透明。
-- 节点边框风格（`E`）：`Card`、`White card`、`Neon`、`Flat`、`Outline`、`Stacked`、`Wireframe`、`Blueprint`、`Draft`。
+- `Static` / `Animated` 切换（`A`）与画布背景（`B`）：`Mist`、`White`、`Sand`、`Mint`、`Night`、`Dots`、`Blueprint`、`Gradient`、`Transparent`。`Night` 跟随系统深色模式；`Transparent` 导出 PNG / WebP 时不填底色，JPG 始终不透明。
+- 节点边框风格（`O`）：`Card`、`White card`、`Neon`、`Flat`、`Outline`、`Stacked`、`Wireframe`、`Blueprint`、`Draft`。
 - 渲染器（`R`）：`SVG` 或 `Sketch`。构建时两份都会预渲染，页面内切换即时生效，导出跟随当前选择（Sketch 文件名带 `-sketch` 后缀）。
 - 连线风格（`L`）：`Original`、`Solid`、`Dashed`、`Dotted`、`Main path`、`Round`，导出同样跟随。
 - 标识（工具栏 `Branding`）：上传 Logo（150×40 内等比缩放）、填写签名（20px，15 种字体风格，覆盖中文、日文、韩文与英文，使用 Windows 与 macOS 系统字体），各选一个角固定；导出会带上。设置保存在浏览器 localStorage。
-- 图内标题开关（工具栏 `Title`，或按 `H`；URL 加 `?title=0` 打开即隐藏）：隐藏模板顶部的标题块与图例并裁掉顶部留白，页面与所有导出保持一致。没有图内标题的模板（ER 图、思维导图、时序图、状态机）不显示该按钮。
-- 改字（`T` 或双击标签）：直接修改节点和连线文字。改动只保存在内存，刷新即失效；源码面板的 `Copy` 或 `Download .d2` 会包含当前改动。
+- 图内标题开关（工具栏 `Title`，或按 `T`；URL 加 `?title=0` 打开即隐藏）：隐藏模板顶部的标题块与图例并裁掉顶部留白，页面与所有导出保持一致。没有图内标题的模板（ER 图、思维导图、时序图、状态机）不显示该按钮。
+- 改字（`E` 或双击标签）：直接修改节点和连线文字。改动只保存在内存，刷新即失效；源码面板的 `Copy` 或 `Download .d2` 会包含当前改动。
 - 导出分组：`Vector`（SVG）、`Raster`（PNG @1x/@2x/@3x、WebP @2x、JPG @2x）、`Animated`（动画 SVG、GIF；仅动态模式显示，大画板最长边 2400px，约 8fps）。
 - 底部控制条：`Play`（动态模式）｜`Static` / `Animated`｜`Background`、`Border`、`Lines`、`Renderer`、`Edit text`、`Title`、`Branding`｜`Fit width`、`Fit window`、`Actual size`、`Fullscreen`。按 `?` 查看快捷键；手机上浮层变为底部面板。
 - 页面底部有 `D2 source` 面板，提供 `Copy` 与 `Download .d2`；页脚显示生成时间、D2 版本、布局引擎，并提供指向 GitHub 项目的 GitHub 图标链接。
@@ -141,7 +141,7 @@ SKILL.md                    skill 入口与工作流
 scripts/build.mjs           .d2 -> 单文件 HTML
 scripts/check.mjs           无头浏览器自检与图片导出
 assets/page.template.html   页面模板
-assets/logo*.svg            官方 Logo（浅色 / 深色）
+assets/logo*.svg  favicon.ico 官方 Logo（浅色 / 深色）与页面图标
 templates/                  13 套场景模板
 references/                 模板选择、信息抽取、D2 语法、动画与构建管线
 examples/single-arch.d2     单画板示例
