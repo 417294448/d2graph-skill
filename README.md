@@ -58,7 +58,17 @@ For help choosing a template, see [references/templates.md](references/templates
 
 ## Installation
 
-**Requirements:** Node.js 18 or newer. The self-test additionally requires Node.js 22+ and a local Chrome, Edge or Chromium.
+**Requirements:** Node.js 18 or newer. The release zip bundles `@d2lang/d2`, so no `npm install` is needed. The self-test additionally requires Node.js 22+ and a local Chrome, Edge or Chromium.
+
+### Option 1: download the release zip
+
+Download [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip) from the [latest stable GitHub Release](https://github.com/417294448/d2graph-skill/releases). The archive contains the `d2graph-skill/` skill folder with `@d2lang/d2` bundled, so no `git clone` or `npm install` is required:
+
+- **Claude.ai**: upload `d2graph.zip` under **Settings → Capabilities → Skills**.
+- **Any coding agent**: extract the archive into the agent's skills directory from the table below, for example `unzip d2graph.zip -d ~/.claude/skills` creates `~/.claude/skills/d2graph-skill/`.
+- **Install the release archive to every agent at once** (from a clone or an extracted copy): run `node scripts/install.mjs --from-release` to download `d2graph.zip` from the latest stable release and install a self-contained copy, or `node scripts/install.mjs --from-zip ./d2graph.zip` for a local archive. Add `--force` to replace an existing install.
+
+### Option 2: clone and link
 
 ```bash
 git clone https://github.com/417294448/d2graph-skill.git
@@ -174,14 +184,16 @@ AGENTS.md                   repository guide for Codex / Cursor / Qoder / TRAE
 agents/openai.yaml          optional Codex UI metadata
 scripts/build.mjs           .d2 -> single-file HTML
 scripts/check.mjs           headless-browser self-test and image export
-scripts/install.mjs         install / link the skill for Claude Code, Codex, Cursor, Qoder and TRAE
+scripts/install.mjs         install / link the skill for all supported agents, or install from a release zip
+scripts/package.mjs         build the d2graph.zip release asset (bundles @d2lang/d2)
+scripts/zip.mjs             dependency-free ZIP reader/writer used by package.mjs and install.mjs
 assets/page.template.html   page template
 assets/logo*.svg  favicon.ico official logo (light / dark) and page favicon
 templates/                  13 scenario templates
 references/                 template selection, extraction, D2 syntax, animation and build pipeline
 examples/single-arch.d2     single-artboard example
 examples/i18n/              multilingual sample sources (en / zh-CN / ja / ko)
-.github/                    issue / PR templates and CI workflow
+.github/                    issue / PR templates, CI workflow and release-asset workflow
 README.{zh-CN,ja,ko}.md     README translations (English is the source of truth)
 CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
 ```

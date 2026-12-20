@@ -8,7 +8,9 @@ This repository is a portable Agent Skill that turns a codebase, document, or sy
 - **Install for your agents:** `node scripts/install.mjs` links or copies this skill to every supported agent at user scope. Useful options:
   - `--agent claude,codex,cursor,qoder,trae,dsh,opencode,gemini,copilot,shared` (default `all`), `--scope global|project`, `--project <dir>`
   - `--copy` (copy instead of link), `--force` (replace), `--uninstall`, `--status`, `--dry-run`
-- **Dependencies:** Node.js 18+ and `npm install` in this directory (`@d2lang/d2` WASM). The self-test `scripts/check.mjs` additionally needs Node.js 22+ and a local Chrome, Edge or Chromium.
+  - `--from-release` installs the latest stable `d2graph.zip` asset from GitHub Releases; `--from-zip <file>` installs a local release archive (both install self-contained copies with `@d2lang/d2` bundled)
+- **Release zip:** [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip) on the latest stable GitHub Release contains the `d2graph-skill/` folder with `@d2lang/d2` bundled. Build it locally with `node scripts/package.mjs` (default output `dist/d2graph.zip`, reproducible, SHA-256 printed). `.github/workflows/release.yml` runs on `v*` tags matching `package.json`, verifies the archive and installer, and publishes the GitHub Release with generated notes and `d2graph.zip` attached (tags with a hyphen are pre-releases).
+- **Dependencies:** Node.js 18+ and `npm install` in this directory (`@d2lang/d2` WASM); the release zip already bundles it. The self-test `scripts/check.mjs` additionally needs Node.js 22+ and a local Chrome, Edge or Chromium.
 - **Direct CLI:** `node scripts/build.mjs <input.d2> <output.html>` and `node scripts/check.mjs <output.html> --out <dir> --screenshot <shot.png> --anim`.
 
 ## Repository rules
@@ -16,4 +18,5 @@ This repository is a portable Agent Skill that turns a codebase, document, or sy
 - `SKILL.md` is the single source of truth for the workflow; `templates/*.d2` define the visual styles; `assets/page.template.html` is the page shell; `references/*.md` hold detailed rules. Keep them in sync when changing behavior.
 - `.d2` intermediates belong in the system temp directory, never in the workspace; generated pages and exports go to `.d2-page/<slug>/` (git-ignored).
 - Keep each skill's frontmatter `name` / `description` within the Agent Skills limits (name ≤ 64 chars, description ≤ 1024 chars).
+- The release archive must keep the `d2graph-skill/` folder as its zip root (Claude.ai upload layout) and bundle `node_modules/@d2lang/d2` so extracted copies work without `npm install`.
 - Write code comments, docs and commit messages in English; update `README.md` and the translated READMEs together.

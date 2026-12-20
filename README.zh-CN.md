@@ -58,7 +58,17 @@
 
 ## 安装
 
-**环境要求**：Node.js 18 或更高版本；自检脚本另需 Node.js 22+ 以及本机 Chrome、Edge 或 Chromium。
+**环境要求**：Node.js 18 或更高版本。Release zip 已内置 `@d2lang/d2`，无需再执行 `npm install`；自检脚本另需 Node.js 22+ 以及本机 Chrome、Edge 或 Chromium。
+
+### 方式一：下载 Release zip
+
+从 [最新稳定版 GitHub Release](https://github.com/417294448/d2graph-skill/releases) 下载 [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip)。压缩包根目录为 `d2graph-skill/` 技能文件夹，并已内置 `@d2lang/d2`，无需 `git clone` 或 `npm install`：
+
+- **Claude.ai**：在 **Settings → Capabilities → Skills** 中上传 `d2graph.zip`。
+- **任意编程智能体**：将压缩包解压到下方表格对应的技能目录，例如 `unzip d2graph.zip -d ~/.claude/skills` 会得到 `~/.claude/skills/d2graph-skill/`。
+- **从 Release 压缩包一键安装到所有智能体**（在仓库或已解压的副本中执行）：运行 `node scripts/install.mjs --from-release` 会下载最新稳定版的 `d2graph.zip` 并安装自包含副本；本地压缩包可用 `node scripts/install.mjs --from-zip ./d2graph.zip`。加 `--force` 可覆盖已有安装。
+
+### 方式二：克隆并链接
 
 ```bash
 git clone https://github.com/417294448/d2graph-skill.git
@@ -174,14 +184,16 @@ AGENTS.md                   面向 Codex / Cursor / Qoder / TRAE 的仓库指南
 agents/openai.yaml          Codex 可选的界面元数据
 scripts/build.mjs           .d2 -> 单文件 HTML
 scripts/check.mjs           无头浏览器自检与图片导出
-scripts/install.mjs         为 Claude Code、Codex、Cursor、Qoder、TRAE 安装 / 链接技能
+scripts/install.mjs         为所有受支持的智能体安装 / 链接技能，或从 Release 压缩包安装
+scripts/package.mjs         构建 d2graph.zip Release 资产（内置 @d2lang/d2）
+scripts/zip.mjs             package.mjs 与 install.mjs 共用的零依赖 ZIP 读写模块
 assets/page.template.html   页面模板
 assets/logo*.svg  favicon.ico 官方 Logo（浅色 / 深色）与页面图标
 templates/                  13 套场景模板
 references/                 模板选择、信息抽取、D2 语法、动画与构建管线
 examples/single-arch.d2     单画板示例
 examples/i18n/              多语言示例源文件（en / zh-CN / ja / ko）
-.github/                    issue / PR 模板与 CI 工作流
+.github/                    issue / PR 模板、CI 工作流与 Release 资产工作流
 README.{zh-CN,ja,ko}.md     README 翻译（以英文版为准）
 CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
 ```

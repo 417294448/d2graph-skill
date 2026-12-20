@@ -7,6 +7,7 @@
 // copies the skill.
 // Usage: node scripts/install.mjs [--agent all|claude,codex,cursor,qoder,trae,dsh,opencode,gemini,copilot,shared]
 //          [--scope global|project] [--project <dir>] [--copy] [--force]
+//          [--from-zip <file>] [--from-release]
 //          [--uninstall] [--status] [--dry-run] [--help]
 import {
   cpSync,
@@ -25,10 +26,14 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readZip } from './zip.mjs';
 
 const SKILL_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SKILL_NAME = 'd2graph-skill';
 const INSTALL_MARKER = '.d2graph-install.json';
+// Permanent GitHub URL that resolves to the d2graph.zip asset of the latest
+// stable (non-prerelease) release. Override with D2GRAPH_RELEASE_URL if needed.
+const RELEASE_ZIP_URL = 'https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip';
 
 const ALIASES = {
   claudecode: 'claude',
@@ -84,6 +89,9 @@ Options:
   --project <dir>      Project directory for --scope project (default: current directory)
   --copy               Copy the skill instead of linking it (default: link, with copy fallback)
   --force              Replace an existing install or another file at the destination
+  --from-release       Download d2graph.zip from the latest stable GitHub Release and install it
+                       (self-contained copy with @d2lang/d2 bundled; no npm install needed)
+  --from-zip <file>    Install from a local d2graph.zip release archive
   --uninstall          Remove installed links / copies created by this script
   --status             Show the current install state for each destination
   --dry-run            Print what would happen without changing the filesystem
@@ -93,6 +101,8 @@ Examples:
   node scripts/install.mjs
   node scripts/install.mjs --agent codex,cursor --scope global
   node scripts/install.mjs --agent all --scope project --project ./my-app
+  node scripts/install.mjs --from-release --agent all
+  node scripts/install.mjs --from-zip ./d2graph.zip --agent dsh --scope project --project ./my-app
   node scripts/install.mjs --status
 `;
 
@@ -103,6 +113,8 @@ function parseArgs(argv) {
     project: process.cwd(),
     copy: false,
     force: false,
+    fromZip: null,
+    fromRelease: false,
     uninstall: false,
     status: false,
     dryRun: false,
@@ -122,6 +134,12 @@ function parseArgs(argv) {
     else if (arg === '--uninstall') opts.uninstall = true;
     else if (arg === '--status') opts.status = true;
     else if (arg === '--dry-run') opts.dryRun = true;
+    else if (arg === '--from-release') opts.fromRelease = true;
+    else if (arg === '--from-zip' || arg.startsWith('--from-zip=')) {
+      const { value, index } = takeValue(arg, i);
+      i = index;
+      opts.fromZip = path.resolve(value);
+    }
     else if (arg === '--agent' || arg === '--agents' || arg.startsWith('--agent=') || arg.startsWith('--agents=')) {
       const { value, index } = takeValue(arg, i);
       i = index;
@@ -383,13 +401,103 @@ function statusDestination(dest) {
   return { status: 'warn', message: 'path exists but is not a skill install' };
 }
 
-function main() {
+function detectArchivePrefix(entries) {
+  const skill = entries.find(
+    (entry) => !entry.directory
+      && /^(?:[^/]+\/)?SKILL\.md$/.test(entry.name)
+      && !entry.name.startsWith('__MACOSX/'),
+  );
+  if (!skill) throw new Error('archive does not contain SKILL.md');
+  if (skill.name === 'SKILL.md') return '';
+  return skill.name.slice(0, skill.name.indexOf('/') + 1);
+}
+
+async function loadArchive(opts) {
+  if (opts.fromZip && opts.fromRelease) fail('Use either --from-zip or --from-release, not both');
+  if (opts.fromZip) {
+    if (!existsSync(opts.fromZip)) fail(`Release zip not found: ${opts.fromZip}`);
+    try {
+      const entries = readZip(readFileSync(opts.fromZip));
+      return { entries, prefix: detectArchivePrefix(entries), source: opts.fromZip };
+    } catch (error) {
+      fail(`Invalid release zip ${opts.fromZip}: ${error.message}`);
+    }
+  }
+  const url = process.env.D2GRAPH_RELEASE_URL || RELEASE_ZIP_URL;
+  if (opts.dryRun) return { entries: null, prefix: '', source: url };
+  let buffer;
+  try {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    buffer = Buffer.from(await response.arrayBuffer());
+  } catch (error) {
+    fail(`Cannot download release archive from ${url}: ${error.message}`);
+  }
+  try {
+    const entries = readZip(buffer);
+    return { entries, prefix: detectArchivePrefix(entries), source: url };
+  } catch (error) {
+    fail(`Downloaded archive from ${url} is invalid: ${error.message}`);
+  }
+}
+
+function extractArchive(dest, archive) {
+  mkdirSync(dest, { recursive: true });
+  for (const entry of archive.entries) {
+    if (entry.directory) continue;
+    if (archive.prefix) {
+      if (!entry.name.startsWith(archive.prefix)) continue;
+    }
+    const relative = archive.prefix ? entry.name.slice(archive.prefix.length) : entry.name;
+    if (!relative || relative.startsWith('/') || relative.split('/').includes('..') || relative === INSTALL_MARKER) continue;
+    const target = path.join(dest, ...relative.split('/'));
+    if (!isInside(target, dest)) continue;
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, entry.data);
+  }
+  writeFileSync(
+    path.join(dest, INSTALL_MARKER),
+    `${JSON.stringify({ skill: SKILL_NAME, source: archive.source, mode: 'release', installedAt: new Date().toISOString() }, null, 2)}\n`,
+  );
+}
+
+function installFromArchive(dest, archive, opts) {
+  if (isInside(dest, SKILL_ROOT)) {
+    return { status: 'skip', message: 'destination is inside the skill repository; use --scope global or another project' };
+  }
+  const info = inspect(dest);
+  const replaceable = info.kind === 'copy' || (info.kind === 'link' && info.pointsHere);
+  if (replaceable && !opts.force) {
+    return { status: 'ok', message: 'already installed (use --force to reinstall)' };
+  }
+  if (info.kind !== 'missing' && info.kind !== 'empty-dir' && !replaceable && !opts.force) {
+    const message = info.kind === 'other-dir'
+      ? 'another directory with SKILL.md exists here; use --force to replace'
+      : info.kind === 'link'
+        ? 'another link exists here; use --force to replace'
+        : 'a file exists at this path; use --force to replace';
+    return { status: 'conflict', message };
+  }
+  if (opts.dryRun) {
+    return { status: 'plan', message: 'would install from release archive' };
+  }
+  if (info.kind !== 'missing') removeDestination(dest, info);
+  extractArchive(dest, archive);
+  return { status: 'ok', message: 'installed from release archive' };
+}
+
+async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
     console.log(USAGE);
     return;
   }
   if (!existsSync(path.join(SKILL_ROOT, 'SKILL.md'))) fail(`SKILL.md not found in skill root: ${SKILL_ROOT}`);
+  const archiveMode = Boolean(opts.fromZip || opts.fromRelease);
+  if (archiveMode && (opts.status || opts.uninstall)) {
+    fail('--from-zip / --from-release cannot be combined with --status or --uninstall');
+  }
+  const archive = archiveMode ? await loadArchive(opts) : null;
   const agents = resolveAgents(opts.agents);
   const rows = [];
   const seen = new Set();
@@ -401,6 +509,7 @@ function main() {
       let result;
       if (opts.status) result = statusDestination(dest);
       else if (opts.uninstall) result = opts.dryRun ? dryUninstallDestination(dest) : uninstallDestination(dest);
+      else if (archiveMode) result = installFromArchive(dest, archive, opts);
       else result = installDestination(agentKey, dest, opts);
       rows.push({ agentKey, dest, ...result });
     }
@@ -409,6 +518,7 @@ function main() {
   const labels = { ok: '[ok]', plan: '[plan]', skip: '[skip]', conflict: '[conflict]', warn: '[warn]' };
   const mode = opts.status ? 'Status' : opts.uninstall ? 'Uninstall' : opts.dryRun ? 'Dry run' : 'Install';
   console.log(`${mode} (${opts.scope}${opts.scope === 'project' ? `: ${opts.project}` : ''})`);
+  if (archiveMode) console.log(`  Archive: ${displayPath(archive.source)}`);
   for (const row of rows) {
     console.log(`  ${labels[row.status] || row.status} ${AGENTS[row.agentKey].label}: ${displayPath(row.dest)} — ${row.message}`);
   }
@@ -416,7 +526,7 @@ function main() {
   if (!opts.status && !opts.uninstall) {
     const installed = rows.filter((row) => row.status === 'ok' || row.status === 'plan');
     if (installed.length) {
-      const depsReady = existsSync(path.join(SKILL_ROOT, 'node_modules', '@d2lang', 'd2'));
+      const depsReady = archiveMode || existsSync(path.join(SKILL_ROOT, 'node_modules', '@d2lang', 'd2'));
       console.log('');
       if (!depsReady) console.log(`Next: run "npm install" in ${displayPath(SKILL_ROOT)} (or in each copied skill folder) so @d2lang/d2 is available.`);
       console.log('Next: start a new agent session so it discovers the skill, then ask for a diagram in natural language.');
@@ -425,4 +535,7 @@ function main() {
   if (rows.some((row) => row.status === 'conflict')) process.exitCode = 1;
 }
 
-main();
+main().catch((error) => {
+  console.error(`Error: ${error.message}`);
+  process.exitCode = 1;
+});

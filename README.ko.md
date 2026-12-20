@@ -58,7 +58,17 @@
 
 ## 설치
 
-**요구 사항**: Node.js 18 이상. 셀프 테스트에는 Node.js 22 이상과 로컬 Chrome, Edge 또는 Chromium이 추가로 필요합니다.
+**요구 사항**: Node.js 18 이상. 릴리스 zip에는 `@d2lang/d2`가 번들되어 있어 `npm install`이 필요 없습니다. 셀프 테스트에는 Node.js 22 이상과 로컬 Chrome, Edge 또는 Chromium이 추가로 필요합니다.
+
+### 방법 1: 릴리스 zip 다운로드
+
+[최신 안정 버전 GitHub Release](https://github.com/417294448/d2graph-skill/releases)에서 [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip)을 다운로드합니다. 아카이브 루트는 `d2graph-skill/` 폴더이며 `@d2lang/d2`가 번들되어 있어 `git clone`이나 `npm install`이 필요 없습니다.
+
+- **Claude.ai**: **Settings → Capabilities → Skills**에서 `d2graph.zip`을 업로드합니다.
+- **모든 코딩 에이전트**: 아래 표의 스킬 디렉터리에 아카이브를 압축 해제합니다(예: `unzip d2graph.zip -d ~/.claude/skills` → `~/.claude/skills/d2graph-skill/`).
+- **릴리스 아카이브로 모든 에이전트에 한 번에 설치**(저장소 또는 압축 해제된 사본에서 실행): `node scripts/install.mjs --from-release`는 최신 안정 버전의 `d2graph.zip`을 다운로드해 자체 포함 사본을 설치합니다. 로컬 아카이브에는 `node scripts/install.mjs --from-zip ./d2graph.zip`을 사용합니다. `--force`로 기존 설치를 교체할 수 있습니다.
+
+### 방법 2: 클론 후 링크
 
 ```bash
 git clone https://github.com/417294448/d2graph-skill.git
@@ -174,14 +184,16 @@ AGENTS.md                   Codex / Cursor / Qoder / TRAE용 저장소 가이드
 agents/openai.yaml          Codex 선택적 UI 메타데이터
 scripts/build.mjs           .d2 -> 단일 HTML
 scripts/check.mjs           헤드리스 브라우저 셀프 테스트와 이미지 내보내기
-scripts/install.mjs         Claude Code / Codex / Cursor / Qoder / TRAE용 스킬 설치
+scripts/install.mjs         지원되는 모든 에이전트에 설치/링크, 또는 릴리스 zip에서 설치
+scripts/package.mjs         d2graph.zip 릴리스 자산 생성(@d2lang/d2 번들)
+scripts/zip.mjs             package.mjs와 install.mjs가 사용하는 의존성 없는 ZIP 리더/라이터
 assets/page.template.html   페이지 템플릿
 assets/logo*.svg  favicon.ico 공식 로고(라이트 / 다크) 및 페이지 파비콘
 templates/                  13가지 시나리오 템플릿
 references/                 템플릿 선택, 정보 추출, D2 문법, 애니메이션과 빌드 파이프라인
 examples/single-arch.d2     단일 아트보드 예제
 examples/i18n/              다국어 샘플 소스(en / zh-CN / ja / ko)
-.github/                    이슈 / PR 템플릿과 CI 워크플로
+.github/                    이슈 / PR 템플릿, CI 워크플로, 릴리스 자산 워크플로
 README.{zh-CN,ja,ko}.md     README 번역(영어판이 기준)
 CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
 ```

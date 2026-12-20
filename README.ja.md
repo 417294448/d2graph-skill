@@ -58,7 +58,17 @@
 
 ## インストール
 
-**必要なもの**：Node.js 18 以上。セルフテストにはさらに Node.js 22 以上と、ローカルの Chrome、Edge、Chromium が必要です。
+**必要なもの**：Node.js 18 以上。リリース zip には `@d2lang/d2` が同梱されるため `npm install` は不要です。セルフテストにはさらに Node.js 22 以上と、ローカルの Chrome、Edge、Chromium が必要です。
+
+### 方法 1：リリース zip をダウンロード
+
+[最新安定版の GitHub Release](https://github.com/417294448/d2graph-skill/releases) から [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip) をダウンロードします。アーカイブのルートは `d2graph-skill/` フォルダで、`@d2lang/d2` が同梱されているため `git clone` や `npm install` は不要です。
+
+- **Claude.ai**：**Settings → Capabilities → Skills** で `d2graph.zip` をアップロードします。
+- **任意のコーディングエージェント**：下の表のスキルフォルダへアーカイブを展開します（例：`unzip d2graph.zip -d ~/.claude/skills` で `~/.claude/skills/d2graph-skill/` が作成されます）。
+- **リリースアーカイブから全エージェントへ一括インストール**（リポジトリまたは展開済みコピー内で実行）：`node scripts/install.mjs --from-release` は最新安定版の `d2graph.zip` をダウンロードして自己完結コピーをインストールします。ローカルのアーカイブには `node scripts/install.mjs --from-zip ./d2graph.zip` を使います。`--force` で既存のインストールを置き換えられます。
+
+### 方法 2：クローンしてリンク
 
 ```bash
 git clone https://github.com/417294448/d2graph-skill.git
@@ -174,14 +184,16 @@ AGENTS.md                   Codex / Cursor / Qoder / TRAE 向けのリポジト�
 agents/openai.yaml          Codex の任意 UI メタデータ
 scripts/build.mjs           .d2 -> 単一 HTML
 scripts/check.mjs           ヘッドレスブラウザによるセルフテストと画像書き出し
-scripts/install.mjs         Claude Code / Codex / Cursor / Qoder / TRAE へのスキルインストール
+scripts/install.mjs         対応エージェントへのインストール、またはリリース zip からのインストール
+scripts/package.mjs         d2graph.zip リリースアセットを生成（@d2lang/d2 を同梱）
+scripts/zip.mjs             package.mjs と install.mjs が使う依存なしの ZIP リーダー/ライター
 assets/page.template.html   ページテンプレート
 assets/logo*.svg  favicon.ico 公式ロゴ（ライト / ダーク）とページアイコン
 templates/                  13 種類のシナリオテンプレート
 references/                 テンプレート選択、情報抽出、D2 構文、アニメーションとビルドパイプライン
 examples/single-arch.d2     単一アートボードの例
 examples/i18n/              多言語サンプルソース（en / zh-CN / ja / ko）
-.github/                    issue / PR テンプレートと CI ワークフロー
+.github/                    issue / PR テンプレート、CI ワークフロー、リリースアセットのワークフロー
 README.{zh-CN,ja,ko}.md     README の翻訳（英語版が基準）
 CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
 ```

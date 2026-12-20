@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-20
 
 ### Added
 
@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Open-source project files: `LICENSE` (MIT), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue and pull request templates, and a CI workflow that builds every template.
 - Toolbar "Title" button (and `H`, `?title=0`) to hide the in-diagram title block and legend; page and all exports follow.
 - Multi-agent support: the skill now follows the open Agent Skills standard and installs into Claude Code, OpenAI Codex, Cursor, Qoder, TRAE, DeepSeek Harness (dsh), OpenCode, Gemini CLI and GitHub Copilot, or the shared `.agents/skills` convention. Added `scripts/install.mjs` (user/project scope, link with copy fallback, `--status` / `--uninstall` / `--dry-run`), a root `AGENTS.md` guide, and optional Codex metadata in `agents/openai.yaml`.
+- Release archive distribution: `scripts/package.mjs` builds `d2graph.zip` reproducibly (root folder `d2graph-skill/` with `@d2lang/d2` bundled, so no `npm install` is needed); `.github/workflows/release.yml` runs on `v*` tags, verifies the archive and installer, and creates the GitHub Release with generated release notes and `d2graph.zip` attached (tags containing a hyphen are published as pre-releases). `scripts/install.mjs` gains `--from-release` and `--from-zip <file>` to install from a release archive, and `scripts/zip.mjs` provides a dependency-free ZIP reader/writer.
 
 ### Changed
 

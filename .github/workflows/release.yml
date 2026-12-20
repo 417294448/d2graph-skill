@@ -1,0 +1,70 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish d2graph.zip
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Verify tag matches package.json version
+        if: github.ref_type == 'tag'
+        run: |
+          pkg_version="$(node -p "require('./package.json').version")"
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$pkg_version" != "$tag" ]; then
+            echo "::error::tag v$tag does not match package.json version $pkg_version"
+            exit 1
+          fi
+      - name: Build release archive twice (reproducible)
+        run: |
+          mkdir -p "$RUNNER_TEMP/release"
+          node scripts/package.mjs --out "$RUNNER_TEMP/release/d2graph.zip"
+          node scripts/package.mjs --out "$RUNNER_TEMP/rebuilt.zip"
+          cmp -s "$RUNNER_TEMP/release/d2graph.zip" "$RUNNER_TEMP/rebuilt.zip"
+      - name: Verify archive contents and zero-install build
+        run: |
+          unzip -l "$RUNNER_TEMP/release/d2graph.zip" > zip-list.txt
+          grep -q "d2graph-skill/SKILL.md" zip-list.txt
+          grep -q "d2graph-skill/node_modules/@d2lang/d2/" zip-list.txt
+          mkdir -p "$RUNNER_TEMP/package"
+          unzip -q "$RUNNER_TEMP/release/d2graph.zip" -d "$RUNNER_TEMP/package"
+          test -f "$RUNNER_TEMP/package/d2graph-skill/node_modules/@d2lang/d2/dist/wasm/d2.wasm"
+          node "$RUNNER_TEMP/package/d2graph-skill/scripts/build.mjs" \
+            "$RUNNER_TEMP/package/d2graph-skill/templates/layered.d2" \
+            "$RUNNER_TEMP/package/layered.html"
+      - name: Install from the release archive
+        run: |
+          project="$RUNNER_TEMP/d2graph-release-install"
+          node scripts/install.mjs --from-zip "$RUNNER_TEMP/release/d2graph.zip" --agent all --scope project --project "$project"
+          for dir in .claude .agents .cursor .qoder .trae .dsh .opencode .gemini .github; do
+            test -f "$project/$dir/skills/d2graph-skill/SKILL.md" || { echo "missing skill for $dir"; exit 1; }
+          done
+          test -f "$project/.dsh/skills/d2graph-skill/node_modules/@d2lang/d2/dist/wasm/d2.wasm"
+          node scripts/install.mjs --status --agent all --scope project --project "$project"
+      - name: Create or update the GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          asset="$RUNNER_TEMP/release/d2graph.zip"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$asset" --clobber
+          elif [[ "$tag" == *-* ]]; then
+            gh release create "$tag" "$asset" --title "$tag" --generate-notes --prerelease --verify-tag
+          else
+            gh release create "$tag" "$asset" --title "$tag" --generate-notes --latest --verify-tag
+          fi

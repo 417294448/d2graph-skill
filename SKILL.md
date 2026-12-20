@@ -9,7 +9,7 @@ Each run generates **one diagram only**: match the input (a code repository, a d
 
 Rendering uses `@d2lang/d2` (WASM): no native D2 CLI dependency, no admin privileges needed, offline and self-contained output. The page and exports use D2's native render results directly: connections keep the layout engine's (ELK / dagre) native routing and anchors, with no curve smoothing or round-trip line offsets; static, animated, SVG / Sketch and exports all use the same paths. Sequence-diagram messages keep their original straight-line semantics; ER diagrams (`shape: sql-table`) keep ELK's native orthogonal routing, rendered as rounded right-angle polylines; left-to-right tree diagrams such as mind maps still get automatic alignment / compression / even re-spacing and connection recomputation per composition experience.
 
-**Works in any Agent Skills client** — Claude Code, OpenAI Codex, Cursor, Qoder, TRAE, DeepSeek Harness (dsh), OpenCode, Gemini CLI, GitHub Copilot and other agents or harnesses that load `SKILL.md`. The skill root is the directory containing this `SKILL.md`; all relative paths below resolve from there, and `<skill>` in commands is that absolute path. To install or link this skill for one or more agents, run `node scripts/install.mjs` (`--help` for options; see the README's Installation section).
+**Works in any Agent Skills client** — Claude Code, OpenAI Codex, Cursor, Qoder, TRAE, DeepSeek Harness (dsh), OpenCode, Gemini CLI, GitHub Copilot and other agents or harnesses that load `SKILL.md`. The skill root is the directory containing this `SKILL.md`; all relative paths below resolve from there, and `<skill>` in commands is that absolute path. Each stable GitHub Release attaches `d2graph.zip` (the `d2graph-skill/` folder with `@d2lang/d2` bundled, no `npm install` needed) for manual upload/extraction. To install or link this skill for one or more agents, run `node scripts/install.mjs`; add `--from-release` to install the latest stable `d2graph.zip` or `--from-zip <file>` for a local archive (`--help` for options; see the README's Installation section).
 
 **Two hard rules**
 
@@ -26,7 +26,9 @@ d2graph-skill/
 ├── scripts/
 │   ├── build.mjs                     ← single-board .d2 → single-file HTML (with read-only source panel)
 │   ├── check.mjs                     ← headless browser self-test + export images to disk
-│   └── install.mjs                   ← install / link the skill for Claude Code, Codex, Cursor, Qoder, TRAE, dsh, OpenCode, Gemini CLI, Copilot and other harnesses
+│   ├── install.mjs                   ← install / link the skill for all supported agents, or install from a release zip
+│   ├── package.mjs                   ← build the d2graph.zip release asset (bundles @d2lang/d2)
+│   └── zip.mjs                       ← dependency-free ZIP reader/writer used by package.mjs and install.mjs
 ├── assets/page.template.html         ← page template (Static/Animated switch, SVG/Sketch render mode, canvas background, border style, line style, three zoom levels, play/pause, download logic, GIF frame-by-frame compositing, self-test hooks)
 ├── assets/logo.svg  assets/logo-dark.svg  assets/favicon.ico ← official logo (light / dark) and embedded page favicon
 ├── templates/                        ← 13 scenario templates (single-board .d2, buildable as-is)
@@ -46,7 +48,7 @@ d2graph-skill/
 └── node_modules/@d2lang/d2           ← installed WASM dependency
 ```
 
-If `node_modules` is missing, first run `cd <this skill dir> && npm install` (requires Node 18+). You can also point the `D2_NODE_MODULES` environment variable at another directory that has `@d2lang/d2` installed.
+If `node_modules` is missing (for example after a git clone without `npm install`), first run `cd <this skill dir> && npm install` (requires Node 18+). Release zips already bundle `node_modules/@d2lang/d2`. You can also point the `D2_NODE_MODULES` environment variable at another directory that has `@d2lang/d2` installed.
 
 ## Workflow
 

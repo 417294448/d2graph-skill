@@ -49,6 +49,17 @@ jobs:
           done
           node scripts/install.mjs --status --agent all --scope project --project "$project"
           node scripts/install.mjs --uninstall --agent all --scope project --project "$project"
+      - name: Check release archive
+        run: |
+          mkdir -p dist
+          node scripts/package.mjs --out dist/d2graph.zip
+          unzip -l dist/d2graph.zip > dist/zip-list.txt
+          grep -q "d2graph-skill/SKILL.md" dist/zip-list.txt
+          grep -q "d2graph-skill/node_modules/@d2lang/d2/dist/wasm/d2.wasm" dist/zip-list.txt
+          project="${{ runner.temp }}/d2graph-release-check"
+          node scripts/install.mjs --from-zip dist/d2graph.zip --agent codex --scope project --project "$project"
+          test -f "$project/.agents/skills/d2graph-skill/node_modules/@d2lang/d2/dist/wasm/d2.wasm"
+          node scripts/install.mjs --uninstall --agent codex --scope project --project "$project"
       - name: Build every template and sample
         run: |
           mkdir -p .d2-page/ci
