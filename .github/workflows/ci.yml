@@ -23,6 +23,43 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      - name: Check SKILL.md frontmatter
+        run: |
+          node -e '
+          const { readFileSync } = require("node:fs");
+          const text = readFileSync("SKILL.md", "utf8");
+          const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+          if (!match) throw new Error("SKILL.md frontmatter missing");
+          const lines = match[1].split(/\r?\n/);
+          const nameLine = lines.find((line) => line.startsWith("name:"));
+          const descLine = lines.find((line) => line.startsWith("description:"));
+          const name = nameLine ? nameLine.slice(5).trim() : "";
+          let desc = descLine ? descLine.slice("description:".length).trim() : "";
+          if (desc.startsWith("\"") && desc.endsWith("\"")) desc = desc.slice(1, -1);
+          if (!/^[a-z0-9-]{1,64}$/.test(name)) throw new Error("invalid skill name: " + name);
+          if (!desc || desc.length > 1024) throw new Error("skill description must be 1..1024 chars, got " + desc.length);
+          console.log("SKILL.md frontmatter OK (" + name + ", " + desc.length + " chars)");
+          '
+      - name: Check cross-agent installer
+        run: |
+          project="${{ runner.temp }}/d2graph-install-check"
+          node scripts/install.mjs --agent all --scope project --project "$project"
+          for dir in .claude .agents .cursor .qoder .trae .dsh .opencode .gemini .github; do
+            test -f "$project/$dir/skills/d2graph-skill/SKILL.md" || { echo "missing skill for $dir"; exit 1; }
+          done
+          node scripts/install.mjs --status --agent all --scope project --project "$project"
+          node scripts/install.mjs --uninstall --agent all --scope project --project "$project"
+      - name: Check release archive
+        run: |
+          mkdir -p dist
+          node scripts/package.mjs --out dist/d2graph.zip
+          unzip -l dist/d2graph.zip > dist/zip-list.txt
+          grep -q "d2graph-skill/SKILL.md" dist/zip-list.txt
+          grep -q "d2graph-skill/node_modules/@d2lang/d2/dist/wasm/d2.wasm" dist/zip-list.txt
+          project="${{ runner.temp }}/d2graph-release-check"
+          node scripts/install.mjs --from-zip dist/d2graph.zip --agent codex --scope project --project "$project"
+          test -f "$project/.agents/skills/d2graph-skill/node_modules/@d2lang/d2/dist/wasm/d2.wasm"
+          node scripts/install.mjs --uninstall --agent codex --scope project --project "$project"
       - name: Build every template and sample
         run: |
           mkdir -p .d2-page/ci

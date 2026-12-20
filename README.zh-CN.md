@@ -16,7 +16,7 @@
 
 </div>
 
-`d2graph-skill` 是一个 [Claude Code](https://claude.com/claude-code) skill。用任意语言描述一个系统，或指向一个代码仓库、一份文档，它会从 13 套内置场景模板中选择一套，画出**一张**图。产物是自包含、可离线打开的 HTML 页面，支持导出 SVG、PNG、WebP、JPG、动画 SVG、GIF 和 ZIP。
+`d2graph-skill` 是一个可移植的 [Agent Skills](https://agentskills.io) skill，支持 [Claude Code](https://claude.com/claude-code)、[OpenAI Codex](https://developers.openai.com/codex/)、[Cursor](https://cursor.com)、[Qoder](https://qoder.com)、[TRAE](https://www.trae.ai) 以及 [DeepSeek Harness（dsh）](https://dshai.org)、OpenCode、Gemini CLI、GitHub Copilot 等编程智能体 harness，以及任何能加载 `SKILL.md` 的编程智能体。用任意语言描述一个系统，或指向一个代码仓库、一份文档，它会从 13 套内置场景模板中选择一套，画出**一张**图。产物是自包含、可离线打开的 HTML 页面，支持导出 SVG、PNG、WebP、JPG、动画 SVG、GIF 和 ZIP。
 
 渲染使用 [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2)（WASM），无需安装原生 D2 CLI，也不需要管理员权限。`.d2` 源码只是临时中间产物，保存在系统临时目录；生成的页面写入工作区的 `.d2-page/<slug>/` 目录。页面内置 `.d2` 源码面板，可复制或下载源码，页面内改字也会同步到复制/下载的内容中。
 
@@ -58,7 +58,17 @@
 
 ## 安装
 
-**环境要求**：Node.js 18 或更高版本；自检脚本另需 Node.js 22+ 以及本机 Chrome、Edge 或 Chromium。
+**环境要求**：Node.js 18 或更高版本。Release zip 已内置 `@d2lang/d2`，无需再执行 `npm install`；自检脚本另需 Node.js 22+ 以及本机 Chrome、Edge 或 Chromium。
+
+### 方式一：下载 Release zip
+
+从 [最新稳定版 GitHub Release](https://github.com/417294448/d2graph-skill/releases) 下载 [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip)。压缩包根目录为 `d2graph-skill/` 技能文件夹，并已内置 `@d2lang/d2`，无需 `git clone` 或 `npm install`：
+
+- **Claude.ai**：在 **Settings → Capabilities → Skills** 中上传 `d2graph.zip`。
+- **任意编程智能体**：将压缩包解压到下方表格对应的技能目录，例如 `unzip d2graph.zip -d ~/.claude/skills` 会得到 `~/.claude/skills/d2graph-skill/`。
+- **从 Release 压缩包一键安装到所有智能体**（在仓库或已解压的副本中执行）：运行 `node scripts/install.mjs --from-release` 会下载最新稳定版的 `d2graph.zip` 并安装自包含副本；本地压缩包可用 `node scripts/install.mjs --from-zip ./d2graph.zip`。加 `--force` 可覆盖已有安装。
+
+### 方式二：克隆并链接
 
 ```bash
 git clone https://github.com/417294448/d2graph-skill.git
@@ -66,13 +76,45 @@ cd d2graph-skill
 npm install
 ```
 
-将目录放入或软链接到 Claude Code 的 skills 目录（例如 `~/.claude/skills/d2graph-skill`），随后用自然语言对 Claude 说“把这个项目画成架构图”“给登录流程画个时序图”即可。完整工作流见 [SKILL.md](SKILL.md)。
+使用内置安装脚本为各编程智能体安装技能：
+
+```bash
+# 用户级安装（所有项目可用），覆盖全部受支持的智能体
+node scripts/install.mjs
+
+# 也可以指定部分智能体 / 项目级安装（在项目内创建各智能体的技能目录）
+node scripts/install.mjs --agent codex,cursor --scope global
+node scripts/install.mjs --agent all --scope project --project /path/to/your-project
+
+# 查看或卸载
+node scripts/install.mjs --status
+node scripts/install.mjs --uninstall --agent all
+```
+
+安装脚本默认将仓库链接到各智能体的技能目录（系统不支持符号链接时会自动回退为复制，也可用 `--copy` 强制复制）；`--force` 可替换已有安装，`--dry-run` 只预览不写入。也可以手动把仓库复制或软链接到下表路径。
+
+| 智能体 / harness | 项目级 | 用户级 |
+|---|---|---|
+| Claude Code | `.claude/skills/d2graph-skill/` | `~/.claude/skills/d2graph-skill/` |
+| OpenAI Codex | `.agents/skills/d2graph-skill/` | `~/.agents/skills/d2graph-skill/` |
+| Cursor | `.cursor/skills/d2graph-skill/` | `~/.cursor/skills/d2graph-skill/` |
+| Qoder | `.qoder/skills/d2graph-skill/` | `~/.qoder/skills/` 或 `~/.qoder-cn/skills/` |
+| TRAE | `.trae/skills/d2graph-skill/` | `~/.trae/skills/` 或 `~/.trae-cn/skills/` |
+| DeepSeek Harness（dsh） | `.dsh/skills/d2graph-skill/` | `$DSH_HOME/skills/`（默认 `~/.dsh/skills/`） |
+| OpenCode | `.opencode/skills/d2graph-skill/` | `~/.config/opencode/skills/d2graph-skill/` |
+| Gemini CLI | `.gemini/skills/d2graph-skill/` | `~/.gemini/skills/d2graph-skill/` |
+| GitHub Copilot | `.github/skills/d2graph-skill/` | `~/.copilot/skills/d2graph-skill/` |
+| 共享 `.agents`（其他 harness） | `.agents/skills/d2graph-skill/` | `~/.agents/skills/d2graph-skill/` |
+
+dsh、OpenCode、Gemini CLI 和 GitHub Copilot 同时会扫描共享的 `.agents/skills/` 目录，因此执行一次 `--agent codex` 或 `--agent shared` 即可被它们共同识别。其他能从自定义目录读取 `SKILL.md` 的 harness 可以直接指向本目录，或按 [AGENTS.md](AGENTS.md) 直接调用命令行脚本。
+
+安装后新开一个智能体会话，用自然语言说“把这个项目画成架构图”“给登录流程画个时序图”即可（Codex 也可以用 `$d2graph-skill` 显式调用）。完整工作流见 [SKILL.md](SKILL.md)，本仓库的智能体简明指南见 [AGENTS.md](AGENTS.md)。
 
 ## 使用
 
 ### 作为 skill 使用
 
-直接用任意语言和 Claude 对话。要求画架构图、流程图、时序图、ER 图、思维导图等时都会触发该 skill：读取输入、选择模板、把 `.d2` 写到临时目录、构建页面到工作区 `.d2-page/<slug>/`，并告知 HTML 的位置。
+直接用任意语言和你的编程智能体对话。要求画架构图、流程图、时序图、ER 图、思维导图等时都会触发该 skill：读取输入、选择模板、把 `.d2` 写到临时目录、构建页面到工作区 `.d2-page/<slug>/`，并告知 HTML 的位置。
 
 ### 命令行
 
@@ -137,16 +179,21 @@ node scripts/build.mjs examples/i18n/hello.zh-CN.d2 .d2-page/demo/hello-zh.html
 ## 目录结构
 
 ```text
-SKILL.md                    skill 入口与工作流
+SKILL.md                    skill 入口与工作流（Agent Skills 标准）
+AGENTS.md                   面向 Codex / Cursor / Qoder / TRAE 的仓库指南
+agents/openai.yaml          Codex 可选的界面元数据
 scripts/build.mjs           .d2 -> 单文件 HTML
 scripts/check.mjs           无头浏览器自检与图片导出
+scripts/install.mjs         为所有受支持的智能体安装 / 链接技能，或从 Release 压缩包安装
+scripts/package.mjs         构建 d2graph.zip Release 资产（内置 @d2lang/d2）
+scripts/zip.mjs             package.mjs 与 install.mjs 共用的零依赖 ZIP 读写模块
 assets/page.template.html   页面模板
 assets/logo*.svg  favicon.ico 官方 Logo（浅色 / 深色）与页面图标
 templates/                  13 套场景模板
 references/                 模板选择、信息抽取、D2 语法、动画与构建管线
 examples/single-arch.d2     单画板示例
 examples/i18n/              多语言示例源文件（en / zh-CN / ja / ko）
-.github/                    issue / PR 模板与 CI 工作流
+.github/                    issue / PR 模板、CI 工作流与 Release 资产工作流
 README.{zh-CN,ja,ko}.md     README 翻译（以英文版为准）
 CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
 ```

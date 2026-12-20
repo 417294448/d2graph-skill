@@ -16,7 +16,7 @@
 
 </div>
 
-`d2graph-skill`은 [Claude Code](https://claude.com/claude-code) 스킬입니다. 시스템을 어떤 언어로든 설명하거나 저장소나 문서를 지정하면, 13가지 내장 시나리오 템플릿 중 하나를 골라 **한 장**의 다이어그램을 그립니다. 결과물은 자체 완결형 오프라인 HTML 페이지이며 SVG, PNG, WebP, JPG, 애니메이션 SVG, GIF, ZIP으로 내보낼 수 있습니다.
+`d2graph-skill`은 [Claude Code](https://claude.com/claude-code), [OpenAI Codex](https://developers.openai.com/codex/), [Cursor](https://cursor.com), [Qoder](https://qoder.com), [TRAE](https://www.trae.ai), [DeepSeek Harness(dsh)](https://dshai.org), OpenCode, Gemini CLI, GitHub Copilot 등 코딩 에이전트와 하네스, 그리고 `SKILL.md`를 읽는 모든 코딩 에이전트에서 사용할 수 있는 이식 가능한 [Agent Skills](https://agentskills.io) 스킬입니다. 시스템을 어떤 언어로든 설명하거나 저장소나 문서를 지정하면, 13가지 내장 시나리오 템플릿 중 하나를 골라 **한 장**의 다이어그램을 그립니다. 결과물은 자체 완결형 오프라인 HTML 페이지이며 SVG, PNG, WebP, JPG, 애니메이션 SVG, GIF, ZIP으로 내보낼 수 있습니다.
 
 렌더링에는 [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2)(WASM)를 사용하므로 네이티브 D2 CLI나 관리자 권한이 필요 없습니다. `.d2` 소스는 임시 중간 파일로 시스템 임시 디렉터리에 보관되고, 생성된 페이지는 작업 폴더의 `.d2-page/<slug>/`에 기록됩니다. 페이지에는 `.d2` 소스를 보여 주는 패널이 포함되어 있어 복사하거나 내려받을 수 있으며, 페이지 내 텍스트 편집 내용도 복사/다운로드에 반영됩니다.
 
@@ -58,7 +58,17 @@
 
 ## 설치
 
-**요구 사항**: Node.js 18 이상. 셀프 테스트에는 Node.js 22 이상과 로컬 Chrome, Edge 또는 Chromium이 추가로 필요합니다.
+**요구 사항**: Node.js 18 이상. 릴리스 zip에는 `@d2lang/d2`가 번들되어 있어 `npm install`이 필요 없습니다. 셀프 테스트에는 Node.js 22 이상과 로컬 Chrome, Edge 또는 Chromium이 추가로 필요합니다.
+
+### 방법 1: 릴리스 zip 다운로드
+
+[최신 안정 버전 GitHub Release](https://github.com/417294448/d2graph-skill/releases)에서 [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip)을 다운로드합니다. 아카이브 루트는 `d2graph-skill/` 폴더이며 `@d2lang/d2`가 번들되어 있어 `git clone`이나 `npm install`이 필요 없습니다.
+
+- **Claude.ai**: **Settings → Capabilities → Skills**에서 `d2graph.zip`을 업로드합니다.
+- **모든 코딩 에이전트**: 아래 표의 스킬 디렉터리에 아카이브를 압축 해제합니다(예: `unzip d2graph.zip -d ~/.claude/skills` → `~/.claude/skills/d2graph-skill/`).
+- **릴리스 아카이브로 모든 에이전트에 한 번에 설치**(저장소 또는 압축 해제된 사본에서 실행): `node scripts/install.mjs --from-release`는 최신 안정 버전의 `d2graph.zip`을 다운로드해 자체 포함 사본을 설치합니다. 로컬 아카이브에는 `node scripts/install.mjs --from-zip ./d2graph.zip`을 사용합니다. `--force`로 기존 설치를 교체할 수 있습니다.
+
+### 방법 2: 클론 후 링크
 
 ```bash
 git clone https://github.com/417294448/d2graph-skill.git
@@ -66,13 +76,45 @@ cd d2graph-skill
 npm install
 ```
 
-이 디렉터리를 Claude Code 스킬 폴더(예: `~/.claude/skills/d2graph-skill`)에 두거나 심볼릭 링크로 연결하세요. 그런 다음 Claude에게 "이 프로젝트를 아키텍처 다이어그램으로 그려 줘", "로그인 흐름의 시퀀스 다이어그램을 그려 줘"처럼 말하면 됩니다. 전체 워크플로는 [SKILL.md](SKILL.md)에 있습니다.
+내장 설치 스크립트로 각 코딩 에이전트에 스킬을 설치하세요.
+
+```bash
+# 사용자 수준(모든 프로젝트)으로 지원되는 모든 에이전트에 설치
+node scripts/install.mjs
+
+# 일부 에이전트만 / 프로젝트 수준으로 설치
+node scripts/install.mjs --agent codex,cursor --scope global
+node scripts/install.mjs --agent all --scope project --project /path/to/your-project
+
+# 상태 확인 및 제거
+node scripts/install.mjs --status
+node scripts/install.mjs --uninstall --agent all
+```
+
+설치 스크립트는 저장소를 각 에이전트의 스킬 폴더에 링크합니다(심볼릭 링크를 사용할 수 없는 환경에서는 자동으로 복사로 대체되며, `--copy`로 강제 복사, `--force`로 기존 설치 교체, `--dry-run`으로 미리보기를 할 수 있습니다). 아래 경로에 직접 복사하거나 링크해도 됩니다.
+
+| 에이전트 / 하네스 | 프로젝트 수준 | 사용자 수준 |
+|---|---|---|
+| Claude Code | `.claude/skills/d2graph-skill/` | `~/.claude/skills/d2graph-skill/` |
+| OpenAI Codex | `.agents/skills/d2graph-skill/` | `~/.agents/skills/d2graph-skill/` |
+| Cursor | `.cursor/skills/d2graph-skill/` | `~/.cursor/skills/d2graph-skill/` |
+| Qoder | `.qoder/skills/d2graph-skill/` | `~/.qoder/skills/` 또는 `~/.qoder-cn/skills/` |
+| TRAE | `.trae/skills/d2graph-skill/` | `~/.trae/skills/` 또는 `~/.trae-cn/skills/` |
+| DeepSeek Harness(dsh) | `.dsh/skills/d2graph-skill/` | `$DSH_HOME/skills/`(기본값 `~/.dsh/skills/`) |
+| OpenCode | `.opencode/skills/d2graph-skill/` | `~/.config/opencode/skills/d2graph-skill/` |
+| Gemini CLI | `.gemini/skills/d2graph-skill/` | `~/.gemini/skills/d2graph-skill/` |
+| GitHub Copilot | `.github/skills/d2graph-skill/` | `~/.copilot/skills/d2graph-skill/` |
+| 공유 `.agents`(기타 하네스) | `.agents/skills/d2graph-skill/` | `~/.agents/skills/d2graph-skill/` |
+
+dsh, OpenCode, Gemini CLI, GitHub Copilot은 공유 `.agents/skills/` 디렉터리도 탐색하므로 `--agent codex` 또는 `--agent shared` 한 번의 설치로 함께 인식됩니다. 사용자 지정 디렉터리에서 `SKILL.md`를 읽는 다른 하네스는 이 폴더를 지정하거나 [AGENTS.md](AGENTS.md)를 따라 CLI 스크립트를 직접 실행하면 됩니다.
+
+설치 후 에이전트 세션을 새로 열고 "이 프로젝트를 아키텍처 다이어그램으로 그려 줘", "로그인 흐름의 시퀀스 다이어그램을 그려 줘"처럼 자연어로 요청하세요(Codex에서는 `$d2graph-skill`로 명시적으로 호출할 수도 있습니다). 전체 워크플로는 [SKILL.md](SKILL.md), 이 저장소에서 작업하는 에이전트용 짧은 가이드는 [AGENTS.md](AGENTS.md)에 있습니다.
 
 ## 사용법
 
 ### 스킬로 사용
 
-어떤 언어로든 Claude와 대화하세요. 아키텍처 다이어그램, 흐름도, 시퀀스 다이어그램, ER 다이어그램, 마인드맵 등을 요청하면 스킬이 실행되어 입력을 읽고, 템플릿을 고르고, `.d2`를 임시 디렉터리에 쓰고, 작업 폴더의 `.d2-page/<slug>/`에 페이지를 빌드한 뒤 HTML 위치를 알려 줍니다.
+어떤 언어로든 코딩 에이전트와 대화하세요. 아키텍처 다이어그램, 흐름도, 시퀀스 다이어그램, ER 다이어그램, 마인드맵 등을 요청하면 스킬이 실행되어 입력을 읽고, 템플릿을 고르고, `.d2`를 임시 디렉터리에 쓰고, 작업 폴더의 `.d2-page/<slug>/`에 페이지를 빌드한 뒤 HTML 위치를 알려 줍니다.
 
 ### 명령줄
 
@@ -137,16 +179,21 @@ node scripts/build.mjs examples/i18n/hello.ko.d2 .d2-page/demo/hello-ko.html
 ## 프로젝트 구조
 
 ```text
-SKILL.md                    스킬 진입점과 워크플로
+SKILL.md                    스킬 진입점과 워크플로(Agent Skills 표준)
+AGENTS.md                   Codex / Cursor / Qoder / TRAE용 저장소 가이드
+agents/openai.yaml          Codex 선택적 UI 메타데이터
 scripts/build.mjs           .d2 -> 단일 HTML
 scripts/check.mjs           헤드리스 브라우저 셀프 테스트와 이미지 내보내기
+scripts/install.mjs         지원되는 모든 에이전트에 설치/링크, 또는 릴리스 zip에서 설치
+scripts/package.mjs         d2graph.zip 릴리스 자산 생성(@d2lang/d2 번들)
+scripts/zip.mjs             package.mjs와 install.mjs가 사용하는 의존성 없는 ZIP 리더/라이터
 assets/page.template.html   페이지 템플릿
 assets/logo*.svg  favicon.ico 공식 로고(라이트 / 다크) 및 페이지 파비콘
 templates/                  13가지 시나리오 템플릿
 references/                 템플릿 선택, 정보 추출, D2 문법, 애니메이션과 빌드 파이프라인
 examples/single-arch.d2     단일 아트보드 예제
 examples/i18n/              다국어 샘플 소스(en / zh-CN / ja / ko)
-.github/                    이슈 / PR 템플릿과 CI 워크플로
+.github/                    이슈 / PR 템플릿, CI 워크플로, 릴리스 자산 워크플로
 README.{zh-CN,ja,ko}.md     README 번역(영어판이 기준)
 CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
 ```

@@ -4,6 +4,9 @@ node_modules/
 # Local build output from running the skill (HTML / exported images / ZIP)
 .d2-page/
 
+# Release archives built by scripts/package.mjs
+dist/
+
 # Temporary test documents (not part of version control)
 project/
 
