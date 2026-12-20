@@ -2,7 +2,10 @@
   "name": "d2graph-skill",
   "private": true,
   "type": "module",
-  "description": "Render one D2 diagram (13 scenario templates) into a self-contained offline HTML page with SVG/PNG export; the page embeds static and animated diagrams in SVG and Sketch renderers, opens static SVG by default and can switch mode (A), renderer (R), canvas background (B), node border style (O), edit text (E), title (T) and zoom (Z) in place; --animated opens the animated diagram by default",
+  "description": "Portable Agent Skills skill for Claude Code, OpenAI Codex, Cursor, Qoder, TRAE, DeepSeek Harness (dsh), OpenCode, Gemini CLI, GitHub Copilot and other harnesses: render one D2 diagram (13 scenario templates) into a self-contained offline HTML page with SVG/PNG export; the page embeds static and animated diagrams in SVG and Sketch renderers, opens static SVG by default and can switch mode (A), renderer (R), canvas background (B), node border style (O), edit text (E), title (T) and zoom (Z) in place; --animated opens the animated diagram by default",
+  "scripts": {
+    "install-skill": "node scripts/install.mjs"
+  },
   "dependencies": {
     "@d2lang/d2": "^0.4.0"
   }

@@ -1,6 +1,6 @@
 ---
 name: d2graph-skill
-description: "Turn project source code, documentation, or a system description into a single architecture diagram: 13 built-in scenario templates (layered architecture, microservice architecture, deployment architecture, data pipeline, CI/CD, flowchart, swimlane, sequence diagram, state machine, ER diagram, mind map, org chart, roadmap); match a template to the request and fill in the actual content. Outputs a single-board, offline single-file HTML that supports SVG, PNG (1x/2x/3x), WebP @2x, JPG @2x export and ZIP packaging. The page opens on the static diagram by default and can switch in-page between Static/Animated, SVG/Sketch render modes, canvas background, box border style and line stroke style; in Animated mode it can also export animated SVG and looping GIF (frame-by-frame compositing in the browser, no native CLI required). Pass --animated to make the page open on the animated diagram by default only when the user explicitly asks for animation. Works in any language — accept requests in English, 中文 (Chinese), 日本語 (Japanese), 한국어 (Korean), etc. — and applies when the user asks to turn a project or document into an architecture diagram, flowchart, sequence diagram, ER diagram, mind map, etc. and needs downloadable images. The .d2 file is only a temporary intermediate: it is never written into the workspace, and the output page does not display source code."
+description: "Turn a codebase, document, or system description into one D2 diagram and a single-board offline HTML page. 13 built-in scenario templates (layered architecture, microservices, deployment, data pipeline, CI/CD, flowchart, swimlane, sequence diagram, state machine, ER diagram, mind map, org chart, roadmap); match the request and fill in actual content. The page exports SVG, PNG (1x/2x/3x), WebP, JPG, animated SVG, looping GIF and ZIP, opens static by default, and switches in-page between Static/Animated, SVG/Sketch, background, border and line styles; pass --animated only when animation is explicitly requested. Works in any language (English, 中文, 日本語, 한국어, etc.). Use when the user asks to draw, visualize or document a project, architecture, system, flow, data model or process as an architecture diagram, flowchart, sequence diagram, ER diagram, mind map, etc. and needs downloadable images. The .d2 source is a temporary intermediate in the system temp directory, never written into the workspace."
 ---
 
 # D2 Single Architecture Diagram (Scenario Templates)
@@ -8,6 +8,8 @@ description: "Turn project source code, documentation, or a system description i
 Each run generates **one diagram only**: match the input (a code repository, a document, or a verbally described system) to a built-in template by scenario, replace the example content with actual content to get a single-board `.d2` (written in the system temp directory), then build it into a single-file HTML that can export SVG, PNG (1x/2x/3x), WebP @2x, JPG @2x and ZIP; in Animated mode it can also export animated SVG and looping GIF (frame-by-frame compositing in the page, longest side 2400px (common boards keep original size), ~8fps, following the current render mode / background / border / line style). The page embeds both the static and animated diagrams and **opens on the static diagram by default** (no flowing connections or icon transfers); in the page you can switch at any time between Static / Animated (`A`), SVG / Sketch render mode (`R`), canvas background (`B`: light gray-blue / pure white / warm sand / pale mint / night / dots / blueprint / gradient / transparent — night recolors automatically, and exporting PNG with a transparent background leaves no fill color), box border style (`O`: Card / White card / Neon / Flat / Outline / Stacked / Wireframe / Blueprint / Draft; White card is white fill, no stroke, radius 6, with shadow; Neon is a dark card with a glowing cyan stroke (degrades to a thicker stroke on export); Flat removes strokes and shadows; Outline suits printing; Stacked adds an offset copy behind the card; Wireframe is a 1.5px frame; Blueprint uses square corners; Draft uses dashed strokes; exported SVG / PNG follow the current style) and line stroke style (`L`: Native / Solid / Dashed / Dotted / Main-chain emphasis / Round cap; exports follow as well). The bottom control bar directly shows the four appearance controls (Background / Border / Line / Renderer); clicking one opens a single-row submenu and applies the choice immediately; shortcut keys cycle through options without opening menus, and press `?` for the full list. Only when the user explicitly asks for animation in the request, add `--animated` at build time so the page opens on the animated diagram by default. The page displays at full canvas width by default (up to 2x magnification; vertical overflow scrolls with the page); press `Z` to cycle between Fit width / Fit window / Actual size, and `F` toggles fullscreen.
 
 Rendering uses `@d2lang/d2` (WASM): no native D2 CLI dependency, no admin privileges needed, offline and self-contained output. The page and exports use D2's native render results directly: connections keep the layout engine's (ELK / dagre) native routing and anchors, with no curve smoothing or round-trip line offsets; static, animated, SVG / Sketch and exports all use the same paths. Sequence-diagram messages keep their original straight-line semantics; ER diagrams (`shape: sql-table`) keep ELK's native orthogonal routing, rendered as rounded right-angle polylines; left-to-right tree diagrams such as mind maps still get automatic alignment / compression / even re-spacing and connection recomputation per composition experience.
+
+**Works in any Agent Skills client** — Claude Code, OpenAI Codex, Cursor, Qoder, TRAE, DeepSeek Harness (dsh), OpenCode, Gemini CLI, GitHub Copilot and other agents or harnesses that load `SKILL.md`. The skill root is the directory containing this `SKILL.md`; all relative paths below resolve from there, and `<skill>` in commands is that absolute path. To install or link this skill for one or more agents, run `node scripts/install.mjs` (`--help` for options; see the README's Installation section).
 
 **Two hard rules**
 
@@ -19,9 +21,12 @@ Rendering uses `@d2lang/d2` (WASM): no native D2 CLI dependency, no admin privil
 ```
 d2graph-skill/
 ├── SKILL.md                          ← this file
+├── AGENTS.md                         ← repo guide for Codex / Cursor / Qoder / TRAE and other agents
+├── agents/openai.yaml                ← optional Codex UI metadata
 ├── scripts/
 │   ├── build.mjs                     ← single-board .d2 → single-file HTML (with read-only source panel)
-│   └── check.mjs                     ← headless browser self-test + export images to disk
+│   ├── check.mjs                     ← headless browser self-test + export images to disk
+│   └── install.mjs                   ← install / link the skill for Claude Code, Codex, Cursor, Qoder, TRAE, dsh, OpenCode, Gemini CLI, Copilot and other harnesses
 ├── assets/page.template.html         ← page template (Static/Animated switch, SVG/Sketch render mode, canvas background, border style, line style, three zoom levels, play/pause, download logic, GIF frame-by-frame compositing, self-test hooks)
 ├── assets/logo.svg  assets/logo-dark.svg  assets/favicon.ico ← official logo (light / dark) and embedded page favicon
 ├── templates/                        ← 13 scenario templates (single-board .d2, buildable as-is)
@@ -82,7 +87,7 @@ Copy the template to the temp directory, and on the copy replace **all** example
 
 Write the file to the system temp directory, e.g. `%TEMP%\d2-arch\<slug>.d2` (Windows) or `$TMPDIR/d2-arch/<slug>.d2` (macOS / Linux).
 
-**Write `.d2` directly with the file writing tool**, and make later edits with the edit tool; do not generate it via heredoc, `sed` or script concatenation: `\n` line-break escapes in labels are prone to becoming real newlines when passed through shell or script strings, leaving the latter half of a label as a stray node, and `sed` escaping often fails to match.
+**Write `.d2` directly with your file write tool**, and make later edits with your file edit tool; do not generate it via shell heredoc, `sed` or script concatenation: `\n` line-break escapes in labels are prone to becoming real newlines when passed through shell or script strings, leaving the latter half of a label as a stray node, and `sed` escaping often fails to match. Commands below work in bash, zsh, PowerShell and cmd; quote paths that contain spaces.
 
 ### 4. Build
 
@@ -144,7 +149,7 @@ Composition experience (measured; see `references/templates.md` Section 4 and "R
 node <skill>/scripts/check.mjs <output.html> --out <images-dir> --screenshot <shot.png> --anim
 ```
 
-`check.mjs` requires Node 22+ and local Chrome/Edge/Chromium (auto-detects playwright's chromium and system Chrome/Edge; you can also pass `--chrome <path>` or set `CHROME_PATH`).
+`check.mjs` requires Node 22+ and local Chrome/Edge/Chromium (auto-detects playwright's chromium and system Chrome/Edge; you can also pass `--chrome <path>` or set `CHROME_PATH`). If the environment has no local browser or runs Node < 22 (for example a remote sandbox), the self-test cannot run: deliver the built page, report the build receipt, and state that the browser self-test was skipped instead of claiming it passed.
 
 It verifies:
 
@@ -171,7 +176,7 @@ Keep drafts in the temp directory; once satisfied, build to the workspace `.d2-p
 
 In the reply (write it in the same language as the user's request):
 
-- give the page HTML via a `computer://` link; in one sentence state the perspective this diagram shows and which template was used. Explain deviations from the template (e.g. horizontal changed to vertical) with reasons. State whether the page opens on the static (default) or animated diagram (when the user asked), and that the page can switch Static / Animated, SVG / Sketch render mode, canvas background, border style and line style; when animation is needed, mention that looping GIF can be exported in Animated mode.
+- give the page HTML as an absolute or workspace-relative path (in clients that render `computer://` links, such as TRAE, use `computer://<absolute path>`); in one sentence state the perspective this diagram shows and which template was used. Explain deviations from the template (e.g. horizontal changed to vertical) with reasons. State whether the page opens on the static (default) or animated diagram (when the user asked), and that the page can switch Static / Animated, SVG / Sketch render mode, canvas background, border style and line style; when animation is needed, mention that looping GIF can be exported in Animated mode.
 - in a few sentences explain the diagram's main line and key conclusions, plus information sources (which documents were read, which numbers were verified in code).
 - state what this diagram does not cover and suggest other diagrams that could be produced (e.g. a sequence diagram, state machine or ER diagram beyond the architecture diagram), leaving it to the user whether to continue.
 - list the exported image directory (if `--out` ran).

@@ -16,7 +16,7 @@
 
 </div>
 
-`d2graph-skill` は [Claude Code](https://claude.com/claude-code) 向けのスキルです。システムを任意の言語で説明するか、リポジトリやドキュメントを指定すると、13 種類の組み込みシナリオテンプレートから選んで**1 枚**の図を描きます。成果物は自己完結型のオフライン HTML ページで、SVG、PNG、WebP、JPG、アニメーション SVG、GIF、ZIP を書き出せます。
+`d2graph-skill` は、[Claude Code](https://claude.com/claude-code)、[OpenAI Codex](https://developers.openai.com/codex/)、[Cursor](https://cursor.com)、[Qoder](https://qoder.com)、[TRAE](https://www.trae.ai)、[DeepSeek Harness（dsh）](https://dshai.org)、OpenCode、Gemini CLI、GitHub Copilot などのコーディングエージェントおよびハーネスで使える移植可能な [Agent Skills](https://agentskills.io) スキルです（`SKILL.md` を読み込むエージェントならどれでも動作します）。システムを任意の言語で説明するか、リポジトリやドキュメントを指定すると、13 種類の組み込みシナリオテンプレートから選んで**1 枚**の図を描きます。成果物は自己完結型のオフライン HTML ページで、SVG、PNG、WebP、JPG、アニメーション SVG、GIF、ZIP を書き出せます。
 
 レンダリングには [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2)（WASM）を使用し、ネイティブの D2 CLI も管理者権限も不要です。`.d2` ソースは一時的にシステムの一時ディレクトリへ置かれ、生成ページは作業フォルダの `.d2-page/<slug>/` に書き出されます。ページには `.d2` ソースを表示するパネルが組み込まれ、コピーやダウンロードができます。ページ内で編集したテキストもそれらに反映されます。
 
@@ -66,13 +66,45 @@ cd d2graph-skill
 npm install
 ```
 
-このディレクトリを Claude Code のスキルフォルダ（例：`~/.claude/skills/d2graph-skill`）へ置くか、シンボリックリンクを貼ります。あとは Claude に「このプロジェクトをアーキテクチャ図にして」「ログインフローのシーケンス図を描いて」のように話しかけるだけです。ワークフローの全体は [SKILL.md](SKILL.md) にあります。
+付属のインストーラーで各コーディングエージェントにスキルをインストールします。
+
+```bash
+# ユーザーレベル（全プロジェクト）で対応エージェントすべてにインストール
+node scripts/install.mjs
+
+# 一部のエージェントだけ / プロジェクトレベルでインストール
+node scripts/install.mjs --agent codex,cursor --scope global
+node scripts/install.mjs --agent all --scope project --project /path/to/your-project
+
+# 状態の確認とアンインストール
+node scripts/install.mjs --status
+node scripts/install.mjs --uninstall --agent all
+```
+
+インストーラーはリポジトリを各エージェントのスキルフォルダへリンクします（シンボリックリンクが使えない環境では自動的にコピーへフォールバックし、`--copy` で明示的にコピー、`--force` で既存のインストールを置き換え、`--dry-run` で事前確認もできます）。下表のパスへ手動でコピーまたはリンクしても構いません。
+
+| エージェント / ハーネス | プロジェクトレベル | ユーザーレベル |
+|---|---|---|
+| Claude Code | `.claude/skills/d2graph-skill/` | `~/.claude/skills/d2graph-skill/` |
+| OpenAI Codex | `.agents/skills/d2graph-skill/` | `~/.agents/skills/d2graph-skill/` |
+| Cursor | `.cursor/skills/d2graph-skill/` | `~/.cursor/skills/d2graph-skill/` |
+| Qoder | `.qoder/skills/d2graph-skill/` | `~/.qoder/skills/` または `~/.qoder-cn/skills/` |
+| TRAE | `.trae/skills/d2graph-skill/` | `~/.trae/skills/` または `~/.trae-cn/skills/` |
+| DeepSeek Harness（dsh） | `.dsh/skills/d2graph-skill/` | `$DSH_HOME/skills/`（既定：`~/.dsh/skills/`） |
+| OpenCode | `.opencode/skills/d2graph-skill/` | `~/.config/opencode/skills/d2graph-skill/` |
+| Gemini CLI | `.gemini/skills/d2graph-skill/` | `~/.gemini/skills/d2graph-skill/` |
+| GitHub Copilot | `.github/skills/d2graph-skill/` | `~/.copilot/skills/d2graph-skill/` |
+| 共有 `.agents`（その他のハーネス） | `.agents/skills/d2graph-skill/` | `~/.agents/skills/d2graph-skill/` |
+
+dsh、OpenCode、Gemini CLI、GitHub Copilot は共有の `.agents/skills/` も探索するため、`--agent codex` または `--agent shared` の 1 回のインストールでまとめて認識されます。独自ディレクトリから `SKILL.md` を読むその他のハーネスはこのフォルダを指定するか、[AGENTS.md](AGENTS.md) に従って CLI スクリプトを直接実行してください。
+
+インストール後にエージェントのセッションを新しく開き、「このプロジェクトをアーキテクチャ図にして」「ログインフローのシーケンス図を描いて」のように自然言語で依頼します（Codex では `$d2graph-skill` で明示的に呼び出すこともできます）。ワークフローの全体は [SKILL.md](SKILL.md)、このリポジトリで作業するエージェント向けの短いガイドは [AGENTS.md](AGENTS.md) にあります。
 
 ## 使い方
 
 ### スキルとして使う
 
-Claude と任意の言語で会話します。アーキテクチャ図、フローチャート、シーケンス図、ER 図、マインドマップなどを求めるとスキルが起動し、入力の読み取り、テンプレートの選択、`.d2` の一時ディレクトリへの書き出し、作業フォルダの `.d2-page/<slug>/` へのページのビルド、HTML の場所の案内までを行います。
+コーディングエージェントと任意の言語で会話します。アーキテクチャ図、フローチャート、シーケンス図、ER 図、マインドマップなどを求めるとスキルが起動し、入力の読み取り、テンプレートの選択、`.d2` の一時ディレクトリへの書き出し、作業フォルダの `.d2-page/<slug>/` へのページのビルド、HTML の場所の案内までを行います。
 
 ### コマンドライン
 
@@ -137,9 +169,12 @@ node scripts/build.mjs examples/i18n/hello.ja.d2 .d2-page/demo/hello-ja.html
 ## プロジェクト構成
 
 ```text
-SKILL.md                    スキルのエントリポイントとワークフロー
+SKILL.md                    スキルのエントリポイントとワークフロー（Agent Skills 標準）
+AGENTS.md                   Codex / Cursor / Qoder / TRAE 向けのリポジトリガイド
+agents/openai.yaml          Codex の任意 UI メタデータ
 scripts/build.mjs           .d2 -> 単一 HTML
 scripts/check.mjs           ヘッドレスブラウザによるセルフテストと画像書き出し
+scripts/install.mjs         Claude Code / Codex / Cursor / Qoder / TRAE へのスキルインストール
 assets/page.template.html   ページテンプレート
 assets/logo*.svg  favicon.ico 公式ロゴ（ライト / ダーク）とページアイコン
 templates/                  13 種類のシナリオテンプレート

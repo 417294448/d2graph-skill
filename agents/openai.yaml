@@ -1,0 +1,5 @@
+interface:
+  display_name: "D2Graph Skill"
+  short_description: "Turn a project, document or system into one D2 architecture diagram as a single offline HTML page"
+  brand_color: "#6C5CE7"
+  default_prompt: "Use $d2graph-skill to turn this project into a single architecture diagram page."

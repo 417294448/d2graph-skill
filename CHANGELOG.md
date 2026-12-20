@@ -12,9 +12,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - Multilingual sample sources in `examples/i18n/`.
 - Open-source project files: `LICENSE` (MIT), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, issue and pull request templates, and a CI workflow that builds every template.
 - Toolbar "Title" button (and `H`, `?title=0`) to hide the in-diagram title block and legend; page and all exports follow.
+- Multi-agent support: the skill now follows the open Agent Skills standard and installs into Claude Code, OpenAI Codex, Cursor, Qoder, TRAE, DeepSeek Harness (dsh), OpenCode, Gemini CLI and GitHub Copilot, or the shared `.agents/skills` convention. Added `scripts/install.mjs` (user/project scope, link with copy fallback, `--status` / `--uninstall` / `--dry-run`), a root `AGENTS.md` guide, and optional Codex metadata in `agents/openai.yaml`.
 
 ### Changed
 
+- `SKILL.md` frontmatter `description` trimmed to fit the Agent Skills limit (≤ 1024 characters), and the workflow wording is tool-neutral (path resolution, file tools, shells, browsers, and delivery links that work in every supported agent).
 - `flowchart` and `cicd` templates use the `tala` layout engine; flowchart connection classes are animated and stage 04 has its own background color.
 - The in-diagram title toggle moved from the "Branding" panel to its own toolbar button.
 - Keyboard shortcuts now use direct mnemonics: `A` Static / Animated, `B` Background, `O` Border, `L` Lines, `R` Renderer, `E` Edit text, `T` In-diagram title, `Z` Zoom, `F` Fullscreen, and `P` / `Space` Play / Pause; help sheet, tooltips and docs updated in all four UI languages.

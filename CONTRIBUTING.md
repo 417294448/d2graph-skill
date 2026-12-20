@@ -1,6 +1,6 @@
 # Contributing to d2graph-skill
 
-Thanks for your interest in improving `d2graph-skill`. This project is a Claude Code skill that turns one input into one D2 diagram and a single offline HTML page. Contributions of every size are welcome: bug reports, new or improved templates, language support, documentation and translations.
+Thanks for your interest in improving `d2graph-skill`. This project is a portable Agent Skills skill (usable in Claude Code, OpenAI Codex, Cursor, Qoder, TRAE and other compatible agents) that turns one input into one D2 diagram and a single offline HTML page. Contributions of every size are welcome: bug reports, new or improved templates, language support, documentation and translations.
 
 By participating you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -39,9 +39,12 @@ node scripts/check.mjs .d2-page/dev/layered.html --out .d2-page/dev/images --scr
 
 | Path | Purpose |
 |---|---|
-| `SKILL.md` | Skill entry point and workflow read by the assistant |
+| `SKILL.md` | Skill entry point and workflow read by the assistant (Agent Skills standard) |
+| `AGENTS.md` | Short repository guide for Codex / Cursor / Qoder / TRAE and other agents |
+| `agents/openai.yaml` | Optional Codex UI metadata |
 | `scripts/build.mjs` | `.d2` to single-file HTML, post-processing of layouts and routes |
 | `scripts/check.mjs` | Headless-browser self-test and image export |
+| `scripts/install.mjs` | Install / link the skill for Claude Code, Codex, Cursor, Qoder and TRAE |
 | `assets/page.template.html` | The page shell, UI and in-page self-test hook |
 | `templates/*.d2` | The 13 scenario templates |
 | `references/*.md` | Template selection, extraction, D2 syntax, animation and pipeline notes |
@@ -65,7 +68,8 @@ Diagram content in `templates/` is English sample text. At run time the skill wr
 
 ### Scripts and page
 
-- Keep `build.mjs` dependency-free apart from `@d2lang/d2`.
+- Keep `build.mjs` dependency-free apart from `@d2lang/d2`, and keep `install.mjs` dependency-free.
+- Keep `SKILL.md` frontmatter within the Agent Skills spec (`name` ≤ 64 chars, `description` ≤ 1024 chars) and keep the workflow tool-neutral so every supported agent can follow it.
 - The page must stay a single offline file: no CDN links, no network requests.
 - If you add a page feature, extend the in-page self-test and the parser in `check.mjs` so regressions are caught.
 - The page and every export (SVG, PNG, WebP, JPG, animated SVG, GIF, ZIP) must agree about what the user sees.

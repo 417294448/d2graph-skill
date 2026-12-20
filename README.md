@@ -16,7 +16,7 @@ English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국�
 
 </div>
 
-`d2graph-skill` is a [Claude Code](https://claude.com/claude-code) skill. Describe a system in any language, or point it at a repository or a document, and it draws **one** diagram from 13 built-in scenario templates. The result is a self-contained, offline HTML page that exports SVG, PNG, WebP, JPG, animated SVG, GIF and ZIP.
+`d2graph-skill` is a portable [Agent Skills](https://agentskills.io) skill for [Claude Code](https://claude.com/claude-code), [OpenAI Codex](https://developers.openai.com/codex/), [Cursor](https://cursor.com), [Qoder](https://qoder.com), [TRAE](https://www.trae.ai) and coding-agent harnesses such as [DeepSeek Harness (dsh)](https://dshai.org), OpenCode, Gemini CLI and GitHub Copilot — plus any other coding agent that loads `SKILL.md`. Describe a system in any language, or point it at a repository or a document, and it draws **one** diagram from 13 built-in scenario templates. The result is a self-contained, offline HTML page that exports SVG, PNG, WebP, JPG, animated SVG, GIF and ZIP.
 
 Rendering uses [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2) (WASM); neither the native D2 CLI nor administrator rights are required. The `.d2` source is a temporary intermediate kept in the system temp directory, and the generated page is written to `.d2-page/<slug>/` in your workspace. The page embeds the `.d2` source in a source panel so it can be copied or downloaded, including in-page text edits.
 
@@ -66,13 +66,45 @@ cd d2graph-skill
 npm install
 ```
 
-Place or symlink the directory into your Claude Code skills folder, for example `~/.claude/skills/d2graph-skill`. Then ask Claude in natural language, such as "draw this project as an architecture diagram" or "draw a sequence diagram for the login flow". The full workflow is documented in [SKILL.md](SKILL.md).
+Install the skill for your coding agents with the built-in installer:
+
+```bash
+# User-level (all projects) for every supported agent
+node scripts/install.mjs
+
+# Or a subset / project level (creates the agent skill directories in your project)
+node scripts/install.mjs --agent codex,cursor --scope global
+node scripts/install.mjs --agent all --scope project --project /path/to/your-project
+
+# Inspect or remove installs
+node scripts/install.mjs --status
+node scripts/install.mjs --uninstall --agent all
+```
+
+The installer links the repository into each agent's skill directory (or copies it with `--copy`, and falls back to copying automatically when symlinks are unavailable); use `--force` to replace an existing install and `--dry-run` to preview. You can also copy or symlink the repository manually to the paths below.
+
+| Agent / harness | Project-level | User-level |
+|---|---|---|
+| Claude Code | `.claude/skills/d2graph-skill/` | `~/.claude/skills/d2graph-skill/` |
+| OpenAI Codex | `.agents/skills/d2graph-skill/` | `~/.agents/skills/d2graph-skill/` |
+| Cursor | `.cursor/skills/d2graph-skill/` | `~/.cursor/skills/d2graph-skill/` |
+| Qoder | `.qoder/skills/d2graph-skill/` | `~/.qoder/skills/` or `~/.qoder-cn/skills/` |
+| TRAE | `.trae/skills/d2graph-skill/` | `~/.trae/skills/` or `~/.trae-cn/skills/` |
+| DeepSeek Harness (dsh) | `.dsh/skills/d2graph-skill/` | `$DSH_HOME/skills/` (default `~/.dsh/skills/`) |
+| OpenCode | `.opencode/skills/d2graph-skill/` | `~/.config/opencode/skills/d2graph-skill/` |
+| Gemini CLI | `.gemini/skills/d2graph-skill/` | `~/.gemini/skills/d2graph-skill/` |
+| GitHub Copilot | `.github/skills/d2graph-skill/` | `~/.copilot/skills/d2graph-skill/` |
+| Shared `.agents` (other harnesses) | `.agents/skills/d2graph-skill/` | `~/.agents/skills/d2graph-skill/` |
+
+dsh, OpenCode, Gemini CLI and GitHub Copilot also discover the shared `.agents/skills/` location, so one `--agent codex` or `--agent shared` install is picked up by all of them. Any other harness that reads `SKILL.md` from a custom directory can be pointed at this folder, or simply follow [AGENTS.md](AGENTS.md) and run the CLI scripts.
+
+Start a new session in the agent and ask in natural language, such as "draw this project as an architecture diagram" or "draw a sequence diagram for the login flow" (Codex can also invoke it explicitly with `$d2graph-skill`). The full workflow is documented in [SKILL.md](SKILL.md); [AGENTS.md](AGENTS.md) is the short guide for agents working in this repository.
 
 ## Usage
 
 ### As a skill
 
-Talk to Claude in any language. Requests for an architecture diagram, flowchart, sequence diagram, ER diagram, mind map and so on trigger the skill: it reads your input, selects a template, writes the `.d2` to the temp directory, builds the page into `.d2-page/<slug>/`, and tells you where the HTML file is.
+Talk to your coding agent in any language. Requests for an architecture diagram, flowchart, sequence diagram, ER diagram, mind map and so on trigger the skill: it reads your input, selects a template, writes the `.d2` to the temp directory, builds the page into `.d2-page/<slug>/`, and tells you where the HTML file is.
 
 ### From the command line
 
@@ -137,9 +169,12 @@ Sample sources in several languages live in [`examples/i18n/`](examples/i18n/).
 ## Project layout
 
 ```text
-SKILL.md                    skill entry point and workflow
+SKILL.md                    skill entry point and workflow (Agent Skills standard)
+AGENTS.md                   repository guide for Codex / Cursor / Qoder / TRAE
+agents/openai.yaml          optional Codex UI metadata
 scripts/build.mjs           .d2 -> single-file HTML
 scripts/check.mjs           headless-browser self-test and image export
+scripts/install.mjs         install / link the skill for Claude Code, Codex, Cursor, Qoder and TRAE
 assets/page.template.html   page template
 assets/logo*.svg  favicon.ico official logo (light / dark) and page favicon
 templates/                  13 scenario templates
