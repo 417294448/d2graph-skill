@@ -24,6 +24,7 @@
 
 - [特長](#特長)
 - [テンプレート](#テンプレート)
+- [サンプル](#サンプル)
 - [インストール](#インストール)
 - [使い方](#使い方)
 - [多言語入力](#多言語入力)
@@ -39,12 +40,12 @@
 - **13 種類のシナリオテンプレート**：そのままビルドできる `.d2` ファイルで、先頭に用途、ノード数の目安、書き換えルールが記載されています。
 - **入力言語を問いません**：中国語、日本語、韓国語、英語などで依頼や資料を渡せます。図中の文字は依頼の言語に従います。[多言語入力](#多言語入力)を参照してください。
 - **1 回に 1 枚**：単一アートボード、単一 HTML、完全オフライン。
-- **静止版とアニメーション版を同時に内蔵**：ページは静止版で開き、`A` で切り替え、`Space` または `P` で再生 / 一時停止します。`--animated` を付けてビルドするとアニメーション版で開きます（線の流れ、アイコンの移動）。
+- **静止版とアニメーション版を内蔵**：既定では静止版で開き、`A` で切り替え、`Space` / `P` で再生 / 一時停止します。`--animated` を付けてビルドするとアニメーション版（線の流れ、アイコンの移動）で開きます。
 - **操作できる見た目**：SVG / Sketch（手描き風）レンダラー、キャンバス背景 9 種類、ノード枠スタイル 9 種類、線スタイル 6 種類、ズーム 3 段階、全画面、ページ内テキスト編集、ロゴと署名、図内タイトルの表示切り替え。
 - **4 言語のページ UI**：トップバーでページ UI（ボタン、ツールチップ、ヒント、ヘルプ、書き出しラベル）を English / 简体中文 / 日本語 / 한국어 に切り替えできます。図の内容は翻訳されません。
 - **見たままを書き出し**：SVG、PNG @1x/@2x/@3x、WebP @2x、JPG @2x、ZIP。アニメーションモードではアニメーション SVG とループ GIF も書き出せます（ブラウザ内でフレームごとに合成するためネイティブツールは不要）。
-- **自動レイアウト調整**：左から右へのツリー、スイムレーン、レイヤー構成の行を自動で揃え、等間隔に配置し、直交線を引き直します。
-- **内蔵セルフテスト**：ヘッドレスブラウザですべての書き出しとモードを検証し、画像をディスクに保存します。
+- **自動レイアウト調整**：マインドマップ、スイムレーン、レイヤー構成の行を自動で揃え、等間隔に配置し、接続線を引き直します。
+- **内蔵セルフテスト**：ヘッドレスブラウザですべての書き出しとモードを検証します。`--out` や `--screenshot` を付けると結果をディスクに保存できます。
 
 ## テンプレート
 
@@ -56,17 +57,65 @@
 
 テンプレートの選び方は [references/templates.md](references/templates.md) を参照してください。
 
+## サンプル
+
+すべてのサンプルは組み込みテンプレートから書き出したものです。ヒーローは Sketch レンダラーで CI/CD パイプライン全体を、下の 12 枚は各テンプレートの特徴を最もよく表す部分を 16:10 で切り出しています。日本語・简体中文・한국어 のタグが付いたカードは、その言語のサンプル入力を使っています。画像をクリックするとフルサイズの PNG が開き、ダークモードでは対応するカードが Night キャンバス版に切り替わります。
+
+<p align="center">
+  <a href="docs/samples/cicd.png"><img src="docs/samples/cards/cicd.png" alt="AI モデルリリース CI/CD パイプラインのブループリント（Sketch レンダラー）" width="860"></a><br>
+  <sub><b>CI/CD パイプライン</b> · <code>cicd</code> · Sketch</sub>
+</p>
+
+### 技術アーキテクチャ
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/samples/layered.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/layered-dark.png"><img src="docs/samples/cards/layered.png" alt="レイヤー構成のサンプル" width="400"></picture></a><br><sub><b>レイヤー構成</b> · <code>layered</code></sub></td>
+    <td align="center"><a href="docs/samples/microservices.png"><img src="docs/samples/cards/microservices.png" alt="サービス構成のサンプル" width="400"></a><br><sub><b>サービス構成</b> · <code>microservices</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/deployment.png"><img src="docs/samples/cards/deployment.png" alt="デプロイ構成のサンプル" width="400"></a><br><sub><b>デプロイ構成</b> · <code>deployment</code> · 한국어</sub></td>
+    <td align="center"><a href="docs/samples/data-pipeline.png"><img src="docs/samples/cards/data-pipeline.png" alt="データパイプラインのサンプル" width="400"></a><br><sub><b>データパイプライン</b> · <code>data-pipeline</code></sub></td>
+  </tr>
+</table>
+
+### プロセスと対話
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/samples/flowchart.png"><img src="docs/samples/cards/flowchart.png" alt="業務フロー図のサンプル" width="400"></a><br><sub><b>業務フロー図</b> · <code>flowchart</code> · 日本語</sub></td>
+    <td align="center"><a href="docs/samples/swimlane.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/swimlane-dark.png"><img src="docs/samples/cards/swimlane.png" alt="スイムレーン図のサンプル" width="400"></picture></a><br><sub><b>スイムレーン図</b> · <code>swimlane</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/sequence.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/sequence-dark.png"><img src="docs/samples/cards/sequence.png" alt="シーケンス図のサンプル" width="400"></picture></a><br><sub><b>シーケンス図</b> · <code>sequence</code></sub></td>
+    <td align="center"><a href="docs/samples/state-machine.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/state-machine-dark.png"><img src="docs/samples/cards/state-machine.png" alt="状態遷移図のサンプル" width="400"></picture></a><br><sub><b>状態遷移図</b> · <code>state-machine</code></sub></td>
+  </tr>
+</table>
+
+### データと構造
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/samples/er.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/er-dark.png"><img src="docs/samples/cards/er.png" alt="ER 図のサンプル" width="400"></picture></a><br><sub><b>ER 図</b> · <code>er</code></sub></td>
+    <td align="center"><a href="docs/samples/mindmap.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/mindmap-dark.png"><img src="docs/samples/cards/mindmap.png" alt="マインドマップのサンプル" width="400"></picture></a><br><sub><b>マインドマップ</b> · <code>mindmap</code> · 简体中文</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/org-chart.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/org-chart-dark.png"><img src="docs/samples/cards/org-chart.png" alt="組織図のサンプル" width="400"></picture></a><br><sub><b>組織図</b> · <code>org-chart</code></sub></td>
+    <td align="center"><a href="docs/samples/timeline.png"><img src="docs/samples/cards/timeline.png" alt="ロードマップのサンプル" width="400"></a><br><sub><b>ロードマップ</b> · <code>timeline</code></sub></td>
+  </tr>
+</table>
+
 ## インストール
 
-**必要なもの**：Node.js 18 以上。リリース zip には `@d2lang/d2` が同梱されるため `npm install` は不要です。セルフテストにはさらに Node.js 22 以上と、ローカルの Chrome、Edge、Chromium が必要です。
+**必要なもの**：Node.js 18 以上。リリース zip には `@d2lang/d2` が同梱済み（`npm install` 不要）で、セルフテストにはさらに Node.js 22 以上と、ローカルの Chrome、Edge、Chromium が必要です。
 
 ### 方法 1：リリース zip をダウンロード
 
-[最新安定版の GitHub Release](https://github.com/417294448/d2graph-skill/releases) から [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip) をダウンロードします。アーカイブのルートは `d2graph-skill/` フォルダで、`@d2lang/d2` が同梱されているため `git clone` や `npm install` は不要です。
+[最新安定版の GitHub Release](https://github.com/417294448/d2graph-skill/releases) から [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip) をダウンロードします。アーカイブにはすぐ使える `d2graph-skill/` スキルフォルダが入っています：
 
 - **Claude.ai**：**Settings → Capabilities → Skills** で `d2graph.zip` をアップロードします。
 - **任意のコーディングエージェント**：下の表のスキルフォルダへアーカイブを展開します（例：`unzip d2graph.zip -d ~/.claude/skills` で `~/.claude/skills/d2graph-skill/` が作成されます）。
-- **リリースアーカイブから全エージェントへ一括インストール**（リポジトリまたは展開済みコピー内で実行）：`node scripts/install.mjs --from-release` は最新安定版の `d2graph.zip` をダウンロードして自己完結コピーをインストールします。ローカルのアーカイブには `node scripts/install.mjs --from-zip ./d2graph.zip` を使います。`--force` で既存のインストールを置き換えられます。
+- **リリースアーカイブから全エージェントへ一括インストール**（リポジトリまたは展開済みコピー内で実行）：`node scripts/install.mjs --from-release` で最新の zip をダウンロードして自己完結コピーをインストールし、`--from-zip ./d2graph.zip` でローカルアーカイブを使えます。`--force` で既存のインストールを置き換えられます。
 
 ### 方法 2：クローンしてリンク
 
@@ -91,7 +140,7 @@ node scripts/install.mjs --status
 node scripts/install.mjs --uninstall --agent all
 ```
 
-インストーラーはリポジトリを各エージェントのスキルフォルダへリンクします（シンボリックリンクが使えない環境では自動的にコピーへフォールバックし、`--copy` で明示的にコピー、`--force` で既存のインストールを置き換え、`--dry-run` で事前確認もできます）。下表のパスへ手動でコピーまたはリンクしても構いません。
+インストーラーは既定でリポジトリを各エージェントのスキルフォルダへシンボリックリンクし、使えない環境ではコピーにフォールバックします。`--copy`、`--force`、`--dry-run` で挙動を制御できます。下表のパスへ手動でコピーまたはリンクしても構いません。
 
 | エージェント / ハーネス | プロジェクトレベル | ユーザーレベル |
 |---|---|---|
@@ -155,7 +204,7 @@ node scripts/build.mjs examples/i18n/hello.ja.d2 .d2-page/demo/hello-ja.html
 
 - **どの言語で書いても構いません。** アシスタントはあなたの言語で返答します。
 - **図中の文字は依頼の言語に従います。** タイトル、ノードラベル、接続ラベル、凡例は、別の指定がない限り依頼に使った言語で書かれます。コードの識別子、製品名、略語はソースの表記のままです。
-- **随所で Unicode に対応。** `.d2` は UTF-8 で、中国語、日本語、韓国語、キリル文字、ギリシャ文字などはページを開くマシンのシステムフォントで描画されます。ビルド時に図の言語（`zh-CN` / `zh-TW`、`ja`、`ko`、`ru`、`ar`、`he`、`el`、`hi`、`th`。その他のラテン文字は `en`、ロシア語以外のキリル文字は `ru`）を判定し、図のフレームと書き出し SVG に適用するため、漢字は適切な地域の字形になります。ページのツールバーとパネルは英語のままです。判定が曖昧なテキスト（フランス語や仮名のない日本語など）は、`vars.d2-config.data.lang` または `--lang` で明示的に指定できます。
+- **随所で Unicode に対応。** `.d2` は UTF-8 で、中国語、日本語、韓国語、キリル文字、ギリシャ文字などはページを開くマシンのシステムフォントで描画されます。ビルド時に図の言語（`zh-CN` / `zh-TW`、`ja`、`ko`、`ru`、`ar`、`he`、`el`、`hi`、`th`。その他のラテン文字は `en`、ロシア語以外のキリル文字は `ru`）を判定し、図のフレームと書き出し SVG に適用するため、漢字は適切な地域の字形になります。判定が曖昧なテキスト（フランス語や仮名のない日本語など）は、`vars.d2-config.data.lang` または `--lang` で明示的に指定できます。
 - **ASCII の出力パス。** 作業フォルダとファイル名には英語の kebab-case スラッグを使うため、どのファイルシステムでも安全です。
 - **右から左へ書く文字**（アラビア語、ヘブライ語）は D2 のレイアウトで並べ替えられません。ラベルは短くしてください。詳細は [references/d2-syntax.md](references/d2-syntax.md) を参照してください。
 
@@ -169,7 +218,7 @@ node scripts/build.mjs examples/i18n/hello.ja.d2 .d2-page/demo/hello-ja.html
 - レンダラー（`R`）：`SVG` または `Sketch`。ビルド時に両方を事前レンダリングするため切り替えは即座に行われ、書き出しも現在の選択に従います（Sketch ファイル名には `-sketch` が付きます）。
 - 線スタイル（`L`）：`Original`、`Solid`、`Dashed`、`Dotted`、`Main path`、`Round`。書き出しも従います。
 - ブランディング（ツールバーの `Branding`）：ロゴ（150×40 に収まるよう縮小）と署名（20px、15 種類のフォントスタイル、中国語・日本語・韓国語・英語に対応し、Windows と macOS のシステムフォントを使用）を四隅のいずれかに配置します。書き出しにも含まれ、設定はブラウザの localStorage に保存されます。
-- 図内タイトルの切り替え（ツールバーの `Title` または `T`。URL に `?title=0` を付けると非表示で開く）：テンプレート上部のタイトルブロックと凡例を隠し、上部の余白を詰めます。ページとすべての書き出しで一致します。図内タイトルのないテンプレート（ER 図、マインドマップ、シーケンス図、状態遷移図）ではボタンが表示されません。
+- 図内タイトルの切り替え（ツールバーの `Title` または `T`。URL に `?title=0` を付けると非表示で開く）：テンプレート上部のタイトルブロックと凡例を隠し、上部の余白を詰めます。ページとすべての書き出しで一致します。図内タイトルのないテンプレート（ER 図、マインドマップ、状態遷移図）ではボタンが表示されません。
 - テキスト編集（`E` またはラベルのダブルクリック）：ノードと接続のテキストをその場で編集できます。変更はメモリ上のみで再読み込みすると失われますが、ソースパネルの `Copy` や `Download .d2` には反映されます。
 - 書き出しグループ：`Vector`（SVG）、`Raster`（PNG @1x/@2x/@3x、WebP @2x、JPG @2x）、`Animated`（アニメーション SVG、GIF。アニメーションモードのみ表示、大きなボードは長辺 2400px、約 8fps）。
 - 下部のドック：`Play`（アニメーションモード）｜`Static` / `Animated`｜`Background`、`Border`、`Lines`、`Renderer`、`Edit text`、`Title`、`Branding`｜`Fit width`、`Fit window`、`Actual size`、`Fullscreen`。`?` でショートカット一覧を表示します。スマートフォンではパネルがボトムシートになります。
@@ -184,6 +233,7 @@ AGENTS.md                   Codex / Cursor / Qoder / TRAE 向けのリポジト�
 agents/openai.yaml          Codex の任意 UI メタデータ
 scripts/build.mjs           .d2 -> 単一 HTML
 scripts/check.mjs           ヘッドレスブラウザによるセルフテストと画像書き出し
+scripts/samples.mjs         README サンプルのプレビューとカードを再生成
 scripts/install.mjs         対応エージェントへのインストール、またはリリース zip からのインストール
 scripts/package.mjs         d2graph.zip リリースアセットを生成（@d2lang/d2 を同梱）
 scripts/zip.mjs             package.mjs と install.mjs が使う依存なしの ZIP リーダー/ライター
@@ -193,6 +243,8 @@ templates/                  13 種類のシナリオテンプレート
 references/                 テンプレート選択、情報抽出、D2 構文、アニメーションとビルドパイプライン
 examples/single-arch.d2     単一アートボードの例
 examples/i18n/              多言語サンプルソース（en / zh-CN / ja / ko）
+examples/samples/           README カード用のローカライズ済みサンプルソース（ja / zh-CN / ko）
+docs/samples/               README サンプルのプレビューとカード（対応する Night 版を含む）
 .github/                    issue / PR テンプレート、CI ワークフロー、リリースアセットのワークフロー
 README.{zh-CN,ja,ko}.md     README の翻訳（英語版が基準）
 CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
@@ -200,7 +252,7 @@ CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
 
 ## 制限事項
 
-- WASM レンダラーのみを使用します。SVG、アニメーション SVG、PNG、WebP、JPG、ZIP を出力でき、GIF はページ内で合成します（256 色のためサイズと鮮明さは GIF の制約を受けます）。MP4、PDF、PPTX にはネイティブ D2 CLI が必要です。
+- WASM レンダラーのみを使用します。書き出し形式は SVG、アニメーション SVG、PNG、WebP、JPG、ZIP で、GIF はページ内で合成します（256 色、長辺 2400px、約 8fps）。GIF のサイズと鮮明さは形式の制約を受けます。MP4、PDF、PPTX にはネイティブ D2 CLI が必要です。
 - D2 のアニメーションはまだアルファ機能のため、`@d2lang/d2` のバージョンは `package-lock.json` で固定しています。
 - 日本語など非ラテン文字はシステムフォントを使用するため、PNG や GIF の書き出しはマシンによってわずかに異なる場合があります。
 - 言語判定はヒューリスティックです：ラテン文字の言語は既定で `en`、ロシア語以外のキリル文字は `ru`、仮名のない日本語は中国語と判定されます。必要に応じて `vars.d2-config.data.lang` か `--lang` で指定してください。

@@ -18,12 +18,13 @@ English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국�
 
 `d2graph-skill` is a portable [Agent Skills](https://agentskills.io) skill for [Claude Code](https://claude.com/claude-code), [OpenAI Codex](https://developers.openai.com/codex/), [Cursor](https://cursor.com), [Qoder](https://qoder.com), [TRAE](https://www.trae.ai) and coding-agent harnesses such as [DeepSeek Harness (dsh)](https://dshai.org), OpenCode, Gemini CLI and GitHub Copilot — plus any other coding agent that loads `SKILL.md`. Describe a system in any language, or point it at a repository or a document, and it draws **one** diagram from 13 built-in scenario templates. The result is a self-contained, offline HTML page that exports SVG, PNG, WebP, JPG, animated SVG, GIF and ZIP.
 
-Rendering uses [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2) (WASM); neither the native D2 CLI nor administrator rights are required. The `.d2` source is a temporary intermediate kept in the system temp directory, and the generated page is written to `.d2-page/<slug>/` in your workspace. The page embeds the `.d2` source in a source panel so it can be copied or downloaded, including in-page text edits.
+Rendering uses [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2) (WASM); neither the native D2 CLI nor administrator rights are required. The `.d2` source is a temporary intermediate kept in the system temp directory, and the generated page is written to `.d2-page/<slug>/` in your workspace. The page embeds the `.d2` source in a read-only source panel for copying or downloading; in-page text edits are included.
 
 ## Table of Contents
 
 - [Features](#features)
 - [Templates](#templates)
+- [Samples](#samples)
 - [Installation](#installation)
 - [Usage](#usage)
 - [Multilingual input](#multilingual-input)
@@ -39,12 +40,12 @@ Rendering uses [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2) (WASM); 
 - **13 scenario templates** — buildable `.d2` files, each with a header that states when to use it, the node budget and the rewrite rules.
 - **Any input language** — request or source material in Chinese, Japanese, Korean, English or another language; diagram text follows the language of the request. See [Multilingual input](#multilingual-input).
 - **One diagram per run** — single artboard, single HTML file, fully offline.
-- **Static and animated versions** — both are embedded. The page opens static by default; toggle with `A`, or use `Space` / `P` to play or pause, or build with `--animated` to open the animated diagram (flowing lines and icon transfer).
+- **Static and animated versions** — both embedded. The page opens static by default; switch with `A`, play or pause with `Space` / `P`, or build with `--animated` to open the animated diagram (flowing lines and icon transfer).
 - **Interactive appearance** — SVG or Sketch (hand-drawn) renderer, 9 canvas backgrounds, 9 node border styles, 6 line styles, three zoom modes, fullscreen, in-page text editing, Logo and signature branding, and an in-diagram title toggle.
 - **Four-language page UI** — switch page chrome (buttons, tooltips, hints, help, export labels) between English, Simplified Chinese, Japanese and Korean from the top bar; the diagram content itself is not translated.
 - **Exports that match the page** — SVG, PNG @1x/@2x/@3x, WebP @2x, JPG @2x, ZIP; in animated mode also animated SVG and looping GIF (composed in the browser, no native tools).
-- **Automatic layout polish** — left-to-right trees, swimlanes and layered rows are aligned, evenly spaced and re-routed automatically.
-- **Built-in self-test** — drives a headless browser through every export and mode and writes the images to disk.
+- **Auto layout polish** — mind maps, swimlanes and layered rows are aligned, evenly spaced and re-routed automatically.
+- **Built-in self-test** — drives a headless browser through every export and mode; add `--out` or `--screenshot` to save the results to disk.
 
 ## Templates
 
@@ -56,17 +57,65 @@ Rendering uses [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2) (WASM); 
 
 For help choosing a template, see [references/templates.md](references/templates.md).
 
+## Samples
+
+Every sample is exported from a built-in template. The hero shows the full CI/CD blueprint in the Sketch renderer; the 12 cards below crop the most distinctive part of each template. Cards tagged 日本語, 简体中文 or 한국어 use localized sample inputs. Click any image for the full-size PNG; dark mode switches the cards that support it to the Night canvas.
+
+<p align="center">
+  <a href="docs/samples/cicd.png"><img src="docs/samples/cards/cicd.png" alt="AI model release CI/CD pipeline blueprint (Sketch renderer)" width="860"></a><br>
+  <sub><b>CI/CD pipeline</b> · <code>cicd</code> · Sketch</sub>
+</p>
+
+### Technical architecture
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/samples/layered.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/layered-dark.png"><img src="docs/samples/cards/layered.png" alt="Layered architecture sample" width="400"></picture></a><br><sub><b>Layered architecture</b> · <code>layered</code></sub></td>
+    <td align="center"><a href="docs/samples/microservices.png"><img src="docs/samples/cards/microservices.png" alt="Microservices architecture sample" width="400"></a><br><sub><b>Microservices architecture</b> · <code>microservices</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/deployment.png"><img src="docs/samples/cards/deployment.png" alt="Deployment architecture sample" width="400"></a><br><sub><b>Deployment architecture</b> · <code>deployment</code> · 한국어</sub></td>
+    <td align="center"><a href="docs/samples/data-pipeline.png"><img src="docs/samples/cards/data-pipeline.png" alt="Data pipeline sample" width="400"></a><br><sub><b>Data pipeline</b> · <code>data-pipeline</code></sub></td>
+  </tr>
+</table>
+
+### Process and interaction
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/samples/flowchart.png"><img src="docs/samples/cards/flowchart.png" alt="Business flowchart sample" width="400"></a><br><sub><b>Business flowchart</b> · <code>flowchart</code> · 日本語</sub></td>
+    <td align="center"><a href="docs/samples/swimlane.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/swimlane-dark.png"><img src="docs/samples/cards/swimlane.png" alt="Swimlane sample" width="400"></picture></a><br><sub><b>Swimlane</b> · <code>swimlane</code></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/sequence.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/sequence-dark.png"><img src="docs/samples/cards/sequence.png" alt="Sequence diagram sample" width="400"></picture></a><br><sub><b>Sequence diagram</b> · <code>sequence</code></sub></td>
+    <td align="center"><a href="docs/samples/state-machine.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/state-machine-dark.png"><img src="docs/samples/cards/state-machine.png" alt="State machine sample" width="400"></picture></a><br><sub><b>State machine</b> · <code>state-machine</code></sub></td>
+  </tr>
+</table>
+
+### Data and structure
+
+<table>
+  <tr>
+    <td align="center"><a href="docs/samples/er.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/er-dark.png"><img src="docs/samples/cards/er.png" alt="ER diagram sample" width="400"></picture></a><br><sub><b>ER diagram</b> · <code>er</code></sub></td>
+    <td align="center"><a href="docs/samples/mindmap.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/mindmap-dark.png"><img src="docs/samples/cards/mindmap.png" alt="Mind map sample" width="400"></picture></a><br><sub><b>Mind map</b> · <code>mindmap</code> · 简体中文</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="docs/samples/org-chart.png"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/samples/cards/org-chart-dark.png"><img src="docs/samples/cards/org-chart.png" alt="Org chart sample" width="400"></picture></a><br><sub><b>Org chart</b> · <code>org-chart</code></sub></td>
+    <td align="center"><a href="docs/samples/timeline.png"><img src="docs/samples/cards/timeline.png" alt="Roadmap sample" width="400"></a><br><sub><b>Roadmap</b> · <code>timeline</code></sub></td>
+  </tr>
+</table>
+
 ## Installation
 
-**Requirements:** Node.js 18 or newer. The release zip bundles `@d2lang/d2`, so no `npm install` is needed. The self-test additionally requires Node.js 22+ and a local Chrome, Edge or Chromium.
+**Requirements:** Node.js 18 or newer. The release zip already bundles `@d2lang/d2` (no `npm install`); the self-test additionally needs Node.js 22+ and a local Chrome, Edge or Chromium.
 
 ### Option 1: download the release zip
 
-Download [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip) from the [latest stable GitHub Release](https://github.com/417294448/d2graph-skill/releases). The archive contains the `d2graph-skill/` skill folder with `@d2lang/d2` bundled, so no `git clone` or `npm install` is required:
+Download [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip) from the [latest stable GitHub Release](https://github.com/417294448/d2graph-skill/releases). The archive contains the ready-to-use `d2graph-skill/` skill folder:
 
 - **Claude.ai**: upload `d2graph.zip` under **Settings → Capabilities → Skills**.
 - **Any coding agent**: extract the archive into the agent's skills directory from the table below, for example `unzip d2graph.zip -d ~/.claude/skills` creates `~/.claude/skills/d2graph-skill/`.
-- **Install the release archive to every agent at once** (from a clone or an extracted copy): run `node scripts/install.mjs --from-release` to download `d2graph.zip` from the latest stable release and install a self-contained copy, or `node scripts/install.mjs --from-zip ./d2graph.zip` for a local archive. Add `--force` to replace an existing install.
+- **Install the release archive to every agent at once** (run from a clone or extracted copy): `node scripts/install.mjs --from-release` downloads the latest zip and installs a self-contained copy; `--from-zip ./d2graph.zip` uses a local archive; add `--force` to replace an existing install.
 
 ### Option 2: clone and link
 
@@ -91,7 +140,7 @@ node scripts/install.mjs --status
 node scripts/install.mjs --uninstall --agent all
 ```
 
-The installer links the repository into each agent's skill directory (or copies it with `--copy`, and falls back to copying automatically when symlinks are unavailable); use `--force` to replace an existing install and `--dry-run` to preview. You can also copy or symlink the repository manually to the paths below.
+The installer symlinks the repository into each agent's skill directory and falls back to a copy when symlinks are unavailable; use `--copy`, `--force` or `--dry-run` as needed. You can also copy or symlink it manually to the paths below.
 
 | Agent / harness | Project-level | User-level |
 |---|---|---|
@@ -155,7 +204,7 @@ The skill is language-agnostic on both sides:
 
 - **You write in any language.** The assistant replies in your language.
 - **Diagram text follows your request.** Titles, node labels, connection labels and legends use the language you wrote in, unless you ask for another one. Code identifiers, product names and acronyms stay as they appear in the source.
-- **Unicode throughout.** `.d2` files are UTF-8; Chinese, Japanese, Korean, Cyrillic, Greek and other scripts render with the system fonts of the machine that opens the page. The build detects the diagram language (`zh-CN` / `zh-TW`, `ja`, `ko`, `ru`, `ar`, `he`, `el`, `hi`, `th`; other Latin-script text defaults to `en`, non-Russian Cyrillic to `ru`) and applies it to the diagram frame and exported SVGs so Han characters use the right regional glyphs. The page toolbar and panels stay English. For ambiguous text (for example French or kanji-only Japanese), set `lang` explicitly with `vars.d2-config.data.lang` or `--lang`.
+- **Unicode throughout.** `.d2` files are UTF-8; Chinese, Japanese, Korean, Cyrillic, Greek and other scripts render with the system fonts of the machine that opens the page. The build detects the diagram language (`zh-CN` / `zh-TW`, `ja`, `ko`, `ru`, `ar`, `he`, `el`, `hi`, `th`; other Latin-script text defaults to `en`, non-Russian Cyrillic to `ru`) and applies it to the diagram frame and exported SVGs so Han characters use the right regional glyphs. For ambiguous text (for example French or kanji-only Japanese), set `lang` with `vars.d2-config.data.lang` or `--lang`.
 - **ASCII output paths.** The workspace folder and file names use an English kebab-case slug, so they are safe on every file system.
 - **Right-to-left scripts** (Arabic, Hebrew) are not re-ordered by D2's layout; keep those labels short. Details are in [references/d2-syntax.md](references/d2-syntax.md).
 
@@ -169,7 +218,7 @@ Sample sources in several languages live in [`examples/i18n/`](examples/i18n/).
 - Renderer (`R`): `SVG` or `Sketch`. Both are pre-rendered at build time, switching is instant, and exports follow the current choice (Sketch files use a `-sketch` suffix).
 - Line styles (`L`): `Original`, `Solid`, `Dashed`, `Dotted`, `Main path`, `Round`. Exports follow.
 - Branding (toolbar `Branding`): upload a Logo (fitted within 150×40) and enter a signature (20px, 15 font styles covering Chinese, Japanese, Korean and English with Windows and macOS system font stacks), each pinned to a corner. Exports include them; settings are stored in localStorage.
-- In-diagram title toggle (toolbar `Title`, or `T`; `?title=0` in the URL opens it hidden): hides the template's title block and legend and trims the blank space, consistently across the page and every export. Not shown for templates without an in-diagram title (ER diagram, mind map, sequence, state machine).
+- In-diagram title toggle (toolbar `Title`, or `T`; `?title=0` in the URL opens it hidden): hides the template's title block and legend and trims the blank space, consistently across the page and every export. Not shown for templates without an in-diagram title (ER diagram, mind map, state machine).
 - Text editing (`E` or double-click a label): edit node and connection text in place. Changes live in memory only and are lost on refresh; `Copy` or `Download .d2` in the source panel includes them.
 - Export groups: `Vector` (SVG), `Raster` (PNG @1x/@2x/@3x, WebP @2x, JPG @2x) and `Animated` (Animated SVG, GIF; animated mode only, longest side 2400px for large boards, about 8 fps).
 - Bottom dock: `Play` (animated mode) | `Static` / `Animated` | `Background`, `Border`, `Lines`, `Renderer`, `Edit text`, `Title`, `Branding` | `Fit width`, `Fit window`, `Actual size`, `Fullscreen`. Press `?` for the shortcut sheet; on phones the panels become bottom sheets.
@@ -184,6 +233,7 @@ AGENTS.md                   repository guide for Codex / Cursor / Qoder / TRAE
 agents/openai.yaml          optional Codex UI metadata
 scripts/build.mjs           .d2 -> single-file HTML
 scripts/check.mjs           headless-browser self-test and image export
+scripts/samples.mjs         regenerate the README sample previews and cards
 scripts/install.mjs         install / link the skill for all supported agents, or install from a release zip
 scripts/package.mjs         build the d2graph.zip release asset (bundles @d2lang/d2)
 scripts/zip.mjs             dependency-free ZIP reader/writer used by package.mjs and install.mjs
@@ -193,6 +243,8 @@ templates/                  13 scenario templates
 references/                 template selection, extraction, D2 syntax, animation and build pipeline
 examples/single-arch.d2     single-artboard example
 examples/i18n/              multilingual sample sources (en / zh-CN / ja / ko)
+examples/samples/           localized sample sources shown as README cards (ja / zh-CN / ko)
+docs/samples/               README sample previews and cards (Night variants where available)
 .github/                    issue / PR templates, CI workflow and release-asset workflow
 README.{zh-CN,ja,ko}.md     README translations (English is the source of truth)
 CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
@@ -200,7 +252,7 @@ CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
 
 ## Limitations
 
-- Only the WASM renderer is used. It produces SVG, animated SVG, PNG, WebP, JPG and ZIP; GIF is composed in the page (256 colors, so size and sharpness follow GIF limits). MP4, PDF and PPTX require the native D2 CLI.
+- Only the WASM renderer is available. Exports are SVG, animated SVG, PNG, WebP, JPG and ZIP; GIF is composited in the page (256 colors, longest side 2400px, about 8 fps), so its size and sharpness are bounded by the format. MP4, PDF and PPTX require the native D2 CLI.
 - D2 animation is still an alpha feature, so the `@d2lang/d2` version is pinned in `package-lock.json`.
 - CJK and other non-Latin text uses system fonts, so PNG and GIF exports may differ slightly between machines.
 - Language detection is heuristic: Latin-script languages default to `en`, non-Russian Cyrillic to `ru`, and kanji-only Japanese is reported as Chinese. Set `vars.d2-config.data.lang` or `--lang` when it matters.
