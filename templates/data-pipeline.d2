@@ -8,7 +8,7 @@
 #   - Color semantics: orange dashed stream_line real-time streaming link (seconds); blue solid batch_line offline batch link (T+1); purple solid serve_line data serving & consumption; amber dotted gov_line scheduling & data governance; the two-line top title block explains these four line types
 #   - Node shapes: box_node regular processing/app rectangle, db_node database cylinder (height: 112 to leave belly room for two-line labels so text does not press into the bottom ellipse), queue_node message queue (Kafka), lake_bronze / lake_silver / lake_gold layered lakehouse nodes, gov_node governance plane card
 #   - Each column container's fill and stroke use its stage color (sources slate blue, ingestion orange, compute blue, lakehouse green, serving purple, apps purple); node labels have two lines: "name + tech stack/responsibility"
-#   - Layered lakehouse nodes use shape: stored-data (not the deprecated stored_data): Bronze light yellow, Silver light gray, Gold amber, reflecting the ODS → DWD → DWS layering
+#   - Layered lakehouse nodes use shape: stored-data (not the deprecated stored_data): Bronze light yellow, Silver light gray, Gold amber, reflecting the Staging → Cleaned → Curated layering
 #   - If nodes within a column are linked with labeled edges (e.g. kafka -> spark / flink in compute, bronze -> silver -> gold in lakehouse), raise that column container's grid-gap to 64 so labels do not press on lines; keep unlabeled columns at 28
 #   - The bottom governance container uses grid-rows: 1 / grid-columns: 3 / grid-gap: 20 to line up three governance nodes, connected in from compute / lakehouse with gov_line; use plain -> arrows — do not write source-arrowhead.shape: triangle / target-arrowhead.shape: none (D2 warns and direction becomes ambiguous)
 #   - This template has dedicated styles (col_base / box_node / db_node / queue_node / lake_bronze / lake_silver / lake_gold / gov_node / stream_line / batch_line / serve_line / gov_line) and does not use the shared classes / theme-overrides of other templates
@@ -29,7 +29,7 @@ vars: {
 direction: down
 
 title: ||md
-  # Enterprise Real-Time & Batch Data Pipeline (Lakehouse Pipeline)
+  # Enterprise Real-Time & Batch Data Pipeline Architecture
   Orange dashed: real-time streaming (seconds)  |  Blue solid: offline batch (T+1)  |  Purple solid: data serving & consumption  |  Amber dotted: scheduling & data governance
 || {
   near: top-center
@@ -210,7 +210,7 @@ pipeline: {
       font-color: "#334155"
     }
 
-    ext_api: "External APIs & Files\nOpenAPI / FTP / CSV" {class: box_node}
+    ext_api: "External APIs & Files\nREST API / FTP / CSV" {class: box_node}
     oltp_db: "Core Business DBs\nMySQL / PostgreSQL" {class: db_node}
     app_logs: "Client Event Logs\nWeb / App / IoT Events" {class: box_node}
   }
@@ -224,7 +224,7 @@ pipeline: {
       font-color: "#9A3412"
     }
 
-    batch_sync: "Offline Data Sync\nSeaTunnel / DataX" {class: box_node; style.stroke: "#2563EB"}
+    batch_sync: "Offline Data Sync\nSeaTunnel / Airbyte" {class: box_node; style.stroke: "#2563EB"}
     cdc: "Change Data Capture\nDebezium / Flink CDC" {class: box_node; style.stroke: "#EA580C"}
     log_agent: "Log Collection Agent\nVector / Filebeat" {class: box_node; style.stroke: "#EA580C"}
   }
@@ -258,9 +258,9 @@ pipeline: {
       font-color: "#065F46"
     }
 
-    bronze: "ODS / Bronze Raw\nRaw Data Archive" {class: lake_bronze}
-    silver: "DWD / Silver Detail\nCleanse & Mask" {class: lake_silver}
-    gold: "DWS / Gold Marts\nWide Tables & Metrics" {class: lake_gold}
+    bronze: "Staging / Bronze Raw\nRaw Data Archive" {class: lake_bronze}
+    silver: "Cleaned / Silver Detail\nCleanse & Mask" {class: lake_silver}
+    gold: "Curated / Gold Marts\nWide Tables & Metrics" {class: lake_gold}
 
     bronze -> silver: "Cleanse" {class: batch_line}
     silver -> gold: "Roll-up" {class: batch_line}
@@ -289,7 +289,7 @@ pipeline: {
       font-color: "#6B21A8"
     }
 
-    bi_app: "BI Dashboards & Screens\nSuperset / Command Center" {class: box_node; style.stroke: "#9333EA"}
+    bi_app: "BI Dashboards & Wallboards\nSuperset / Grafana" {class: box_node; style.stroke: "#9333EA"}
     ai_app: "AI & Risk Inference\nRAG / Online Prediction" {class: box_node; style.stroke: "#9333EA"}
     biz_push: "Engagement & Operations\nAudiences / Targeted Offers" {class: box_node; style.stroke: "#9333EA"}
   }
@@ -311,7 +311,7 @@ pipeline: {
   lakehouse.gold -> serving.data_api: "Expose" {class: serve_line}
 
   serving.olap -> apps.bi_app: "Query" {class: serve_line}
-  serving.feature_db -> apps.ai_app: "Recall" {class: serve_line}
+  serving.feature_db -> apps.ai_app: "Vector\nSearch" {class: serve_line}
   serving.data_api -> apps.biz_push: "Feedback" {class: serve_line}
 }
 
@@ -330,7 +330,7 @@ governance: "7. Scheduling & Data Governance Plane" {
     bold: true
   }
 
-  airflow: "Task Orchestration\nAirflow / DolphinScheduler" {class: gov_node}
+  airflow: "Task Orchestration\nAirflow / Dagster" {class: gov_node}
   catalog: "Metadata & Lineage\nDataHub / OpenMetadata" {class: gov_node}
   dq: "Data Quality & SLA Alerts\nGreat Expectations" {class: gov_node}
 }

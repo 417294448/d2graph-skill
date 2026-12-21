@@ -1,13 +1,13 @@
 # Template: Layered Architecture Diagram (layered)
 # Answers: Which layers does the system have from top to bottom, what capabilities/components live in each layer, and how do requests depend downward layer by layer?
 # Use for: overall technical architecture, full technology stack overview, platform capability layering, middle-platform/trading platform panorama, "understand the system in one diagram"
-# Budget: 1 caller + 5 capability bands (3–5 components per band), about 20 shapes / 6 edges
+# Budget: 1 caller + 5 capability bands (3–5 components per band), about 26 shapes / 6 connections
 # Adaptation rules:
 #   - Keep the classes block (template-specific, unified across the diagram); only change vars title / description / data.root, the top title block, and the body
 #   - Structure is fixed to "caller + platform box": platform uses platform_box (grid-columns: 1 / grid-rows: 5 / grid-gap: 20) to stack 5 capability bands top to bottom; update grid-rows if the number of layers changes
-#   - Each capability band uses one band_* class (band_slate Access / band_indigo Orchestration & Core Trade / band_teal Capabilities / band_amber Data & Resources); update the band's grid-columns when the component count changes, and adjust card widths by column count (3 columns 316 / 4 columns 231 / 5 columns 180)
+#   - Each capability band uses one band_* class (band_slate Access / band_indigo Orchestration & Core Trade / band_teal Capabilities / band_amber Data & External); update the band's grid-columns when the component count changes, and adjust card widths by column count (3 columns 316 / 4 columns 231 / 5 columns 180)
 #   - Pick component classes by semantics: card_entry access entry, card_core orchestration and key steps (heavier stroke), card_muted supporting components, card_cap capability engines (teal), card_store data storage (amber), card_ext external ecosystem (dashed)
-#   - Do not draw edges between layers (edges on grid cells scramble the layout); the layering is conveyed by top-to-bottom order; only the five-step pipeline from the 02 orchestration layer to the 03 core trade layer is chained with step_line
+#   - Do not draw edges between layers (edges on grid cells scramble the layout); the layering is conveyed by top-to-bottom order; only the five steps inside the 03 core trade layer are chained with step_line
 #   - At the top level keep only two independent round-trip edges, caller -> platform (main_line, indigo animated) and platform -> caller (back_line, teal animated), with clear business semantics; never write bidirectional arrows
 #   - Keep the top title markdown block (near: top-center, transparent borderless): the H1 is the diagram name and the next line explains the request flow; vars.title matches the title
 #   - Colors are controlled uniformly by vars theme: 0 + dark-theme: 200 + theme-overrides; do not add node-level colors
@@ -37,10 +37,10 @@ vars: {
       AB4: "#6772E5"
       AB5: "#E6EBF1"
     }
-    title: Enterprise Unified Trade & Fulfillment Platform Layers
+    title: Enterprise Unified Trade & Fulfillment Platform
     description: Requests enter at the access layer, flow through orchestration into the standard five-step trade pipeline, and depend downward on risk control, pricing, distributed transactions, and storage
     data: {
-      root: "Trade Platform Layers|Access → Orchestration → Five-step Trade Pipeline → Capabilities → Data & Infrastructure"
+      root: "Trade Platform Layers|Access → Orchestration → Five-step Trade Pipeline → Capabilities → Data & External"
     }
   }
 }
@@ -316,5 +316,5 @@ platform: "Unified Trade & Fulfillment Platform" {
   }
 }
 
-caller -> platform: "Order request" {class: main_line}
-platform -> caller: "Result response" {class: back_line}
+caller -> platform: "Request" {class: main_line}
+platform -> caller: "Response" {class: back_line}

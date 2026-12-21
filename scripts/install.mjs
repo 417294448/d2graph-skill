@@ -34,6 +34,8 @@ const INSTALL_MARKER = '.d2graph-install.json';
 // Permanent GitHub URL that resolves to the d2graph.zip asset of the latest
 // stable (non-prerelease) release. Override with D2GRAPH_RELEASE_URL if needed.
 const RELEASE_ZIP_URL = 'https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip';
+const RELEASE_FETCH_TIMEOUT_MS = 120000;
+const MAX_ARCHIVE_BYTES = 200 * 1024 * 1024;
 
 const ALIASES = {
   claudecode: 'claude',
@@ -292,18 +294,50 @@ function removeDestination(dest, info) {
   else if (info.kind === 'other') rmSync(dest, { force: true });
 }
 
-const COPY_SKIP_TOP = new Set(['.git', '.d2-page', '.screenshots']);
+// Top-level skill payload entries copied by --copy (kept in sync with scripts/package.mjs),
+// plus the bundled dependency so the copy runs offline. Everything else in the repository
+// (private/local configs, build output, VCS metadata) stays out of the user's skills directory.
+const COPY_INCLUDE = [
+  'SKILL.md',
+  'AGENTS.md',
+  'LICENSE',
+  'package.json',
+  'package-lock.json',
+  'README.md',
+  'README.zh-CN.md',
+  'README.ja.md',
+  'README.ko.md',
+  'CHANGELOG.md',
+  'CONTRIBUTING.md',
+  'CODE_OF_CONDUCT.md',
+  'SECURITY.md',
+  'agents',
+  'assets',
+  'docs',
+  'examples',
+  'references',
+  'scripts',
+  'templates',
+];
+const COPY_SKIP_FILES = new Set(['.DS_Store', 'Thumbs.db', 'Desktop.ini', INSTALL_MARKER]);
+const BUNDLED_DEP = 'node_modules/@d2lang/d2';
 
 function copySkill(dest) {
   mkdirSync(path.dirname(dest), { recursive: true });
-  cpSync(SKILL_ROOT, dest, {
+  const copyEntry = (source, target) => cpSync(source, target, {
     recursive: true,
-    filter: (src) => {
-      const rel = path.relative(SKILL_ROOT, src);
-      if (!rel) return true;
-      return !COPY_SKIP_TOP.has(rel.split(path.sep)[0]);
-    },
+    filter: (src) => !COPY_SKIP_FILES.has(path.basename(src)),
   });
+  for (const item of COPY_INCLUDE) {
+    const source = path.join(SKILL_ROOT, item);
+    if (existsSync(source)) copyEntry(source, path.join(dest, item));
+  }
+  const depSource = path.join(SKILL_ROOT, ...BUNDLED_DEP.split('/'));
+  if (existsSync(depSource)) {
+    const depTarget = path.join(dest, ...BUNDLED_DEP.split('/'));
+    mkdirSync(path.dirname(depTarget), { recursive: true });
+    copyEntry(depSource, depTarget);
+  }
   writeFileSync(
     path.join(dest, INSTALL_MARKER),
     `${JSON.stringify({ skill: SKILL_NAME, source: SKILL_ROOT, mode: 'copy', installedAt: new Date().toISOString() }, null, 2)}\n`,
@@ -336,10 +370,7 @@ function installDestination(agentKey, dest, opts) {
     }
     return { status: 'ok', message: 'already linked' };
   }
-  if (info.kind === 'copy' && !opts.copy && !opts.force) {
-    return { status: 'ok', message: 'already copied (use --force to refresh)' };
-  }
-  if (info.kind === 'copy' && opts.copy && !opts.force) {
+  if (info.kind === 'copy' && !opts.force) {
     return { status: 'ok', message: 'already copied (use --force to refresh)' };
   }
   if (info.kind === 'other-dir' && !opts.force) {
@@ -402,14 +433,37 @@ function statusDestination(dest) {
 }
 
 function detectArchivePrefix(entries) {
-  const skill = entries.find(
-    (entry) => !entry.directory
-      && /^(?:[^/]+\/)?SKILL\.md$/.test(entry.name)
-      && !entry.name.startsWith('__MACOSX/'),
-  );
-  if (!skill) throw new Error('archive does not contain SKILL.md');
-  if (skill.name === 'SKILL.md') return '';
-  return skill.name.slice(0, skill.name.indexOf('/') + 1);
+  const prefixes = entries
+    .filter((entry) => !entry.directory
+      && !entry.name.startsWith('__MACOSX/')
+      && (entry.name === 'SKILL.md' || entry.name.endsWith('/SKILL.md')))
+    .map((entry) => (entry.name === 'SKILL.md' ? '' : entry.name.slice(0, entry.name.length - 'SKILL.md'.length)));
+  if (!prefixes.length) throw new Error('archive does not contain SKILL.md');
+  // Shortest prefix wins (a root SKILL.md first), so nested --prefix a/b archives resolve to the payload root.
+  prefixes.sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0));
+  return prefixes[0];
+}
+
+async function readResponseWithLimit(response, limit) {
+  if (!response.body) {
+    const buffer = Buffer.from(await response.arrayBuffer());
+    if (buffer.length > limit) throw new Error(`archive is too large (${buffer.length} bytes; limit ${limit})`);
+    return buffer;
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limit) {
+      try { await reader.cancel(); } catch { /* ignore */ }
+      throw new Error(`archive is too large (more than ${limit} bytes)`);
+    }
+    chunks.push(Buffer.from(value));
+  }
+  return Buffer.concat(chunks);
 }
 
 async function loadArchive(opts) {
@@ -427,9 +481,11 @@ async function loadArchive(opts) {
   if (opts.dryRun) return { entries: null, prefix: '', source: url };
   let buffer;
   try {
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: AbortSignal.timeout(RELEASE_FETCH_TIMEOUT_MS) });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    buffer = Buffer.from(await response.arrayBuffer());
+    const declaredLength = Number(response.headers.get('content-length') || 0);
+    if (declaredLength > MAX_ARCHIVE_BYTES) throw new Error(`archive is too large (${declaredLength} bytes; limit ${MAX_ARCHIVE_BYTES})`);
+    buffer = await readResponseWithLimit(response, MAX_ARCHIVE_BYTES);
   } catch (error) {
     fail(`Cannot download release archive from ${url}: ${error.message}`);
   }

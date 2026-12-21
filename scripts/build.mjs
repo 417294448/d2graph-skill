@@ -56,45 +56,96 @@ function loadD2() {
   );
 }
 
+const USAGE = 'Usage: node scripts/build.mjs <input.d2> <output.html> [--animated] [--interval ms] [--duration ms] [--pad px] [--theme id] [--dark-theme id] [--layout elk|dagre|tala] [--lang xx]';
+
+const VALUE_FLAGS = new Set(['interval', 'duration', 'pad', 'theme', 'dark-theme', 'layout', 'lang']);
+const BOOLEAN_FLAGS = new Set(['animated', 'help']);
+
+// Print a CLI error with the usage summary and exit with the conventional argument-error code.
+function usageError(message) {
+  console.error(message);
+  console.error(USAGE);
+  process.exit(2);
+}
+
 function parseArgs(argv) {
   const positional = [];
   const flags = {};
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg.startsWith('--')) {
-      const key = arg.slice(2);
-      const next = argv[i + 1];
-      if (next === undefined || next.startsWith('--')) flags[key] = true;
-      else { flags[key] = next; i += 1; }
-    } else positional.push(arg);
+    if (arg === '-' || !arg.startsWith('-')) { positional.push(arg); continue; }
+    if (!arg.startsWith('--')) usageError(`Unknown option: ${arg}`);
+    const eq = arg.indexOf('=');
+    const key = eq === -1 ? arg.slice(2) : arg.slice(2, eq);
+    const inline = eq === -1 ? undefined : arg.slice(eq + 1);
+    if (BOOLEAN_FLAGS.has(key)) {
+      if (inline !== undefined) usageError(`Option --${key} does not take a value`);
+      flags[key] = true;
+    } else if (VALUE_FLAGS.has(key)) {
+      let value = inline;
+      if (value === undefined) {
+        value = argv[i + 1];
+        if (value === undefined || value.startsWith('--')) usageError(`Missing value for --${key}`);
+        i += 1;
+      }
+      if (value === '') usageError(`Missing value for --${key}`);
+      flags[key] = value;
+    } else {
+      usageError(`Unknown option: ${arg}`);
+    }
   }
   return { positional, flags };
 }
 
-const USAGE = 'Usage: node scripts/build.mjs <input.d2> <output.html> [--animated] [--interval ms] [--duration ms] [--pad px] [--theme id] [--dark-theme id] [--layout elk|dagre|tala] [--lang xx]';
-
-const { positional, flags } = parseArgs(process.argv.slice(2));
-const [inputArg, outputArg] = positional;
-if (!inputArg || !outputArg || flags.help) {
-  console.error(USAGE);
-  process.exit(flags.help ? 0 : 2);
+function parseIntegerFlag(name, raw, fallback, min = -Infinity) {
+  if (raw === undefined) return fallback;
+  const value = Number(raw);
+  if (!/^-?\d+$/.test(raw) || !Number.isSafeInteger(value) || value < min) {
+    usageError(`--${name} must be an integer${min > -Infinity ? ` >= ${min}` : ''} (got "${raw}")`);
+  }
+  return value;
 }
 
+function parseNumberFlag(name, raw, fallback, min = -Infinity) {
+  if (raw === undefined) return fallback;
+  const value = Number(raw);
+  if (!/^-?(?:\d+\.?\d*|\.\d+)$/.test(raw) || !Number.isFinite(value) || value < min) {
+    usageError(`--${name} must be a number${min > -Infinity ? ` >= ${min}` : ''} (got "${raw}")`);
+  }
+  return value;
+}
+
+const { positional, flags } = parseArgs(process.argv.slice(2));
+if (flags.help) {
+  console.log(USAGE);
+  process.exit(0);
+}
+if (positional.length !== 2) {
+  usageError(positional.length < 2 ? 'Expected <input.d2> and <output.html>' : `Unexpected argument: ${positional[2]}`);
+}
+const [inputArg, outputArg] = positional;
 const inputPath = path.resolve(inputArg);
 const outputPath = path.resolve(outputArg);
 const templatePath = path.join(skillRoot, 'assets', 'page.template.html');
 const faviconPath = path.join(skillRoot, 'assets', 'favicon.ico');
-const interval = Number(flags.interval ?? 2600);
-const duration = Number(flags.duration ?? 400);
-const theme = Number(flags.theme ?? 0);
-const darkTheme = Number(flags['dark-theme'] ?? 200);
+const interval = parseIntegerFlag('interval', flags.interval, 2600, 1);
+const duration = parseIntegerFlag('duration', flags.duration, 400, 1);
+const theme = parseIntegerFlag('theme', flags.theme, 0);
+const darkTheme = parseIntegerFlag('dark-theme', flags['dark-theme'], 200);
+const cliPad = flags.pad === undefined ? undefined : parseNumberFlag('pad', flags.pad, 40, 0);
+if (flags.layout !== undefined && !['elk', 'dagre', 'tala'].includes(flags.layout)) {
+  usageError(`--layout must be one of elk, dagre, tala (got "${flags.layout}")`);
+}
+if (flags.lang !== undefined && !/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/.test(flags.lang)) {
+  usageError(`--lang must be a BCP 47-style language tag such as en, zh-CN, zh-TW, ja, ko or fr (got "${flags.lang}")`);
+}
 const maxShapesPerBoard = 100;
 const maxPageBytes = 4 * 1024 * 1024;
 const minReadableZoom = 0.45;
 // The page opens the static diagram by default; --animated opens the animated one. Both are always embedded.
 const animatedMode = Boolean(flags.animated);
 
-// Estimate the page's default "fit width" zoom against a 1440x900 viewport (matching the template CSS):
+// Estimate the page's default "fit width" zoom at a 1440px-wide viewport (matching the template CSS):
 // about 1232px of usable canvas width, capped at 2x; "fit window" also caps height (70vh ~ 630px, up to 1100px for tall diagrams).
 function fillZoom(width) {
   return Math.min(2, 1232 / width);
@@ -107,18 +158,19 @@ const SIMPLIFIED_ONLY = '们个来国学实业网资库台湾体订单货运营�
 // Detect the primary language of the diagram text so the diagram (and exported SVG) gets the right `lang`
 // and regional glyph forms (e.g. Japanese vs Simplified vs Traditional Chinese kanji).
 // Latin-script languages cannot be told apart heuristically: they fall back to `en`, and an explicit
-// `lang` (vars.d2-config.lang or --lang) overrides the guess. Kanji-only Japanese is also ambiguous and
+// `lang` (vars.d2-config.data.lang or --lang) overrides the guess. Kanji-only Japanese is also ambiguous and
 // falls back to Chinese; include kana (or an explicit `lang`) when the text is Japanese.
 function detectLanguage(text) {
   const sample = String(text || '');
   const count = (re) => (sample.match(re) || []).length;
   const han = count(/[\u4E00-\u9FFF\u3400-\u4DBF]/g);
-  const kana = count(/[\u3040-\u30FF\u31F0-\u31FF\uFF66-\uFF9D]/g);
+  // U+30FB (middle dot) and U+30FC (prolonged sound mark) are shared punctuation, not kana.
+  const kana = count(/[\u3040-\u30FA\u30FD-\u30FF\u31F0-\u31FF\uFF66-\uFF9D]/g);
   const hangul = count(/[\uAC00-\uD7AF\u1100-\u11FF\u3130-\u318F]/g);
   // Kana marks Japanese and Hangul marks Korean over Han characters, but require a meaningful share so a
-  // stray kana inside Chinese text does not flip the whole page.
+  // stray kana inside Chinese text does not flip the whole page; Japanese also needs at least two kana.
   if (hangul && hangul * 10 >= han) return 'ko';
-  if (kana && kana * 10 >= han) return 'ja';
+  if (kana >= 2 && kana * 10 >= han) return 'ja';
   if (han) {
     const trad = [...sample].filter((ch) => TRADITIONAL_ONLY.includes(ch)).length;
     const simp = [...sample].filter((ch) => SIMPLIFIED_ONLY.includes(ch)).length;
@@ -140,27 +192,6 @@ function detectLanguage(text) {
   return best;
 }
 
-// Explicit `lang` inside vars.d2-config.data (e.g. `data: { lang: fr }`), used to override the heuristic guess.
-// D2 rejects unknown keys directly under d2-config, so the override lives in the free-form `data` map.
-function declaredLang(sourceText) {
-  const start = sourceText.search(/\bd2-config\s*:\s*\{/);
-  if (start < 0) return null;
-  const open = sourceText.indexOf('{', start);
-  let depth = 0;
-  let end = sourceText.length;
-  for (let i = open; i < sourceText.length; i += 1) {
-    if (sourceText[i] === '{') depth += 1;
-    else if (sourceText[i] === '}') {
-      depth -= 1;
-      if (depth === 0) { end = i; break; }
-    }
-  }
-  const block = sourceText.slice(open, end);
-  // Match `lang:` at line start (multi-line data block) or right after `{` / `;` (single-line config).
-  const m = block.match(/(?:^\s*|[;{]\s*)lang\s*:\s*["']?([A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*)["']?/m);
-  return m ? m[1] : null;
-}
-
 // Collect display text from the compiled diagram (title, description, shape labels, connection labels).
 function diagramText(diagram, title, description) {
   const parts = [title, description];
@@ -169,26 +200,34 @@ function diagramText(diagram, title, description) {
   return parts.join(' ');
 }
 
-if (!Number.isFinite(interval) || interval <= 0) {
-  console.error('--interval must be a positive number (milliseconds)');
-  process.exit(2);
-}
-if (!(duration >= 0 && duration < interval)) {
-  console.error(`--duration (${duration}) must be smaller than --interval (${interval}) so boards have time to rest`);
-  process.exit(2);
+if (!(duration < interval)) {
+  usageError(`--duration (${duration}) must be smaller than --interval (${interval}) so boards have time to rest`);
 }
 
 // Strip the BOM: Windows tools (PowerShell Set-Content, etc.) often add one, and D2 treats the first line
 // as a stray node, which blows up the shape count and makes the title fall back to the file name.
-const source = readFileSync(inputPath, 'utf8').replace(/^\uFEFF/, '');
-const template = readFileSync(templatePath, 'utf8');
-const faviconDataUri = `data:image/x-icon;base64,${readFileSync(faviconPath).toString('base64')}`;
-// Without --layout, use vars.d2-config.layout-engine from the .d2 (e.g. org-chart and flowchart use tala), else elk.
-const declaredLayout = (source.match(/^\s*layout-engine:\s*(elk|dagre|tala)\b/m) || [])[1];
-const layout = String(flags.layout ?? declaredLayout ?? 'elk');
-// Without --pad, use vars.d2-config.pad (e.g. the swimlane template uses 24), else 40.
-const declaredPad = (source.match(/^\s*pad:\s*(\d+)\s*$/m) || [])[1];
-const pad = Number(flags.pad ?? declaredPad ?? 40);
+let source;
+try {
+  source = readFileSync(inputPath, 'utf8').replace(/^\uFEFF/, '');
+} catch (error) {
+  if (error?.code === 'ENOENT') {
+    console.error(`Input file not found: ${inputPath}`);
+    process.exit(2);
+  }
+  console.error(`Cannot read input file ${inputPath}: ${error.message}`);
+  process.exit(2);
+}
+let template;
+let faviconDataUri;
+try {
+  template = readFileSync(templatePath, 'utf8');
+  faviconDataUri = `data:image/x-icon;base64,${readFileSync(faviconPath).toString('base64')}`;
+} catch (error) {
+  console.error(`Cannot read page assets from ${path.join(skillRoot, 'assets')}: ${error.message}`);
+  process.exit(1);
+}
+// Layout, pad and language come from the compiled D2 config (vars.d2-config.layout-engine, pad and data.lang);
+// CLI flags override the .d2 config, and the skill defaults are layout elk and pad 40.
 
 function collectBoards(board, parts, kind, out) {
   out.push({
@@ -1525,7 +1564,14 @@ function styleErTables(svg) {
   return out.replace(/class="text fill-N2"/g, 'class="text" fill="#475569"');
 }
 
-const D2 = loadD2();
+let D2;
+try {
+  D2 = loadD2();
+} catch (error) {
+  console.error(`Cannot load @d2lang/d2: run "npm install" in ${skillRoot} or set D2_NODE_MODULES`);
+  console.error(error.message);
+  process.exit(1);
+}
 const d2 = new D2();
 let exitCode = 0;
 try {
@@ -1536,20 +1582,38 @@ try {
   if (!report.valid) throw new Error('D2 source validation failed; fix the errors above first');
 
   // Transition frames only exist when animate-duration is passed at compile time; the page can switch to
-  // animated mode, so always pass it.
-  const root = await d2.compile(source, { layout, target: '*', animateInterval: interval, animateDuration: duration });
+  // animated mode, so always pass it. Without --layout, D2 honors vars.d2-config.layout-engine; when the .d2
+  // declares none, D2's default is dagre, so recompile with the skill default (elk).
+  const compileBase = { target: '*', animateInterval: interval, animateDuration: duration };
+  let root;
+  let layout;
+  if (flags.layout) {
+    layout = flags.layout;
+    root = await d2.compile(source, { ...compileBase, layout });
+  } else {
+    root = await d2.compile(source, compileBase);
+    const declaredLayout = root.diagram.config?.layoutEngine;
+    layout = ['elk', 'dagre', 'tala'].includes(declaredLayout) ? declaredLayout : 'elk';
+    if (declaredLayout !== layout) root = await d2.compile(source, { ...compileBase, layout });
+  }
   const { diagram, renderOptions } = root;
+  // Without --pad, use vars.d2-config.pad (e.g. the swimlane template uses 24), else 40.
+  const declaredPadValue = diagram.config?.pad;
+  const declaredPad = typeof declaredPadValue === 'number' && Number.isFinite(declaredPadValue) && declaredPadValue >= 0
+    ? declaredPadValue
+    : undefined;
+  const pad = cliPad ?? declaredPad ?? 40;
   const stray = strayCommentNodes(diagram);
   if (stray.length) {
     throw new Error(`Found ${stray.length} shapes starting with //: D2 comments use # only, // becomes a stray node (example: ${stray[0]}). Change those lines to # comments or remove them and rerun`);
   }
-  const crowded = crowdedLabels(diagram);
   alignLeftToRightLevels(diagram);
   compactTallDiagram(diagram);
   equalizeSiblingGaps(diagram);
   rebuildLeftToRightRoutes(diagram);
   alignLayeredRows(diagram);
   routeSwimlaneOrthogonal(diagram);
+  const crowded = crowdedLabels(diagram);
   const boards = collectBoards(diagram, [], 'root', []);
   if (boards.length !== 1) {
     const extra = boards.slice(1).map((b) => b.path).join(', ');
@@ -1607,7 +1671,7 @@ try {
     if (index === 0) titleBlock = await measureTitleBlock(still, (diagramOf) => d2.render(diagramOf, { ...base, themeID: theme, darkThemeID: null }));
 
     if (board.shapes > maxShapesPerBoard) {
-      console.log(`[warning] ${board.path || 'root'} has ${board.shapes} shapes, above the recommended limit of ${maxShapesPerBoard}; consider splitting into multiple diagrams`);
+      console.log(`[warning] ${board.path || 'root'} has ${board.shapes} shapes, above the recommended limit of ${maxShapesPerBoard}; simplify the diagram or pick a narrower perspective`);
     }
     const external = [...board.light.matchAll(/(?:xlink:)?href="([^"]+)"/g)]
       .map((match) => match[1])
@@ -1676,15 +1740,16 @@ try {
   // Diagram language: explicit `--lang` / vars.d2-config.data.lang wins, otherwise detect from the diagram text.
   // It is applied to the diagram frame and exported SVGs (so Han characters use the right regional glyph forms)
   // while the page chrome defaults to `<html lang="en">` and offers a four-language UI switcher.
-  const requestedLang = String(typeof flags.lang === 'string' ? flags.lang : declaredLang(source) || '').trim();
+  const declaredLangValue = diagram.config?.data?.lang;
+  const declaredLang = declaredLangValue == null ? '' : String(declaredLangValue).trim();
+  const requestedLang = String(typeof flags.lang === 'string' ? flags.lang : declaredLang).trim();
   if (requestedLang && !/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/.test(requestedLang)) {
     throw new Error(`Invalid lang code "${requestedLang}": use a BCP 47-style tag such as en, zh-CN, zh-TW, ja, ko or fr`);
   }
   const explicitLang = requestedLang || null;
   const diagramLang = explicitLang || detectLanguage(diagramText(diagram, title, description));
-  const now = new Date();
-  const pad2 = (n) => String(n).padStart(2, '0');
-  const generatedAt = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())} ${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+  // ISO 8601 UTC timestamp; the page template formats it per UI language.
+  const generatedAt = new Date().toISOString();
 
   const payload = {
     mode: animatedMode ? 'animated' : 'static',
@@ -1730,10 +1795,13 @@ try {
     .replace(/</g, '\\u003c')
     .replace(/[\u2028\u2029]/g, (ch) => (ch === '\u2028' ? '\\u2028' : '\\u2029'));
   if (!template.includes('__PAYLOAD__') || !template.includes('__TITLE__') || !template.includes('__FAVICON__')) throw new Error('Template is missing the __TITLE__ / __FAVICON__ / __PAYLOAD__ placeholders');
-  const html = template
-    .replace('__TITLE__', () => title.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])))
-    .replace('__FAVICON__', () => faviconDataUri)
-    .replace('__PAYLOAD__', () => json);
+  // Single-pass replacement: a replacement value containing another placeholder (e.g. a title of "__PAYLOAD__") is kept verbatim.
+  const placeholderValues = {
+    TITLE: title.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])),
+    FAVICON: faviconDataUri,
+    PAYLOAD: json,
+  };
+  const html = template.replace(/__(TITLE|FAVICON|PAYLOAD)__/g, (match, key) => placeholderValues[key]);
 
   mkdirSync(path.dirname(outputPath), { recursive: true });
   writeFileSync(outputPath, html);
@@ -1743,9 +1811,10 @@ try {
   console.log(`Generated ${outputPath}`);
   console.log(`  Title: ${title}`);
   console.log(`  Language: ${diagramLang}${explicitLang ? ' (explicit)' : ' (detected)'} — applied to the diagram frame and exported SVGs; page UI defaults to English and can switch among en / zh-CN / ja / ko`);
-  console.log(`  Mode: opens ${animatedMode ? 'animated (--animated)' : 'static (default)'} by default; the page can switch static / animated, SVG / Sketch and canvas background`);
+  console.log(`  Mode: opens ${animatedMode ? 'animated by default (--animated)' : 'static by default'}; the page can switch static / animated, SVG / Sketch and canvas background`);
   console.log(`  Boards: ${boards.length}, layout ${layout}, D2 ${d2Version}`);
   if (titleBlock) console.log(`  In-diagram title: hide it with the toolbar "Title" button (hidden canvas ${staticCanvas[0] + titleBlock.dw}x${staticCanvas[1] + titleBlock.dh})`);
+  else console.log('  In-diagram title: none');
   for (const b of boards) {
     console.log(`    ${b.slug.padEnd(40)} ${b.width}x${b.height}  ${b.shapes} shapes / ${b.connections} connections  ${b.name}`);
   }
@@ -1754,7 +1823,7 @@ try {
   console.log(`  Frames per slot: ${framesPerSlot.join(' / ')}`);
   console.log(`  Page: ${kb(pageBytes)}`);
   const zoom = fillZoom(canvas[0]);
-  console.log(`  Readability: about ${Math.round(zoom * 100)}% at default fit width (against a 1440x900 viewport)`);
+  console.log(`  Readability: about ${Math.round(zoom * 100)}% at default fit width (measured at a 1440px-wide viewport)`);
   for (const issue of crowded.slice(0, 8)) {
     console.log(`[warning] Connection with label "${issue.label}" is only ${Math.round(issue.length)}px long but the label needs about ${Math.round(issue.need)}px: increase vertical-gap / horizontal-gap of the container between ${issue.src} -> ${issue.dst} (unlabeled connections can keep smaller gaps), or shorten the label`);
   }

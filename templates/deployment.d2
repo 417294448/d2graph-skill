@@ -8,7 +8,7 @@
 #   - Five tiers top to bottom: 01 tier_edge internet & edge access tier (3 columns) → 02 tier_dmz edge load balancing zone (2 columns) → 03 tier_compute core business compute cluster (two availability-zone containers az_box, each with 2 host_node, each with 2 pod_card) → 04 tier_data private data storage & middleware zone (4 columns) → 05 tier_ops unified operations & observability plane (4 columns)
 #   - Node classes: edge_card edge/access card, dmz_card load balancer card, host_node physical/compute node, pod_card service Pod, db_card database cylinder (height: 157 for three-line labels on the cylinder body), mq_card message queue, ops_card operations card; node labels read "name + spec/port" in two to three lines
 #   - Edge semantics: blue solid biz_line business traffic, teal solid data_line data access, orange dashed ha_line HA heartbeat/primary-replica replication (animated), amber dotted ops_line operations & monitoring; edge labels state protocol or port
-#   - Reserve spacing for labels: tier_edge grid-gap: 104 fits "HTTPS :443 / Smart resolve"; tier_dmz grid-gap: 110 fits "VRRP heartbeat"; az_box grid-gap: 64 fits "Service routing"; Pods inside host_node and db_master → db_slave have no labels (cards already show ports, the orange dashed line expresses replication) to avoid labels pressing on short gaps
+#   - Reserve spacing for labels: tier_edge grid-gap: 104 fits "HTTPS :443" / "Resolve"; tier_dmz grid-gap: 110 fits "Heartbeat"; az_box grid-gap: 64 fits "Service routing"; Pods inside host_node and db_master → db_slave have no labels (cards already show ports, the orange dashed line expresses replication) to avoid labels pressing on short gaps
 #   - Cylinder height follows the "global cylinder label rule": db_card uses height: 157 for three-line labels; if you shorten the copy to two lines you can drop it to 112 (recommended 120)
 #   - Keep the top title markdown block (near: top-center, no border no fill): the H1 is the diagram name, and the next line is a summary like "Multi-AZ Active-Active DR · Layered Network Isolation · Unified Ops & Observability"; vars.title matches the title
 #   - This template has dedicated styles (main_stack / tier_* / az_box / host_node / edge_card / dmz_card / pod_card / db_card / mq_card / ops_card / biz_line / data_line / ha_line / ops_line) and does not use the shared classes / theme-overrides of other templates
@@ -304,7 +304,7 @@ main_plane: {
   edge: "01  |  Internet & Edge Access Tier" {
     class: tier_edge
 
-    clients: "End User Traffic\nWeb · App · OpenAPI" {
+    clients: "End User Traffic\nWeb · App · REST API" {
       class: edge_card
       style.stroke: "#94A3B8"
       style.bold: true
@@ -316,7 +316,7 @@ main_plane: {
       style.bold: true
     }
 
-    dns: "Smart DNS Routing\nGSLB · Multi-line · Failover" {
+    dns: "Smart DNS Routing\nGSLB · Multi-ISP · Failover" {
       class: edge_card
     }
 
@@ -325,18 +325,18 @@ main_plane: {
     }
 
     dns -> cdn_waf: "Resolve" {
-      class: ops_line
+      class: biz_line
     }
   }
 
   dmz: "02  |  DMZ Edge Load Balancing · 10.0.1.0/24 · VIP 10.0.1.10" {
     class: tier_dmz
 
-    lb_master: "Primary LB SLB-01 · AZ-1\nNginx · Keepalived · 8C16G" {
+    lb_master: "Primary LB-01 · AZ-1\nNginx · Keepalived · 8 vCPU / 16 GB" {
       class: dmz_card
     }
 
-    lb_backup: "Backup LB SLB-02 · AZ-2\nNginx · Keepalived · 8C16G" {
+    lb_backup: "Standby LB-02 · AZ-2\nNginx · Keepalived · 8 vCPU / 16 GB" {
       class: dmz_card
     }
 
@@ -351,7 +351,7 @@ main_plane: {
     az1: "Availability Zone A · AZ-1 · 10.0.10.0/24" {
       class: az_box
 
-      node1: "Access Node · Node-01 · 16C32G" {
+      node1: "Access Node · Node-01 · 16 vCPU / 32 GB" {
         class: host_node
 
         ing1: "Ingress Gateway\nEnvoy · :80/:443" {
@@ -367,7 +367,7 @@ main_plane: {
         }
       }
 
-      node2: "App Node · Node-02 · 32C64G" {
+      node2: "App Node · Node-02 · 32 vCPU / 64 GB" {
         class: host_node
 
         ord1: "Order Service Pod ×3\ngRPC · :9090" {
@@ -395,7 +395,7 @@ main_plane: {
     az2: "Availability Zone B · AZ-2 · 10.0.20.0/24" {
       class: az_box
 
-      node3: "Access Node · Node-03 · 16C32G" {
+      node3: "Access Node · Node-03 · 16 vCPU / 32 GB" {
         class: host_node
 
         ing2: "Ingress Gateway\nEnvoy · :80/:443" {
@@ -411,7 +411,7 @@ main_plane: {
         }
       }
 
-      node4: "App Node · Node-04 · 32C64G" {
+      node4: "App Node · Node-04 · 32 vCPU / 64 GB" {
         class: host_node
 
         ord2: "Order Service Pod ×3\ngRPC · :9090" {
@@ -444,11 +444,11 @@ main_plane: {
       class: db_card
     }
 
-    db_master: "MySQL Primary\nPrimary writes\n10.0.30.11 · :3306" {
+    db_master: "MySQL Primary\nHandles writes\n10.0.30.11 · :3306" {
       class: db_card
     }
 
-    db_slave: "MySQL Replica\nReplica reads\n10.0.30.12 · :3306" {
+    db_slave: "MySQL Replica\nHandles reads\n10.0.30.12 · :3306" {
       class: db_card
     }
 
@@ -503,11 +503,11 @@ main_plane: {
 ops_plane: "05  |  Unified Ops & Observability Plane · 10.0.40.0/24" {
   class: tier_ops
 
-  bastion: "Bastion & Key Center\nJumpServer · KMS · SSH :22" {
+  bastion: "Bastion & Key Management\nTeleport · KMS · SSH :22" {
     class: ops_card
   }
 
-  registry: "Image & Config Center\nHarbor · Nacos · HTTPS :443" {
+  registry: "Image & Config Service\nHarbor · Nacos · HTTPS :443" {
     class: ops_card
   }
 
@@ -524,7 +524,7 @@ ops_plane: "05  |  Unified Ops & Observability Plane · 10.0.40.0/24" {
 # Operations connections
 # ============================================================
 
-main_plane.dmz -> ops_plane.bastion: "SSH ops audit" {
+main_plane.dmz -> ops_plane.bastion: "SSH\nsession audit" {
   class: ops_line
 }
 

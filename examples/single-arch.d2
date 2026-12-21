@@ -20,7 +20,7 @@ style: {
   border-radius: 12
 }
 
-# ---- Shared styles (used by all templates; keep unchanged) ----
+# ---- Shared styles (same block as templates/state-machine.d2 and templates/sequence.d2; keep unchanged) ----
 classes: {
   actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
   entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
@@ -62,4 +62,4 @@ agent -> source: Write .d2 {class: main}
 source -> compiler: Validate and compile {class: data}
 compiler -> layout: Layout {class: main}
 layout -> output: Render {class: event}
-agent -> compiler: d2 mcp {class: async}
+agent -> compiler: D2 MCP {class: async}

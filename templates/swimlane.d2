@@ -14,7 +14,7 @@
 #   - Node classes: start = start oval, end = end oval, core = key step (indigo stroke), step = regular step,
 #     decision = decision diamond (label ends with "?"), doc = deliverable/postmortem; at most 1 decision node per lane
 #   - Keep start / end oval labels ≤ 6 CJK (about 12 Latin) characters: ovals scale proportionally with text, and long labels blow up into huge ovals that crowd the whole lane
-#   - Edge classes: main = forward main flow (indigo solid), alt = alternate branch (purple dashed), warn = exception fallback (red dashed),
+#   - Edge classes: main = forward main flow (indigo solid), alt = alternate branch (purple dashed), warn = exception fallback (red dotted),
 #     notify = notification loop after recovery or completion (teal solid); labels carry step numbers (1., 2., 3a., 3b.)
 #   - If two nodes in the same lane have no visible edge between them, add a hidden edge with `style.opacity: 0` to pin their left-to-right order (e.g. report -> close below),
 #     otherwise dagre may overlap or reverse them; reference cross-lane edges as `lane.node`
@@ -41,8 +41,8 @@ vars: {
 
 # ---- Title and flow summary block (included in exported images) ----
 header: |md
-  # Production Incident Response Flow (Swimlane)
-  Support logs report → On-call SRE triages & mitigates → Tech lead decides (rollback or hotfix) → Verify recovery → Notify & postmortem
+  # Production Incident Response Flow
+  Support logs report → SRE triages & mitigates → Tech lead: rollback or hotfix → Verify recovery → Notify & postmortem
 | {
   near: top-center
   style: {fill: transparent; stroke-width: 0}
@@ -103,7 +103,7 @@ swimlanes: {
 
     # Hidden edge: keep the three nodes left to right, so the fallback loop cannot reverse them
     triage -> mitigate: {style.opacity: 0}
-    mitigate -> verify: "5b. Fix complete" {class: alt}
+    mitigate -> verify: "5. Fix complete" {class: alt}
   }
 
   lead: "3. Tech Lead" {
@@ -130,7 +130,7 @@ swimlanes: {
 
   ops.rollback -> sre.verify: "4. Rollback complete" {class: main}
 
-  # Verification failed: red dashed fallback
+  # Verification failed: red dotted fallback
   sre.verify -> sre.triage: "Not recovered: escalate or mitigate again" {class: warn}
 
   # Verification passed: notify user and archive postmortem in parallel

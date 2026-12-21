@@ -16,9 +16,9 @@
 
 </div>
 
-`d2graph-skill` は、[Claude Code](https://claude.com/claude-code)、[OpenAI Codex](https://developers.openai.com/codex/)、[Cursor](https://cursor.com)、[Qoder](https://qoder.com)、[TRAE](https://www.trae.ai)、[DeepSeek Harness（dsh）](https://dshai.org)、OpenCode、Gemini CLI、GitHub Copilot などのコーディングエージェントおよびハーネスで使える移植可能な [Agent Skills](https://agentskills.io) スキルです（`SKILL.md` を読み込むエージェントならどれでも動作します）。システムを任意の言語で説明するか、リポジトリやドキュメントを指定すると、13 種類の組み込みシナリオテンプレートから選んで**1 枚**の図を描きます。成果物は自己完結型のオフライン HTML ページで、SVG、PNG、WebP、JPG、アニメーション SVG、GIF、ZIP を書き出せます。
+`d2graph-skill` は、[Agent Skills](https://agentskills.io) 標準に準拠した移植可能なスキルで、[Claude Code](https://claude.com/claude-code)、[OpenAI Codex](https://developers.openai.com/codex/)、[Cursor](https://cursor.com)、[Qoder](https://qoder.com)、[TRAE](https://www.trae.ai)、[DeepSeek Harness（dsh）](https://dshai.org)、OpenCode、Gemini CLI、GitHub Copilot などのコーディングエージェントおよびハーネスで使えます（`SKILL.md` を読み込むエージェントならどれでも動作します）。システムを任意の言語で説明するか、リポジトリやドキュメントを指定すると、13 種類の組み込みシナリオテンプレートから選んで**1 枚**の図を描きます。成果物は自己完結型のオフライン HTML ページで、SVG、PNG、WebP、JPG、アニメーション SVG、GIF を書き出せます（コマンドラインのセルフテストでは全ボードを ZIP バンドルとしても保存できます）。
 
-レンダリングには [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2)（WASM）を使用し、ネイティブの D2 CLI も管理者権限も不要です。`.d2` ソースは一時的にシステムの一時ディレクトリへ置かれ、生成ページは作業フォルダの `.d2-page/<slug>/` に書き出されます。ページには `.d2` ソースを表示するパネルが組み込まれ、コピーやダウンロードができます。ページ内で編集したテキストもそれらに反映されます。
+レンダリングには [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2)（WASM）を使用し、ネイティブの D2 CLI も管理者権限も不要です。`.d2` ソースは一時的にシステムの一時ディレクトリへ置かれ、生成ページは作業フォルダの `.d2-page/<slug>/` に書き出されます。ページには `.d2` ソースを表示する読み取り専用パネルが組み込まれ、コピーやダウンロードができます。ページ内で編集したテキストもそれらに反映されます。
 
 ## 目次
 
@@ -42,10 +42,10 @@
 - **1 回に 1 枚**：単一アートボード、単一 HTML、完全オフライン。
 - **静止版とアニメーション版を内蔵**：既定では静止版で開き、`A` で切り替え、`Space` / `P` で再生 / 一時停止します。`--animated` を付けてビルドするとアニメーション版（線の流れ、アイコンの移動）で開きます。
 - **操作できる見た目**：SVG / Sketch（手描き風）レンダラー、キャンバス背景 9 種類、ノード枠スタイル 9 種類、線スタイル 6 種類、ズーム 3 段階、全画面、ページ内テキスト編集、ロゴと署名、図内タイトルの表示切り替え。
-- **4 言語のページ UI**：トップバーでページ UI（ボタン、ツールチップ、ヒント、ヘルプ、書き出しラベル）を English / 简体中文 / 日本語 / 한국어 に切り替えできます。図の内容は翻訳されません。
-- **見たままを書き出し**：SVG、PNG @1x/@2x/@3x、WebP @2x、JPG @2x、ZIP。アニメーションモードではアニメーション SVG とループ GIF も書き出せます（ブラウザ内でフレームごとに合成するためネイティブツールは不要）。
+- **4 言語のページ UI**：トップバーでページ UI（ボタン、ツールチップ、ヒント、ヘルプ、書き出しラベル）を English / 简体中文 / 日本語 / 한국어 に切り替えられます。図の内容は翻訳されません。
+- **見たままを書き出し**：SVG、PNG @1x/@2x/@3x、WebP @2x、JPG @2x。アニメーションモードではアニメーション SVG とループ GIF も書き出せます（ブラウザ内でフレームごとに合成するためネイティブツールは不要）。
 - **自動レイアウト調整**：マインドマップ、スイムレーン、レイヤー構成の行を自動で揃え、等間隔に配置し、接続線を引き直します。
-- **内蔵セルフテスト**：ヘッドレスブラウザですべての書き出しとモードを検証します。`--out` や `--screenshot` を付けると結果をディスクに保存できます。
+- **内蔵セルフテスト**：ヘッドレスブラウザですべての書き出しとモードを検証します。`--out` や `--screenshot` を付けると結果をディスクに保存できます（`--out` は各ボードの PNG と SVG に加え、全ボードをまとめた ZIP バンドルも書き出します）。
 
 ## テンプレート
 
@@ -59,7 +59,7 @@
 
 ## サンプル
 
-すべてのサンプルは組み込みテンプレートから書き出したものです。ヒーローは Sketch レンダラーで CI/CD パイプライン全体を、下の 12 枚は各テンプレートの特徴を最もよく表す部分を 16:10 で切り出しています。日本語・简体中文・한국어 のタグが付いたカードは、その言語のサンプル入力を使っています。画像をクリックするとフルサイズの PNG が開き、ダークモードでは対応するカードが Night キャンバス版に切り替わります。
+下の 12 枚のカードは組み込みテンプレート（および対応するローカライズ済みサンプル入力）から書き出したもので、各テンプレートの特徴を最もよく表す 16:10 の領域を切り出しています。ヒーローはテンプレートからの生成ではなく、人の手で保っている Sketch レンダラーの厳選 CI/CD サンプルです。日本語・简体中文・한국어 のタグが付いたカードは、その言語のサンプル入力を使っています。画像をクリックすると、より大きなプレビュー PNG（1200 px に縮小）が開き、ダークモードでは対応するカードがナイト（Night）キャンバス版に切り替わります。
 
 <p align="center">
   <a href="docs/samples/cicd.png"><img src="docs/samples/cards/cicd.png" alt="AI モデルリリース CI/CD パイプラインのブループリント（Sketch レンダラー）" width="860"></a><br>
@@ -107,13 +107,13 @@
 
 ## インストール
 
-**必要なもの**：Node.js 18 以上。リリース zip には `@d2lang/d2` が同梱済み（`npm install` 不要）で、セルフテストにはさらに Node.js 22 以上と、ローカルの Chrome、Edge、Chromium が必要です。
+**必要なもの**：Node.js 18 以上（CI は Node.js 18、22、24 でテスト）。リリース zip には `@d2lang/d2` が同梱済み（`npm install` 不要）で、セルフテストにはさらに Node.js 22 以上と、ローカルの Chrome、Edge、Chromium が必要です。
 
 ### 方法 1：リリース zip をダウンロード
 
 [最新安定版の GitHub Release](https://github.com/417294448/d2graph-skill/releases) から [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip) をダウンロードします。アーカイブにはすぐ使える `d2graph-skill/` スキルフォルダが入っています：
 
-- **Claude.ai**：**Settings → Capabilities → Skills** で `d2graph.zip` をアップロードします。
+- **Claude.ai**：Claude.ai の Skills 設定から `d2graph.zip` をアップロードします（最新の手順は [Use Skills in Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude) を参照してください）。
 - **任意のコーディングエージェント**：下の表のスキルフォルダへアーカイブを展開します（例：`unzip d2graph.zip -d ~/.claude/skills` で `~/.claude/skills/d2graph-skill/` が作成されます）。
 - **リリースアーカイブから全エージェントへ一括インストール**（リポジトリまたは展開済みコピー内で実行）：`node scripts/install.mjs --from-release` で最新の zip をダウンロードして自己完結コピーをインストールし、`--from-zip ./d2graph.zip` でローカルアーカイブを使えます。`--force` で既存のインストールを置き換えられます。
 
@@ -124,6 +124,8 @@ git clone https://github.com/417294448/d2graph-skill.git
 cd d2graph-skill
 npm install
 ```
+
+`node_modules/` はコミットされておらず、`npm install` で `@d2lang/d2`（0.4.0 に固定）を取得します。
 
 付属のインストーラーで各コーディングエージェントにスキルをインストールします。
 
@@ -170,7 +172,7 @@ dsh、OpenCode、Gemini CLI、GitHub Copilot は共有の `.agents/skills/` も�
 ```bash
 # ビルド：単一アートボードの .d2 → 単一 HTML
 # （既定では静止版で開く。--animated を付けるとアニメーション版で開く。
-#  --layout を省略すると .d2 に宣言された layout-engine を使用）
+#  --layout を省略すると .d2 に宣言された layout-engine を使用、なければ elk）
 node scripts/build.mjs <input.d2> <output.html>
 
 # セルフテスト：書き出し、再生/一時停止、静止/アニメーション、SVG / Sketch、
@@ -188,6 +190,8 @@ node scripts/check.mjs <output.html> --out <images-dir> --screenshot <shot.png> 
 | `build.mjs --interval <ms>` / `--duration <ms>` | アニメーションのタイミング（既定：2600 ms / 400 ms） |
 | `check.mjs --out <dir>` | アートボードの PNG、SVG、アニメーション SVG（`--anim`）、ZIP を指定ディレクトリへ書き出す |
 | `check.mjs --screenshot <file>` / `--board <n>` | ページのスクリーンショットを保存 / キャプチャするアートボードを指定 |
+| `check.mjs --chrome <path>` | セルフテストで使うブラウザの実行ファイル（環境変数 `CHROME_PATH` または `BROWSER_PATH` でも指定可能。省略時は Chrome、Edge、Chromium を自動検出） |
+| `check.mjs --wait <ms>` | ページ内セルフテスト結果を待つタイムアウト（既定 90000 ms） |
 
 試してみる：
 
@@ -196,7 +200,7 @@ node scripts/build.mjs templates/microservices.d2 .d2-page/demo/demo.html
 node scripts/build.mjs examples/i18n/hello.ja.d2 .d2-page/demo/hello-ja.html
 ```
 
-ビルド結果にはアートボードのサイズ、図形と接続の数、既定の「Fit width」ズームの推定値が表示されます。45% を下回ると図が横に広すぎて読みにくいため、[references/templates.md](references/templates.md) の "Readability tuning" を参照して調整してください。
+ビルド結果にはアートボードのサイズ、図形と接続の数、既定の「幅に合わせる」（Fit width）ズームの推定値が表示されます。45% を下回ると図が横に広すぎて読みにくいため、[references/templates.md](references/templates.md) の "Readability tuning" を参照して調整してください。
 
 ## 多言語入力
 
@@ -212,24 +216,24 @@ node scripts/build.mjs examples/i18n/hello.ja.d2 .d2-page/demo/hello-ja.html
 
 ## 生成されるページ
 
-- 書き出し範囲を示すトリムマーク付きのグリッドキャンバス。左上にキャンバスサイズとズーム率を表示。
-- `Static` / `Animated` 切り替え（`A`）とキャンバス背景（`B`）：`Mist`、`White`、`Sand`、`Mint`、`Night`、`Dots`、`Blueprint`、`Gradient`、`Transparent`。`Night` はシステムのダークモードに従い、`Transparent` は PNG と WebP で塗りつぶさず、JPG は常に不透明です。
-- ノード枠スタイル（`O`）：`Card`、`White card`、`Neon`、`Flat`、`Outline`、`Stacked`、`Wireframe`、`Blueprint`、`Draft`。
-- レンダラー（`R`）：`SVG` または `Sketch`。ビルド時に両方を事前レンダリングするため切り替えは即座に行われ、書き出しも現在の選択に従います（Sketch ファイル名には `-sketch` が付きます）。
-- 線スタイル（`L`）：`Original`、`Solid`、`Dashed`、`Dotted`、`Main path`、`Round`。書き出しも従います。
-- ブランディング（ツールバーの `Branding`）：ロゴ（150×40 に収まるよう縮小）と署名（20px、15 種類のフォントスタイル、中国語・日本語・韓国語・英語に対応し、Windows と macOS のシステムフォントを使用）を四隅のいずれかに配置します。書き出しにも含まれ、設定はブラウザの localStorage に保存されます。
-- 図内タイトルの切り替え（ツールバーの `Title` または `T`。URL に `?title=0` を付けると非表示で開く）：テンプレート上部のタイトルブロックと凡例を隠し、上部の余白を詰めます。ページとすべての書き出しで一致します。図内タイトルのないテンプレート（ER 図、マインドマップ、状態遷移図）ではボタンが表示されません。
-- テキスト編集（`E` またはラベルのダブルクリック）：ノードと接続のテキストをその場で編集できます。変更はメモリ上のみで再読み込みすると失われますが、ソースパネルの `Copy` や `Download .d2` には反映されます。
-- 書き出しグループ：`Vector`（SVG）、`Raster`（PNG @1x/@2x/@3x、WebP @2x、JPG @2x）、`Animated`（アニメーション SVG、GIF。アニメーションモードのみ表示、大きなボードは長辺 2400px、約 8fps）。
-- 下部のドック：`Play`（アニメーションモード）｜`Static` / `Animated`｜`Background`、`Border`、`Lines`、`Renderer`、`Edit text`、`Title`、`Branding`｜`Fit width`、`Fit window`、`Actual size`、`Fullscreen`。`?` でショートカット一覧を表示します。スマートフォンではパネルがボトムシートになります。
-- 下部に `D2 source` パネルがあり、`Copy` と `Download .d2` を備えています。フッターには生成日時、D2 バージョン、レイアウトエンジン、GitHub プロジェクトへの GitHub アイコンリンクを表示します。
-- ライト / ダークテーマはシステムに従い、文字のコントラストは WCAG AA を満たします。
+- 書き出し範囲を示すトリムマーク付きのグリッドキャンバス。左上にキャンバスサイズ（Canvas）とズーム率（Zoom）を表示。
+- `静的` / `アニメーション`（Static / Animated）の切り替え（`A`）とキャンバス背景（`B`）：`ミスト`（Mist）、`ホワイト`（White）、`サンド`（Sand）、`ミント`（Mint）、`ナイト`（Night）、`ドット`（Dots）、`ブループリント`（Blueprint）、`グラデーション`（Gradient）、`透明`（Transparent）。`ナイト` はシステムのダークモードに従い、`透明` は PNG と WebP で塗りつぶさず、JPG は常に不透明です。
+- ノード枠スタイル（`O`）：`カード`（Card）、`ホワイトカード`（White card）、`ネオン`（Neon）、`フラット`（Flat）、`アウトライン`（Outline）、`スタック`（Stacked）、`ワイヤーフレーム`（Wireframe）、`ブループリント`（Blueprint）、`ドラフト`（Draft）。
+- レンダラー（`R`、Renderer）：`SVG` または `Sketch`。ビルド時に両方を事前レンダリングするため切り替えは即座に行われ、書き出しも現在の選択に従います（Sketch ファイル名には `-sketch` が付きます）。
+- 線スタイル（`L`、Lines）：`オリジナル`（Original）、`実線`（Solid）、`破線`（Dashed）、`点線`（Dotted）、`メインパス`（Main path）、`丸端`（Round）。書き出しも従います。
+- ブランディング（下部ドックの `ブランディング`、Branding）：ロゴ（150×40 に収まるよう縮小）と署名（20px、15 種類のフォントスタイル、中国語・日本語・韓国語・英語に対応し、Windows と macOS のシステムフォントを使用）をアップロード／入力し、ロゴと署名をそれぞれ四隅のいずれかに配置します。書き出しにも含まれ、設定はブラウザの localStorage に保存されます。
+- 図内タイトルの切り替え（下部ドックの `タイトル`、Title、または `T`。URL に `?title=0` を付けると非表示で開く）：テンプレート上部のタイトルブロックと凡例を隠し、上部の余白を詰めます。ページとすべての書き出しで一致します。図内タイトルのないテンプレート（ER 図、マインドマップ、状態遷移図）ではボタンが表示されません。
+- テキスト編集（`E`、Edit text、またはラベルのダブルクリック）：ノードと接続のテキストをその場で編集できます。変更はメモリ上のみで再読み込みすると失われますが、ソースパネルの `コピー`（Copy）や `.d2 をダウンロード`（Download .d2）には反映されます。
+- 書き出しグループ：`ベクター`（Vector、SVG）、`ラスター`（Raster、PNG @1x/@2x/@3x、WebP @2x、JPG @2x）、`アニメーション`（Animated、アニメーション SVG、GIF。アニメーションモードのみ表示、大きなボードは長辺 2400px、約 8fps）。
+- 下部のドック：`再生`（Play、アニメーションモードのみ）｜`静的` / `アニメーション`（Static / Animated）｜`背景`（Background）、`枠線`（Border）、`線`（Lines）、`レンダラー`（Renderer）、`テキスト編集`（Edit text）、`タイトル`（Title）、`ブランディング`（Branding）（狭い画面では 1 つの `外観`（Appearance）ボタンにまとまります）｜`表示`（View）ボタン。開くと `幅に合わせる`（Fit width）、`ウィンドウに合わせる`（Fit window）、`実寸`（Actual size）、`フルスクリーン`（Fullscreen）を選べるポップオーバーになります。`?` でショートカット一覧を表示します（`A` 静的/アニメーション、`B` 背景、`O` 枠線、`L` 線、`R` レンダラー、`E` テキスト編集、`T` 図内タイトル、`Z` ズーム、`F` フルスクリーン、`P` / `Space` 再生/一時停止）。スマートフォンではパネルがボトムシート（bottom sheet）になります。
+- 下部に `D2 ソース`（D2 source）パネルがあり、`コピー`（Copy）と `.d2 をダウンロード`（Download .d2）を備えています。フッターには生成日時（ページの言語に合わせてローカライズされ、タイムゾーン付き）、D2 バージョン、レイアウトエンジン、GitHub プロジェクトへのアイコンリンクを表示します。
+- ライト / ダークテーマはシステムに従い、UI の文字色は既定の明るい紙面とキャンバス上の WCAG AA コントラストを基準に選んでいます。
 
 ## プロジェクト構成
 
 ```text
 SKILL.md                    スキルのエントリポイントとワークフロー（Agent Skills 標準）
-AGENTS.md                   Codex / Cursor / Qoder / TRAE 向けのリポジトリガイド
+AGENTS.md                   コーディングエージェント向けのリポジトリガイド
 agents/openai.yaml          Codex の任意 UI メタデータ
 scripts/build.mjs           .d2 -> 単一 HTML
 scripts/check.mjs           ヘッドレスブラウザによるセルフテストと画像書き出し
@@ -252,8 +256,8 @@ CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
 
 ## 制限事項
 
-- WASM レンダラーのみを使用します。書き出し形式は SVG、アニメーション SVG、PNG、WebP、JPG、ZIP で、GIF はページ内で合成します（256 色、長辺 2400px、約 8fps）。GIF のサイズと鮮明さは形式の制約を受けます。MP4、PDF、PPTX にはネイティブ D2 CLI が必要です。
-- D2 のアニメーションはまだアルファ機能のため、`@d2lang/d2` のバージョンは `package-lock.json` で固定しています。
+- WASM レンダラーのみを使用します。ページから書き出せる形式は SVG、アニメーション SVG、PNG、WebP、JPG で、GIF はページ内で合成します（256 色、長辺 2400px、約 8fps）。GIF のサイズと鮮明さは形式の制約を受けます。アートボードの ZIP バンドルはコマンドラインのセルフテスト（`check.mjs --out`）でのみ書き出されます。MP4、PDF、PPTX にはネイティブ D2 CLI が必要です。
+- D2 のアニメーションはまだアルファ機能のため、`@d2lang/d2` のバージョンは `package.json` で厳密なバージョン（`0.4.0`）に固定しています。
 - 日本語など非ラテン文字はシステムフォントを使用するため、PNG や GIF の書き出しはマシンによってわずかに異なる場合があります。
 - 言語判定はヒューリスティックです：ラテン文字の言語は既定で `en`、ロシア語以外のキリル文字は `ru`、仮名のない日本語は中国語と判定されます。必要に応じて `vars.d2-config.data.lang` か `--lang` で指定してください。
 - 署名フォントのプリセットは中国語・英語・日本語・韓国語に対応し、その他の文字はシステムフォントにフォールバックします。

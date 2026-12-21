@@ -55,7 +55,7 @@ vars: {
       AB4: "#6772E5"
       AB5: "#E6EBF1"
     }
-    title: Enterprise Order & Payment Sequence Diagram
+    title: Enterprise Order & Payment Sequence
     description: Client submits an order, OrderService orchestrates the trade core, persists state, returns the result and syncs ERP asynchronously
     data: {
       root: "Enterprise Order & Payment Sequence|Client request → OrderService orchestration → Core trade processing → Persist state, return result, async ERP sync"
@@ -267,6 +267,5 @@ deliver: "Phase 3 · State Persistence & Result Delivery" {
   class: seq_group
   order_svc.active -> state_svc: "13. Update order to [Paid / Awaiting Fulfillment]" {class: seq_req}
   order_svc.active -> caller: "14. Return order details / SSE progress notification" {class: seq_res}
-  caller."Supports subscribing to the SSE stream for live inventory-lock and payment progress"
   order_svc.active -> erp: "15. Async sync fulfillment order & finance entry" {class: seq_async}
 }

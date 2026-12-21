@@ -7,10 +7,10 @@
 #   - Direction is fixed to direction: down, top to bottom; do not switch back to dagre / elk (tala preserves the template's right-angle lines and dashed staff lines)
 #   - Keep the top title block (markdown, near: top-center, transparent borderless): the H1 is the diagram name (an English subtitle is optional), and the next line explains what solid/dashed lines mean
 #   - Levels: ceo_node (dark primary node) → vp_base (each center, light fill + same-hue stroke/text per business) → team_group container (light fill + dashed stroke, grid-columns: 1 stacks team cards vertically) → team_card (white rounded card)
-#   - Staff roles such as Strategy / PMO use staff_node (light gray fill + dashed stroke), connected from the CEO with dotted_line and a relationship label; direct reporting uses direct_line
+#   - Staff roles such as Strategy / PMO use staff_node (light gray fill + dashed stroke), connected from the CEO with the dashed dotted_line class and a relationship label; direct reporting uses direct_line
 #   - Give each center a different color family (blue / purple / green / amber); team_group container fill and stroke stay in the same family as the team_card strokes
 #   - vp_base labels have two lines: center name (short acronym) + owner · core responsibilities; team_card labels have two lines: team name + responsibilities / headcount
-#   - Edges express reporting/ownership only: CEO → each center, each center → its team_group; horizontal collaboration is conveyed by the dashed staff line — do not hand-write collaboration edges
+#   - Edges express reporting/ownership only: CEO → each center, each center → its team_group; staff support is conveyed by the dashed staff line (ceo → pmo) — do not hand-write collaboration edges
 #   - This template has its own dedicated styles (ceo_node / staff_node / vp_base / team_group / team_card / direct_line / dotted_line) and does not use the shared classes / theme-overrides of other templates
 
 vars: {
@@ -21,7 +21,7 @@ vars: {
     title: Corporate Organization Chart
     description: The CEO directly manages four centers — Engineering, Product Design, Commercial Operations, and Corporate Functions — with Strategy & PMO as staff support
     data: {
-      root: "Corporate Organization Chart|The CEO directly manages four centers, with Strategy & PMO as staff support; solid lines are direct reporting, dashed lines are staff and cross-functional collaboration"
+      root: "Corporate Organization Chart|The CEO directly manages four centers, with Strategy & PMO as staff support; solid lines are direct reporting, dashed lines are staff support"
     }
   }
 }
@@ -29,8 +29,8 @@ vars: {
 direction: down
 
 title: ||md
-  # Corporate Organization Chart (Corporate Org)
-  Solid lines: direct reporting  |  Dashed lines: staff & cross-functional collaboration
+  # Corporate Organization Chart
+  Solid lines: direct reporting  |  Dashed lines: staff support
 || {
   near: top-center
   style: {
@@ -158,7 +158,7 @@ coo: "Commercial Operations Center (COO)\nPeter Zhao · Growth & Customer Succes
   }
 }
 
-cfo: "Corporate Functions Center (CFO / CHO)\nGrace Liu · People, Finance & Compliance" {
+cfo: "Corporate Functions Center (CFO / CHRO)\nGrace Liu · People, Finance & Compliance" {
   class: vp_base
   style: {
     fill: "#FFFBEB"
@@ -194,8 +194,8 @@ biz_teams: {
   style.stroke: "#A7F3D0"
 
   mkt: "Marketing & Brand\nPR / Lead Generation · 12 people" {class: team_card; style.stroke: "#6EE7B7"}
-  sales: "Enterprise Sales\nKA / Channel Expansion · 22 people" {class: team_card; style.stroke: "#6EE7B7"}
-  cs: "Customer Success\nDelivery / After-sales · 16 people" {class: team_card; style.stroke: "#6EE7B7"}
+  sales: "Enterprise Sales\nKey Accounts / Channels · 22 people" {class: team_card; style.stroke: "#6EE7B7"}
+  cs: "Customer Success\nDelivery / Customer Support · 16 people" {class: team_card; style.stroke: "#6EE7B7"}
 }
 
 corp_teams: {
@@ -203,7 +203,7 @@ corp_teams: {
   style.fill: "#FFFDF5"
   style.stroke: "#FDE68A"
 
-  hr: "Human Resources\nRecruiting / HRBP / Comp · 8 people" {class: team_card; style.stroke: "#FCD34D"}
+  hr: "Human Resources\nHR Business Partner / Compensation · 8 people" {class: team_card; style.stroke: "#FCD34D"}
   finance: "Finance & Legal\nAccounting / Risk & Compliance · 7 people" {class: team_card; style.stroke: "#FCD34D"}
   admin: "Admin & Procurement\nOffice / Asset Management · 5 people" {class: team_card; style.stroke: "#FCD34D"}
 }

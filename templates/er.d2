@@ -3,11 +3,11 @@
 # Use for: database design reviews, ORM model walkthroughs, reverse-engineering a data model from schema/migration, API data structure documentation
 # Budget: 3–8 tables, 3–8 fields per table (list only primary keys, foreign keys, and the most meaningful fields)
 # Adaptation rules:
-#   - Follow the arka ER sample style exactly: do not use the shared style block of other templates (no top-level style / theme-overrides / shared classes)
+#   - Follow the style documented under "ER diagram (er)" in references/templates.md exactly: do not use the shared style block of other templates (no top-level style / theme-overrides / shared classes)
 #   - Use shape: sql-table for tables (new syntax; the old sql_table is deprecated); write fields as "field_name: type"
 #   - Use {constraint: primary-key | foreign-key | unique} (new syntax; underscore variants are deprecated)
-#   - Give each table one of tableBlue / tableGreen / tablePurple; the build restyles them after the reference sample: light header + white rounded body + 2px colored border + light gray dividers + black text
-#     Cycle blue → green → purple in table order (or business flow order) so adjacent tables differ in color; use only these three colors from the reference sample, do not add orange/cyan etc.
+#   - Give each table one of tableBlue / tableGreen / tablePurple; the build restyles them to match the reference style: light header + white rounded body + 2px colored border + light gray dividers + black text
+#     Cycle blue → green → purple in table order (or business flow order) so adjacent tables differ in color; use only these three colors from the reference style, do not add orange/cyan etc.
 #   - Tables must keep a light body + dark text: do not give tables a dark style.fill; page border presets (including the dark neon card) only redraw the outer border of tables,
 #     while header, divider, and text colors stay unchanged so dark-on-dark text never becomes unreadable (this also holds in sketch mode)
 #   - Relationship lines go from a foreign key field to the referenced primary key field: orders.user_id -> users.id

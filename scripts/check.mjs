@@ -13,46 +13,84 @@
 // Usage: node scripts/check.mjs <page.html> [--out <dir>] [--screenshot <png>] [--board <n>]
 //                               [--chrome <path>] [--wait <ms>] [--anim]
 // Requires Node 22+ (built-in WebSocket and fetch) and a local Chrome / Edge / Chromium.
-import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, writeFileSync, statSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync, statSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const USAGE = 'Usage: node scripts/check.mjs <page.html> [--out <dir>] [--screenshot <png>] [--board <n>] [--chrome <path>] [--wait <ms>] [--anim]';
+const VALUE_FLAGS = new Set(['out', 'screenshot', 'board', 'chrome', 'wait']);
+const BOOLEAN_FLAGS = new Set(['anim', 'help']);
+
+function usageError(message) {
+  console.error(message);
+  console.error(USAGE);
+  process.exit(2);
+}
 
 function parseArgs(argv) {
   const positional = [];
   const flags = {};
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg.startsWith('--')) {
-      const key = arg.slice(2);
-      const next = argv[i + 1];
-      if (next === undefined || next.startsWith('--')) flags[key] = true;
-      else { flags[key] = next; i += 1; }
-    } else positional.push(arg);
+    if (arg === '-' || !arg.startsWith('-')) { positional.push(arg); continue; }
+    if (!arg.startsWith('--')) usageError(`Unknown option: ${arg}`);
+    const eq = arg.indexOf('=');
+    const key = eq === -1 ? arg.slice(2) : arg.slice(2, eq);
+    const inline = eq === -1 ? undefined : arg.slice(eq + 1);
+    if (BOOLEAN_FLAGS.has(key)) {
+      if (inline !== undefined) usageError(`Option --${key} does not take a value`);
+      flags[key] = true;
+    } else if (VALUE_FLAGS.has(key)) {
+      let value = inline;
+      if (value === undefined) {
+        value = argv[i + 1];
+        if (value === undefined || value.startsWith('--')) usageError(`Missing value for --${key}`);
+        i += 1;
+      }
+      if (value === '') usageError(`Missing value for --${key}`);
+      flags[key] = value;
+    } else {
+      usageError(`Unknown option: ${arg}`);
+    }
   }
   return { positional, flags };
 }
 
 const { positional, flags } = parseArgs(process.argv.slice(2));
-const pageArg = positional[0];
-if (!pageArg || flags.help) {
-  console.error('Usage: node scripts/check.mjs <page.html> [--out <dir>] [--screenshot <png>] [--board <n>] [--chrome <path>] [--wait <ms>] [--anim]');
-  process.exit(flags.help ? 0 : 2);
+if (flags.help) {
+  console.log(USAGE);
+  process.exit(0);
 }
+if (positional.length !== 1) {
+  usageError(positional.length < 1 ? 'Expected <page.html>' : `Unexpected argument: ${positional[1]}`);
+}
+const pageArg = positional[0];
 const pagePath = path.resolve(pageArg);
 if (!existsSync(pagePath)) {
   console.error(`Page not found: ${pagePath}`);
   process.exit(2);
 }
-const outDir = typeof flags.out === 'string' ? path.resolve(flags.out) : null;
-const screenshotPath = typeof flags.screenshot === 'string' ? path.resolve(flags.screenshot) : null;
+const outDir = flags.out !== undefined ? path.resolve(flags.out) : null;
+const screenshotPath = flags.screenshot !== undefined ? path.resolve(flags.screenshot) : null;
 const boardParam = flags.board !== undefined ? String(flags.board) : null;
-const waitMs = Number(flags['wait'] ?? 90000);
+let waitMs = 90000;
+if (flags.wait !== undefined) {
+  if (!/^\d+$/.test(flags.wait) || !Number.isSafeInteger(Number(flags.wait)) || Number(flags.wait) <= 0) {
+    usageError(`--wait must be a positive integer (milliseconds) (got "${flags.wait}")`);
+  }
+  waitMs = Number(flags.wait);
+}
 const saveAnim = Boolean(flags.anim);
+let explicitChrome = null;
+if (flags.chrome !== undefined) {
+  explicitChrome = path.resolve(flags.chrome);
+  if (!existsSync(explicitChrome)) usageError(`Chrome not found: ${explicitChrome}`);
+}
 
 function findChrome() {
-  const explicit = flags.chrome || process.env.CHROME_PATH || process.env.BROWSER_PATH;
+  const explicit = explicitChrome || process.env.CHROME_PATH || process.env.BROWSER_PATH;
   if (explicit && existsSync(explicit)) return explicit;
   const home = os.homedir();
   const candidates = [];
@@ -112,6 +150,16 @@ function parseStoredZip(buffer) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Bound every CDP round trip so a hung browser cannot block the self-test forever.
+const CDP_TIMEOUT_MS = 60000;
+const withTimeout = (promise, ms, label) => {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms} ms`)), ms); }),
+  ]).finally(() => clearTimeout(timer));
+};
+
 (async () => {
   if (typeof WebSocket === 'undefined' || typeof fetch === 'undefined') {
     throw new Error(`Node 22 or newer is required (current: ${process.version})`);
@@ -156,11 +204,16 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
         logs.push(`exception: ${d.exception?.description || d.text}`);
       }
     };
-    const send = (method, params = {}) => new Promise((resolve) => {
+    ws.onclose = () => {
+      for (const resolve of pending.values()) resolve({ result: { exceptionDetails: { text: 'browser connection closed' } } });
+      pending.clear();
+    };
+    const send = (method, params = {}, timeoutMs = CDP_TIMEOUT_MS) => {
       const id = ++nextId;
-      pending.set(id, resolve);
+      const reply = new Promise((resolve) => { pending.set(id, resolve); });
       ws.send(JSON.stringify({ id, method, params }));
-    });
+      return withTimeout(reply, timeoutMs, `CDP ${method}`);
+    };
     const evaluate = async (expression) => {
       const res = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
       if (res.result?.exceptionDetails) {
@@ -189,10 +242,12 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     if (selftest.startsWith('SELFTEST FAILED')) throw new Error(`Page self-test failed: ${selftest}`);
 
     // #selftest is written to the DOM before the per-board PNG / ZIP base64 dumps; wait for them all, or --out misses PNGs and the PNG ZIP.
+    const problems = [];
     const boardTotal = await evaluate(`JSON.parse(document.getElementById('payload').textContent).boards.length`);
     const dumpsDeadline = Date.now() + 60000;
+    let dumpsReady = false;
     while (Date.now() < dumpsDeadline) {
-      const dumpsReady = await evaluate(`(() => {
+      dumpsReady = await evaluate(`(() => {
         const pngs = [...document.querySelectorAll('pre[id^="selftest-png-"]')];
         return pngs.length === ${boardTotal}
           && pngs.every((el) => el.textContent.length > 0)
@@ -202,6 +257,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
       if (dumpsReady) break;
       await sleep(250);
     }
+    if (!dumpsReady) problems.push('timed out waiting for the per-board PNG / ZIP export dumps (60s)');
 
     const state = await evaluate(`(() => {
       const payload = JSON.parse(document.getElementById('payload').textContent);
@@ -224,7 +280,6 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     })()`);
 
     const initialMode = (selftest.match(/initial=(\w+)/) || [])[1] || 'unknown';
-    const problems = [];
     if (!/ready=true/.test(selftest)) problems.push('animated-mode player is not ready (timeline animation count differs from board count)');
     const playMatch = selftest.match(/play:(\d+)->(\d+)@board(\d+)@playing(\w+)/);
     if (!playMatch) problems.push('missing playback-advance record');
@@ -285,26 +340,49 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     else if (titleMatch[1] === 'fail') problems.push(`in-diagram title hide / restore did not propagate to page / export (${titleMatch[2]})`);
     if (logs.length) problems.push(`page errors: ${logs.join(' | ')}`);
 
+    // Verify every export dump arrived before writing or reporting counts.
+    const pngDumps = state.slugs.map((slug, index) => ({ slug, b64: state.png[`selftest-png-${index}`] || '' }));
+    const missingPngs = pngDumps.filter((item) => !item.b64);
+    if (missingPngs.length) problems.push(`missing PNG export dump for ${missingPngs.length} of ${pngDumps.length} board(s): ${missingPngs.map((item) => item.slug).join(', ')}`);
+    let svgZipFiles = [];
+    if (state.zipSvg) {
+      try {
+        svgZipFiles = parseStoredZip(Buffer.from(state.zipSvg, 'base64'));
+      } catch (error) {
+        problems.push(`exported SVG ZIP could not be read: ${error.message}`);
+      }
+    }
+    if (!svgZipFiles.length) problems.push('missing exported SVG ZIP dump');
+    if (!state.zipPng || !state.slugs.length) problems.push('missing exported PNG ZIP dump');
+
+    const written = [];
     if (outDir) {
       mkdirSync(outDir, { recursive: true });
-      let index = 0;
-      for (const slug of state.slugs) {
-        const b64 = state.png[`selftest-png-${index}`];
-        if (b64) writeFileSync(path.join(outDir, `${slug}.png`), Buffer.from(b64, 'base64'));
-        index += 1;
+      for (const { slug, b64 } of pngDumps) {
+        if (!b64) continue;
+        const file = path.join(outDir, `${slug}.png`);
+        writeFileSync(file, Buffer.from(b64, 'base64'));
+        written.push(file);
       }
-      if (state.zipSvg) {
-        for (const file of parseStoredZip(Buffer.from(state.zipSvg, 'base64'))) {
-          writeFileSync(path.join(outDir, file.name), file.data);
-        }
+      for (const file of svgZipFiles) {
+        const target = path.join(outDir, file.name);
+        writeFileSync(target, file.data);
+        written.push(target);
       }
       if (state.zipPng && state.slugs.length) {
-        writeFileSync(path.join(outDir, 'all-boards@2x.zip'), Buffer.from(state.zipPng, 'base64'));
+        const target = path.join(outDir, 'all-boards@2x.zip');
+        writeFileSync(target, Buffer.from(state.zipPng, 'base64'));
+        written.push(target);
       }
       if (saveAnim && state.animatedFile) {
         const name = pagePath.split(path.sep).pop().replace(/\.html?$/i, '');
-        writeFileSync(path.join(outDir, `${name}-animated.svg`), state.animatedFile);
+        const target = path.join(outDir, `${name}-animated.svg`);
+        writeFileSync(target, state.animatedFile);
+        written.push(target);
       }
+      const expectedFiles = pngDumps.length + svgZipFiles.length + (state.zipPng && state.slugs.length ? 1 : 0) + (saveAnim && state.animatedFile ? 1 : 0);
+      const allWritten = written.length === expectedFiles && written.every((file) => existsSync(file) && statSync(file).size > 0);
+      if (!allWritten) problems.push(`wrote ${written.length} of ${expectedFiles} expected file(s) to ${outDir}; some exports are missing or empty`);
     }
     if (saveAnim && !state.animatedFile) console.log('  Note: the page has no animated SVG; ignoring --anim');
 
@@ -323,8 +401,8 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     console.log(`  Page state: button=${state.play} current tab=${state.tab} page=${state.counter} animations=${state.anims}`);
     const titleState = (selftest.match(/title:(ok|fail|none)(?:\(([^)]*)\))?/) || [])[1];
     if (titleState) console.log(`  In-diagram title: ${titleState === 'none' ? 'none (no toggle shown)' : `hideable, hide / restore check ${titleState === 'ok' ? 'passed' : 'failed'}`}`);
-    if (state.zoom) console.log(`  Fit-width zoom: ${state.zoom} (measured at 1440x1000; text is hard to read below 45%)`);
-    if (outDir) console.log(`  Exported: ${outDir} (${state.slugs.length} PNG + SVG, ${saveAnim && state.animatedFile ? 'including animated SVG, ' : ''}all-boards@2x.zip)`);
+    if (state.zoom) console.log(`  Fit-width zoom: ${state.zoom} (measured at a 1440px-wide viewport; text is hard to read below 45%)`);
+    if (outDir) console.log(`  Exported: ${outDir} (${written.length} files: ${state.slugs.length} PNG + SVG, ${saveAnim && state.animatedFile ? 'including animated SVG, ' : ''}all-boards@2x.zip)`);
     if (screenshotPath) console.log(`  Screenshot: ${screenshotPath} (${statSync(screenshotPath).size} bytes)`);
     if (problems.length) {
       for (const p of problems) console.error(`  - ${p}`);
@@ -335,7 +413,19 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     exitCode = 1;
   } finally {
     try { ws?.close(); } catch { /* ignore */ }
-    try { child.kill(); } catch { /* ignore */ }
+    try {
+      if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+      else child.kill();
+    } catch { /* ignore */ }
+    // Remove the temporary Chrome profile; on Windows retry while the killed browser releases its file locks.
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      try {
+        rmSync(profileDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+        break;
+      } catch {
+        await sleep(300);
+      }
+    }
   }
   process.exit(exitCode);
 })();

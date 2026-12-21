@@ -3,12 +3,32 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Portable Agent Skills skill for Claude Code, OpenAI Codex, Cursor, Qoder, TRAE, DeepSeek Harness (dsh), OpenCode, Gemini CLI, GitHub Copilot and other harnesses: render one D2 diagram (13 scenario templates) into a self-contained offline HTML page with SVG/PNG export; the page embeds static and animated diagrams in SVG and Sketch renderers, opens static SVG by default and can switch mode (A), renderer (R), canvas background (B), node border style (O), edit text (E), title (T) and zoom (Z) in place; --animated opens the animated diagram by default",
+  "description": "Portable Agent Skill that turns a codebase, document or system description into one D2 diagram (13 scenario templates), delivered as a self-contained offline HTML page with SVG / PNG / WebP / JPG / animated SVG / GIF / ZIP export.",
+  "keywords": [
+    "agent-skills",
+    "claude-code",
+    "d2",
+    "diagram",
+    "architecture-diagram",
+    "wasm"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/417294448/d2graph-skill#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/417294448/d2graph-skill.git"
+  },
+  "bugs": {
+    "url": "https://github.com/417294448/d2graph-skill/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "install-skill": "node scripts/install.mjs",
     "package:zip": "node scripts/package.mjs"
   },
   "dependencies": {
-    "@d2lang/d2": "^0.4.0"
+    "@d2lang/d2": "0.4.0"
   }
 }

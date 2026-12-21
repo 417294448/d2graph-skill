@@ -25,10 +25,14 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     const takeValue = () => {
-      if (arg.includes('=')) return arg.slice(arg.indexOf('=') + 1);
-      const value = argv[i + 1];
-      if (value === undefined || value.startsWith('--')) fail(`Missing value for ${arg}`);
-      i += 1;
+      let value;
+      if (arg.includes('=')) value = arg.slice(arg.indexOf('=') + 1);
+      else {
+        value = argv[i + 1];
+        if (value === undefined || value.startsWith('--')) fail(`Missing value for ${arg}`);
+        i += 1;
+      }
+      if (value === '') fail(`Missing value for ${arg}`);
       return value;
     };
     if (arg === '--help' || arg === '-h') opts.help = true;
@@ -136,4 +140,9 @@ function main() {
   console.log(`  SHA-256: ${checksum}`);
 }
 
-main();
+try {
+  main();
+} catch (error) {
+  console.error(`Error: ${error.message}`);
+  process.exit(1);
+}

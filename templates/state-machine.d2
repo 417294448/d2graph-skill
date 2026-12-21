@@ -8,9 +8,9 @@
 #   - Always use the black start and black end: begin: "" {class: start_dot; width: 18; height: 18}, end: "" {class: end_dot; width: 20; height: 20};
 #     connect the black start to the first business state with main (label the triggering event, e.g. "Place order", "Device admitted"), and connect the last business state to the black end with main (e.g. "Process ended", "Retired")
 #   - Business states use the default rectangle; the core state uses class: core; do not attach class: start to business states (the start oval belongs only to other templates' shared styles and is no longer used here)
-#   - Every transition carries an event label (e.g. "Payment succeeded", "Timeout 30 min"), starting with a verb, ≤ 8 CJK or about 16 Latin characters
+#   - Every transition carries an event or condition label (e.g. "Payment received", "Timeout 30 min"), ≤ 8 CJK (about 16 Latin) characters
 #   - Use class: main for the normal happy path, class: warn for exception/cancellation paths, class: async for automatic/timed triggers
-#   - State keys use English (pending, paid) and labels use English; when there are multiple terminal business states, connect all of them into the same black end node with main
+#   - State keys use English (pending, paid) and labels follow the language of the request; when there are multiple terminal business states, connect all of them into the same black end node with main
 
 vars: {
   d2-config: {
@@ -22,7 +22,7 @@ vars: {
     title: Order State Transitions
     description: Order states from creation to completion and the events that trigger them
     data: {
-      root: "Order State Machine|Main path: Pending Payment → Paid → Shipped → Completed; timeout or user action can move to Cancelled, and after-sales moves to Refunding"
+      root: "Order State Machine|Main path: Pending Payment → Paid → Shipped → Completed; timeout or user action can move to Cancelled, and a return refund moves to Refunding"
     }
   }
 }
@@ -34,7 +34,7 @@ style: {
   border-radius: 12
 }
 
-# ---- Unified styles (shared by all templates, keep unchanged) ----
+# ---- Unified styles (shared by templates/state-machine.d2, templates/sequence.d2 and examples/single-arch.d2, keep unchanged) ----
 classes: {
   actor: {shape: person; style: {fill: "#E6EBF1"; stroke-width: 0; border-radius: 20; font-color: "#525F7F"}}
   entry: {style: {fill: "#FFFFFF"; stroke-width: 0; border-radius: 6; shadow: true; font-color: "#6772E5"}}
@@ -73,16 +73,16 @@ end: "" {class: end_dot; width: 20; height: 20}
 
 begin -> init: Place order {class: main}
 init -> pending: Submit {class: main}
-pending -> paid: Payment succeeded {class: main}
+pending -> paid: Payment received {class: main}
 pending -> cancelled: Timeout 30 min {class: async}
 pending -> cancelled: User cancels {class: warn}
 paid -> shipped: Warehouse ships {class: main}
 paid -> refunding: Request refund {class: warn}
-shipped -> completed: Confirm receipt {class: main}
-shipped -> completed: Auto-confirm in 7 days {class: async}
-completed -> refunding: After-sales refund {class: warn}
-refunding -> refunded: Refund received
-refunding -> paid: Withdraw request {class: async}
+shipped -> completed: Confirm delivery {class: main}
+shipped -> completed: Auto-confirm 7d {class: async}
+completed -> refunding: Return refund {class: warn}
+refunding -> refunded: Refund received {class: main}
+refunding -> paid: Withdraw request {class: warn}
 
 completed -> end: Order completed {class: main}
 cancelled -> end: Process ended {class: main}

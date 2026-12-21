@@ -204,6 +204,7 @@ classes: {
 
   decision_node: {
     shape: diamond
+    label.near: center-center
     width: 216
     height: 116
     style: {
@@ -270,7 +271,7 @@ flow: {
     apply: "経費精算申請書\n用途・金額・領収書" {class: step_node}
     dept_review: "上長による内容確認\n業務の必要性を審査" {class: step_node}
     budget_gate: "部門予算は\n十分か?" {class: decision_node}
-    budget_fix: "予算超過のため\n申請内容を修正" {class: warn_node}
+    budget_fix: "予算に収まるよう\n申請内容を修正" {class: warn_node}
 
     start -> apply: {class: main_line}
     apply -> dept_review: "上長へ提出" {class: main_line}
@@ -283,15 +284,15 @@ flow: {
     class: stage_2
 
     receipt_check: "領収書・証憑を確認\n金額と日付を照合" {class: step_node; style.stroke: "#3B82F6"}
-    amount_gate: "精算金額は\n5万円超?" {class: decision_node}
+    amount_gate: "承認上限を\n超える?" {class: decision_node}
     mgr_approve: "通常承認\n部長が決裁" {class: step_node; style.stroke: "#3B82F6"}
-    exec_approve: "高額連携承認\n役員・経理が確認" {class: core_node}
-    approve_gate: "最終承認は\n完了した?" {class: decision_node}
+    exec_approve: "高額承認\n役員・経理の合議" {class: core_node}
+    approve_gate: "最終承認は\n完了したか?" {class: decision_node}
     rejected: "却下 · 終了" {class: closed_node}
 
     receipt_check -> amount_gate: "証憑を提出" {class: main_line}
-    amount_gate -> mgr_approve: "No: 5万円以下" {class: main_line}
-    amount_gate -> exec_approve: "Yes: 5万円超" {class: branch_line}
+    amount_gate -> mgr_approve: "No: 上限以内" {class: main_line}
+    amount_gate -> exec_approve: "Yes: 上限超過" {class: branch_line}
     mgr_approve -> approve_gate: {class: main_line}
     exec_approve -> approve_gate: {class: branch_line}
     approve_gate -> rejected: "No: 却下" {class: reject_line}
@@ -303,8 +304,8 @@ flow: {
     entry_doc: "仕訳伝票を作成\n勘定科目を設定" {class: doc_node}
     pay_register: "支払予定に登録\n振込先を確認" {class: step_node; style.stroke: "#0D9488"}
     acc_review: "証憑と税区分を確認\n不備がないか点検" {class: step_node; style.stroke: "#0D9488"}
-    review_gate: "経理チェック\n合格?" {class: decision_node}
-    fix_handle: "不足書類を依頼\n再提出を待つ" {class: warn_node}
+    review_gate: "経理チェックで\n問題なし?" {class: decision_node}
+    fix_handle: "不足書類の提出を依頼\n再提出を待つ" {class: warn_node}
 
     entry_doc -> pay_register: "仕訳を起票" {class: main_line}
     pay_register -> acc_review: "支払情報を連携" {class: main_line}
@@ -316,10 +317,10 @@ flow: {
   p4: "04 · 支払実行と記録保管" {
     class: stage_4
 
-    reconcile: "三者照合\n申請・証憑・仕訳" {class: core_node; style.fill: "#ECFDF5"; style.stroke: "#059669"; style.font-color: "#065F46"}
+    reconcile: "三者照合\n申請・証憑・仕訳" {class: core_node}
     match_gate: "照合結果は\n一致した?" {class: decision_node}
     dispute: "差異を調査\n追加書類を依頼" {class: warn_node}
-    pay_exec: "経費を振込支払\n銀行オンライン決済" {class: step_node; style.stroke: "#059669"}
+    pay_exec: "経費を振込で支払\nオンラインバンキングで決済" {class: step_node; style.stroke: "#059669"}
     done: "記録保管 · 完了" {class: end_node}
 
     reconcile -> match_gate: "経理が確認" {class: main_line}

@@ -61,10 +61,12 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the community leaders responsible for enforcement through GitHub's
-private vulnerability reporting on this repository (Security tab, "Report a
-vulnerability"), or by contacting the repository owner through their GitHub
-profile. All complaints will be reviewed and investigated promptly and fairly.
+reported privately to the community leaders responsible for enforcement by
+contacting the repository owner through the contact options on their GitHub
+profile (https://github.com/417294448). Please do not use public issues or the
+security advisory form for conduct reports; that form is reserved for security
+vulnerabilities (see SECURITY.md). All complaints will be reviewed and
+investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the
 reporter of any incident.

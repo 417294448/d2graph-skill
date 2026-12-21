@@ -6,7 +6,7 @@
 //   docs/samples/cards/<id>.png       README card: 16:10 crop of the most striking region (the hero keeps the whole diagram)
 //   docs/samples/cards/<id>-dark.png  the same card on the Night canvas, for <picture> in dark mode
 // Samples with dark: false skip the Night card: that palette leaves their connector label pills dark-on-dark.
-// Usage: node scripts/samples.mjs [--only <id>[,<id>]] [--chrome <path>]
+// Usage: node scripts/samples.mjs [--only <id>[,<id>]] [--chrome <path>] [--help]
 // Requires Node 22+ (built-in WebSocket and fetch) and a local Chrome / Edge / Chromium.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -42,14 +42,40 @@ const CROP_ASPECT = 16 / 10;
 const CARD_MAX_WIDTH = 1000;
 const HERO_MAX_WIDTH = 1800;
 
+const USAGE = 'Usage: node scripts/samples.mjs [--only <id>[,<id>]] [--chrome <path>] [--help]';
+const VALUE_FLAGS = new Set(['only', 'chrome']);
+const BOOLEAN_FLAGS = new Set(['help']);
+
+function fail(message) {
+  console.error(`Error: ${message}`);
+  console.error(USAGE);
+  process.exit(2);
+}
+
 function parseArgs(argv) {
   const flags = {};
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (!arg.startsWith('--')) continue;
-    const next = argv[i + 1];
-    if (next === undefined || next.startsWith('--')) flags[arg.slice(2)] = true;
-    else { flags[arg.slice(2)] = next; i += 1; }
+    if (arg === '-' || !arg.startsWith('-')) fail(`Unexpected argument: ${arg}`);
+    if (!arg.startsWith('--')) fail(`Unknown option: ${arg}`);
+    const eq = arg.indexOf('=');
+    const key = eq === -1 ? arg.slice(2) : arg.slice(2, eq);
+    const inline = eq === -1 ? undefined : arg.slice(eq + 1);
+    if (BOOLEAN_FLAGS.has(key)) {
+      if (inline !== undefined) fail(`Option --${key} does not take a value`);
+      flags[key] = true;
+    } else if (VALUE_FLAGS.has(key)) {
+      let value = inline;
+      if (value === undefined) {
+        value = argv[i + 1];
+        if (value === undefined || value.startsWith('--')) fail(`Missing value for --${key}`);
+        i += 1;
+      }
+      if (value === '') fail(`Missing value for --${key}`);
+      flags[key] = value;
+    } else {
+      fail(`Unknown option: ${arg}`);
+    }
   }
   return { flags };
 }
@@ -146,7 +172,11 @@ const inPage = async ({ crop, hero, previewBox, cropWidth, cropAspect, cardMax, 
 };
 
 const { flags } = parseArgs(process.argv.slice(2));
-const only = typeof flags.only === 'string' ? new Set(flags.only.split(',').map((id) => id.trim()).filter(Boolean)) : null;
+if (flags.help) {
+  console.log(USAGE);
+  process.exit(0);
+}
+const only = flags.only !== undefined ? new Set(flags.only.split(',').map((id) => id.trim()).filter(Boolean)) : null;
 const samples = only ? SAMPLES.filter((sample) => only.has(sample.id)) : SAMPLES;
 if (!samples.length) {
   console.error(`No sample matches --only; available: ${SAMPLES.map((sample) => sample.id).join(', ')}`);
@@ -156,7 +186,9 @@ if (typeof WebSocket === 'undefined' || typeof fetch === 'undefined') {
   console.error(`Node 22 or newer is required (current: ${process.version})`);
   process.exit(2);
 }
-const chromePath = findChrome(typeof flags.chrome === 'string' ? flags.chrome : process.env.CHROME_PATH);
+const explicitChrome = flags.chrome !== undefined ? path.resolve(flags.chrome) : process.env.CHROME_PATH;
+if (flags.chrome !== undefined && !existsSync(explicitChrome)) fail(`Chrome not found: ${explicitChrome}`);
+const chromePath = findChrome(explicitChrome);
 if (!chromePath) {
   console.error('Chrome / Edge not found; pass --chrome <path> or set CHROME_PATH');
   process.exit(2);

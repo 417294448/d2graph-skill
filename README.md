@@ -16,7 +16,7 @@ English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국�
 
 </div>
 
-`d2graph-skill` is a portable [Agent Skills](https://agentskills.io) skill for [Claude Code](https://claude.com/claude-code), [OpenAI Codex](https://developers.openai.com/codex/), [Cursor](https://cursor.com), [Qoder](https://qoder.com), [TRAE](https://www.trae.ai) and coding-agent harnesses such as [DeepSeek Harness (dsh)](https://dshai.org), OpenCode, Gemini CLI and GitHub Copilot — plus any other coding agent that loads `SKILL.md`. Describe a system in any language, or point it at a repository or a document, and it draws **one** diagram from 13 built-in scenario templates. The result is a self-contained, offline HTML page that exports SVG, PNG, WebP, JPG, animated SVG, GIF and ZIP.
+`d2graph-skill` is a portable skill that follows the [Agent Skills](https://agentskills.io) standard for [Claude Code](https://claude.com/claude-code), [OpenAI Codex](https://developers.openai.com/codex/), [Cursor](https://cursor.com), [Qoder](https://qoder.com), [TRAE](https://www.trae.ai) and coding-agent harnesses such as [DeepSeek Harness (dsh)](https://dshai.org), OpenCode, Gemini CLI and GitHub Copilot — plus any other coding agent that loads `SKILL.md`. Describe a system in any language, or point it at a repository or a document, and it draws **one** diagram from 13 built-in scenario templates. The result is a self-contained, offline HTML page that exports SVG, PNG, WebP, JPG, animated SVG and GIF (the command-line self-test can additionally save the boards as a ZIP bundle).
 
 Rendering uses [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2) (WASM); neither the native D2 CLI nor administrator rights are required. The `.d2` source is a temporary intermediate kept in the system temp directory, and the generated page is written to `.d2-page/<slug>/` in your workspace. The page embeds the `.d2` source in a read-only source panel for copying or downloading; in-page text edits are included.
 
@@ -43,9 +43,9 @@ Rendering uses [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2) (WASM); 
 - **Static and animated versions** — both embedded. The page opens static by default; switch with `A`, play or pause with `Space` / `P`, or build with `--animated` to open the animated diagram (flowing lines and icon transfer).
 - **Interactive appearance** — SVG or Sketch (hand-drawn) renderer, 9 canvas backgrounds, 9 node border styles, 6 line styles, three zoom modes, fullscreen, in-page text editing, Logo and signature branding, and an in-diagram title toggle.
 - **Four-language page UI** — switch page chrome (buttons, tooltips, hints, help, export labels) between English, Simplified Chinese, Japanese and Korean from the top bar; the diagram content itself is not translated.
-- **Exports that match the page** — SVG, PNG @1x/@2x/@3x, WebP @2x, JPG @2x, ZIP; in animated mode also animated SVG and looping GIF (composed in the browser, no native tools).
+- **Exports that match the page** — SVG, PNG @1x/@2x/@3x, WebP @2x, JPG @2x; in animated mode also animated SVG and looping GIF (composed in the browser, no native tools).
 - **Auto layout polish** — mind maps, swimlanes and layered rows are aligned, evenly spaced and re-routed automatically.
-- **Built-in self-test** — drives a headless browser through every export and mode; add `--out` or `--screenshot` to save the results to disk.
+- **Built-in self-test** — drives a headless browser through every export and mode; add `--out` or `--screenshot` to save the results to disk (`--out` writes each board's PNG and SVG plus a ZIP bundle of all boards).
 
 ## Templates
 
@@ -59,7 +59,7 @@ For help choosing a template, see [references/templates.md](references/templates
 
 ## Samples
 
-Every sample is exported from a built-in template. The hero shows the full CI/CD blueprint in the Sketch renderer; the 12 cards below crop the most distinctive part of each template. Cards tagged 日本語, 简体中文 or 한국어 use localized sample inputs. Click any image for the full-size PNG; dark mode switches the cards that support it to the Night canvas.
+The 12 cards below are exported from the built-in templates (and their localized sample inputs), each cropped to the most distinctive 16:10 region of its template; the hero is a curated CI/CD sample kept by hand in the Sketch renderer, not a template build. Cards tagged 日本語, 简体中文 or 한국어 use localized sample inputs. Click any image for a larger preview PNG (downscaled to 1200 px); dark mode switches the cards that support it to the Night canvas.
 
 <p align="center">
   <a href="docs/samples/cicd.png"><img src="docs/samples/cards/cicd.png" alt="AI model release CI/CD pipeline blueprint (Sketch renderer)" width="860"></a><br>
@@ -107,13 +107,13 @@ Every sample is exported from a built-in template. The hero shows the full CI/CD
 
 ## Installation
 
-**Requirements:** Node.js 18 or newer. The release zip already bundles `@d2lang/d2` (no `npm install`); the self-test additionally needs Node.js 22+ and a local Chrome, Edge or Chromium.
+**Requirements:** Node.js 18 or newer (CI tests Node.js 18, 22 and 24). The release zip already bundles `@d2lang/d2` (no `npm install`); the self-test additionally needs Node.js 22+ and a local Chrome, Edge or Chromium.
 
 ### Option 1: download the release zip
 
 Download [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip) from the [latest stable GitHub Release](https://github.com/417294448/d2graph-skill/releases). The archive contains the ready-to-use `d2graph-skill/` skill folder:
 
-- **Claude.ai**: upload `d2graph.zip` under **Settings → Capabilities → Skills**.
+- **Claude.ai**: upload `d2graph.zip` in Claude.ai's Skills settings; see [Use Skills in Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude) for the current steps.
 - **Any coding agent**: extract the archive into the agent's skills directory from the table below, for example `unzip d2graph.zip -d ~/.claude/skills` creates `~/.claude/skills/d2graph-skill/`.
 - **Install the release archive to every agent at once** (run from a clone or extracted copy): `node scripts/install.mjs --from-release` downloads the latest zip and installs a self-contained copy; `--from-zip ./d2graph.zip` uses a local archive; add `--force` to replace an existing install.
 
@@ -124,6 +124,8 @@ git clone https://github.com/417294448/d2graph-skill.git
 cd d2graph-skill
 npm install
 ```
+
+`node_modules/` is not committed; `npm install` fetches `@d2lang/d2` (pinned to 0.4.0).
 
 Install the skill for your coding agents with the built-in installer:
 
@@ -170,7 +172,7 @@ Talk to your coding agent in any language. Requests for an architecture diagram,
 ```bash
 # Build: single-artboard .d2 -> single-file HTML
 # (opens static by default; add --animated to open animated;
-#  without --layout the layout-engine declared in the .d2 is used)
+#  without --layout the layout-engine declared in the .d2 is used, otherwise elk)
 node scripts/build.mjs <input.d2> <output.html>
 
 # Self-test: verifies exports, play/pause, static/animated, SVG/Sketch,
@@ -188,6 +190,8 @@ node scripts/check.mjs <output.html> --out <images-dir> --screenshot <shot.png> 
 | `build.mjs --interval <ms>` / `--duration <ms>` | Animation timing (defaults: 2600 ms / 400 ms) |
 | `check.mjs --out <dir>` | Export board PNG, SVG, animated SVG (`--anim`) and ZIP bundle to a directory |
 | `check.mjs --screenshot <file>` / `--board <n>` | Capture a page screenshot / choose the board to capture |
+| `check.mjs --chrome <path>` | Browser executable for the self-test (also `CHROME_PATH` or `BROWSER_PATH`; otherwise Chrome, Edge or Chromium is auto-detected) |
+| `check.mjs --wait <ms>` | Timeout for the in-page self-test result (default 90000 ms) |
 
 Try it:
 
@@ -217,19 +221,19 @@ Sample sources in several languages live in [`examples/i18n/`](examples/i18n/).
 - Node border styles (`O`): `Card`, `White card`, `Neon`, `Flat`, `Outline`, `Stacked`, `Wireframe`, `Blueprint`, `Draft`.
 - Renderer (`R`): `SVG` or `Sketch`. Both are pre-rendered at build time, switching is instant, and exports follow the current choice (Sketch files use a `-sketch` suffix).
 - Line styles (`L`): `Original`, `Solid`, `Dashed`, `Dotted`, `Main path`, `Round`. Exports follow.
-- Branding (toolbar `Branding`): upload a Logo (fitted within 150×40) and enter a signature (20px, 15 font styles covering Chinese, Japanese, Korean and English with Windows and macOS system font stacks), each pinned to a corner. Exports include them; settings are stored in localStorage.
-- In-diagram title toggle (toolbar `Title`, or `T`; `?title=0` in the URL opens it hidden): hides the template's title block and legend and trims the blank space, consistently across the page and every export. Not shown for templates without an in-diagram title (ER diagram, mind map, state machine).
+- Branding (dock `Branding`): upload a Logo (fitted within 150×40) and enter a signature (20px, 15 font styles covering Chinese, Japanese, Korean and English with Windows and macOS system font stacks), each pinned to a corner. Exports include them; settings are stored in localStorage.
+- In-diagram title toggle (dock `Title`, or `T`; `?title=0` in the URL opens it hidden): hides the template's title block and legend and trims the blank space, consistently across the page and every export. Not shown for templates without an in-diagram title (ER diagram, mind map, state machine).
 - Text editing (`E` or double-click a label): edit node and connection text in place. Changes live in memory only and are lost on refresh; `Copy` or `Download .d2` in the source panel includes them.
 - Export groups: `Vector` (SVG), `Raster` (PNG @1x/@2x/@3x, WebP @2x, JPG @2x) and `Animated` (Animated SVG, GIF; animated mode only, longest side 2400px for large boards, about 8 fps).
-- Bottom dock: `Play` (animated mode) | `Static` / `Animated` | `Background`, `Border`, `Lines`, `Renderer`, `Edit text`, `Title`, `Branding` | `Fit width`, `Fit window`, `Actual size`, `Fullscreen`. Press `?` for the shortcut sheet; on phones the panels become bottom sheets.
-- A `D2 source` panel at the bottom with `Copy` and `Download .d2`; the footer shows the generation time, D2 version, layout engine and a GitHub icon link to the project.
-- Light and dark themes follow the system; text contrast meets WCAG AA.
+- Bottom dock: `Play` (animated mode only) | `Static` / `Animated` | `Background`, `Border`, `Lines`, `Renderer`, `Edit text`, `Title`, `Branding` (on narrow screens these collapse into one `Appearance` button) | `View`, which opens a popover with `Fit width`, `Fit window`, `Actual size` and `Fullscreen`. Press `?` for the shortcut sheet (`A` Static/Animated, `B` Background, `O` Border, `L` Lines, `R` Renderer, `E` Edit text, `T` In-diagram title, `Z` Zoom, `F` Fullscreen, `P` / `Space` Play/Pause); on phones the panels become bottom sheets.
+- A `D2 source` panel at the bottom with `Copy` and `Download .d2`; the footer shows the generation time (localized, with time zone), D2 version, layout engine and a GitHub icon link to the project.
+- Light and dark themes follow the system; the UI text colors are chosen for WCAG AA contrast on the default light paper and canvas.
 
 ## Project layout
 
 ```text
 SKILL.md                    skill entry point and workflow (Agent Skills standard)
-AGENTS.md                   repository guide for Codex / Cursor / Qoder / TRAE
+AGENTS.md                   repository guide for coding agents
 agents/openai.yaml          optional Codex UI metadata
 scripts/build.mjs           .d2 -> single-file HTML
 scripts/check.mjs           headless-browser self-test and image export
@@ -252,8 +256,8 @@ CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
 
 ## Limitations
 
-- Only the WASM renderer is available. Exports are SVG, animated SVG, PNG, WebP, JPG and ZIP; GIF is composited in the page (256 colors, longest side 2400px, about 8 fps), so its size and sharpness are bounded by the format. MP4, PDF and PPTX require the native D2 CLI.
-- D2 animation is still an alpha feature, so the `@d2lang/d2` version is pinned in `package-lock.json`.
+- Only the WASM renderer is available. Exports are SVG, animated SVG, PNG, WebP and JPG; GIF is composited in the page (256 colors, longest side 2400px, about 8 fps), so its size and sharpness are bounded by the format. A ZIP bundle of the boards is written only by the command-line self-test (`check.mjs --out`). MP4, PDF and PPTX require the native D2 CLI.
+- D2 animation is still an alpha feature, so `@d2lang/d2` is pinned to an exact version (`0.4.0`) in `package.json`.
 - CJK and other non-Latin text uses system fonts, so PNG and GIF exports may differ slightly between machines.
 - Language detection is heuristic: Latin-script languages default to `en`, non-Russian Cyrillic to `ru`, and kanji-only Japanese is reported as Chinese. Set `vars.d2-config.data.lang` or `--lang` when it matters.
 - Signature font presets cover Chinese, English, Japanese and Korean; other scripts use the system fallback.

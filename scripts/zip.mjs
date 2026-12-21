@@ -3,6 +3,10 @@
 // UTF-8 file names, and CRC-32 verification. ZIP64 archives are not supported.
 import zlib from 'node:zlib';
 
+// Limits for this minimal reader/writer: no ZIP64, and a single entry may not expand past 512 MB.
+const MAX_ENTRIES = 65535;
+const MAX_ENTRY_BYTES = 512 * 1024 * 1024;
+
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
   for (let n = 0; n < 256; n += 1) {
@@ -32,6 +36,9 @@ function dosDateTime(value) {
 // entries: [{ name, data?: Buffer, mtime?: Date, directory?: boolean }]
 // Directory entries are detected by a trailing slash or the directory flag.
 export function createZip(entries) {
+  if (entries.length > MAX_ENTRIES) {
+    throw new Error(`ZIP archive has ${entries.length} entries; the limit is ${MAX_ENTRIES} (ZIP64 is not supported)`);
+  }
   const localParts = [];
   const centralParts = [];
   let offset = 0;
@@ -138,6 +145,11 @@ export function readZip(input) {
     const name = buffer.toString('utf8', p + 46, p + 46 + nameLength);
     p += 46 + nameLength + extraLength + commentLength;
 
+    // Reject absolute paths and parent-directory segments so extracted entries can never escape the destination.
+    const unsafeName = name.replace(/\\/g, '/');
+    if (unsafeName.startsWith('/') || /^[A-Za-z]:/.test(unsafeName) || unsafeName.split('/').includes('..')) {
+      throw new Error(`unsafe path in archive: ${name}`);
+    }
     if (name.endsWith('/')) {
       entries.push({ name, directory: true, data: Buffer.alloc(0) });
       continue;
@@ -149,10 +161,19 @@ export function readZip(input) {
     const localExtraLength = buffer.readUInt16LE(localOffset + 28);
     const dataStart = localOffset + 30 + localNameLength + localExtraLength;
     const raw = buffer.subarray(dataStart, dataStart + compressedSize);
+    if (size > MAX_ENTRY_BYTES) throw new Error(`entry ${name} is too large (${size} bytes; limit ${MAX_ENTRY_BYTES})`);
     let data;
     if (method === 0) data = Buffer.from(raw);
-    else if (method === 8) data = zlib.inflateRawSync(raw);
-    else throw new Error(`unsupported compression method ${method} for ${name}`);
+    else if (method === 8) {
+      try {
+        data = zlib.inflateRawSync(raw, { maxOutputLength: MAX_ENTRY_BYTES });
+      } catch (error) {
+        if (error?.code === 'ERR_BUFFER_TOO_LARGE') {
+          throw new Error(`entry ${name} exceeds the ${MAX_ENTRY_BYTES}-byte decompression limit`);
+        }
+        throw new Error(`cannot inflate entry ${name}: ${error.message}`);
+      }
+    } else throw new Error(`unsupported compression method ${method} for ${name}`);
     if (data.length !== size) throw new Error(`size mismatch for ${name}`);
     if (crc32(data) !== expectedCrc) throw new Error(`checksum mismatch for ${name}`);
     entries.push({ name, directory: false, data });

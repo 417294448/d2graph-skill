@@ -16,9 +16,9 @@
 
 </div>
 
-`d2graph-skill`은 [Claude Code](https://claude.com/claude-code), [OpenAI Codex](https://developers.openai.com/codex/), [Cursor](https://cursor.com), [Qoder](https://qoder.com), [TRAE](https://www.trae.ai), [DeepSeek Harness(dsh)](https://dshai.org), OpenCode, Gemini CLI, GitHub Copilot 등 코딩 에이전트와 하네스, 그리고 `SKILL.md`를 읽는 모든 코딩 에이전트에서 사용할 수 있는 이식 가능한 [Agent Skills](https://agentskills.io) 스킬입니다. 시스템을 어떤 언어로든 설명하거나 저장소나 문서를 지정하면, 13가지 내장 시나리오 템플릿 중 하나를 골라 **한 장**의 다이어그램을 그립니다. 결과물은 자체 완결형 오프라인 HTML 페이지이며 SVG, PNG, WebP, JPG, 애니메이션 SVG, GIF, ZIP으로 내보낼 수 있습니다.
+`d2graph-skill`은 [Agent Skills](https://agentskills.io) 표준을 따르는 이식 가능한 스킬로, [Claude Code](https://claude.com/claude-code), [OpenAI Codex](https://developers.openai.com/codex/), [Cursor](https://cursor.com), [Qoder](https://qoder.com), [TRAE](https://www.trae.ai), [DeepSeek Harness(dsh)](https://dshai.org), OpenCode, Gemini CLI, GitHub Copilot 등 코딩 에이전트와 하네스, 그리고 `SKILL.md`를 읽는 모든 코딩 에이전트에서 사용할 수 있습니다. 시스템을 어떤 언어로든 설명하거나 저장소나 문서를 지정하면, 13가지 내장 시나리오 템플릿 중 하나를 골라 **한 장**의 다이어그램을 그립니다. 결과물은 자체 완결형 오프라인 HTML 페이지이며 SVG, PNG, WebP, JPG, 애니메이션 SVG, GIF로 내보낼 수 있습니다(명령줄 셀프 테스트는 모든 보드를 ZIP 번들로도 저장할 수 있습니다).
 
-렌더링에는 [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2)(WASM)를 사용하므로 네이티브 D2 CLI나 관리자 권한이 필요 없습니다. `.d2` 소스는 임시 중간 파일로 시스템 임시 디렉터리에 보관되고, 생성된 페이지는 작업 폴더의 `.d2-page/<slug>/`에 기록됩니다. 페이지에는 `.d2` 소스를 보여 주는 패널이 포함되어 있어 복사하거나 내려받을 수 있으며, 페이지 내 텍스트 편집 내용도 복사/다운로드에 반영됩니다.
+렌더링에는 [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2)(WASM)를 사용하므로 네이티브 D2 CLI나 관리자 권한이 필요 없습니다. `.d2` 소스는 임시 중간 파일로 시스템 임시 디렉터리에 보관되고, 생성된 페이지는 작업 폴더의 `.d2-page/<slug>/`에 기록됩니다. 페이지에는 `.d2` 소스를 보여 주는 읽기 전용 패널이 포함되어 있어 복사하거나 내려받을 수 있으며, 페이지 내 텍스트 편집 내용도 복사/다운로드에 반영됩니다.
 
 ## 목차
 
@@ -43,9 +43,9 @@
 - **정적·애니메이션 버전 내장**: 기본적으로 정적 버전으로 열리며 `A`로 전환, `Space` / `P`로 재생/일시정지합니다. `--animated`로 빌드하면 애니메이션 버전(선 흐름, 아이콘 이동)으로 엽니다.
 - **조작 가능한 외관**: SVG / Sketch(손그림) 렌더러, 캔버스 배경 9종, 노드 테두리 스타일 9종, 선 스타일 6종, 확대/축소 3단계, 전체 화면, 페이지 내 텍스트 편집, 로고와 서명, 다이어그램 내 제목 표시 전환.
 - **4개 언어 페이지 UI**: 상단 바에서 페이지 UI(버튼, 툴팁, 힌트, 도움말, 내보내기 라벨)를 English, 简体中文, 日本語, 한국어로 전환할 수 있습니다. 다이어그램 내용은 번역되지 않습니다.
-- **보이는 그대로 내보내기**: SVG, PNG @1x/@2x/@3x, WebP @2x, JPG @2x, ZIP. 애니메이션 모드에서는 애니메이션 SVG와 반복 GIF도 내보낼 수 있습니다(브라우저에서 프레임 단위로 합성하므로 네이티브 도구가 필요 없습니다).
+- **보이는 그대로 내보내기**: SVG, PNG @1x/@2x/@3x, WebP @2x, JPG @2x. 애니메이션 모드에서는 애니메이션 SVG와 반복 GIF도 내보낼 수 있습니다(브라우저에서 프레임 단위로 합성하므로 네이티브 도구가 필요 없습니다).
 - **자동 레이아웃 정리**: 마인드맵, 스윔레인, 계층 구조 행을 자동으로 정렬하고 간격을 고르게 하며 연결선을 다시 계산합니다.
-- **내장 셀프 테스트**: 헤드리스 브라우저로 모든 내보내기와 모드를 검증하며, `--out` 또는 `--screenshot`을 추가하면 결과를 디스크에 저장합니다.
+- **내장 셀프 테스트**: 헤드리스 브라우저로 모든 내보내기와 모드를 검증하며, `--out` 또는 `--screenshot`을 추가하면 결과를 디스크에 저장합니다(`--out`은 각 보드의 PNG와 SVG에 더해 모든 보드를 담은 ZIP 번들도 기록합니다).
 
 ## 템플릿
 
@@ -59,7 +59,7 @@
 
 ## 샘플
 
-모든 샘플은 내장 템플릿에서 내보냈습니다. 히어로는 Sketch 렌더러로 CI/CD 파이프라인 전체를 보여 주고, 아래 12개 카드는 각 템플릿의 특징을 가장 잘 드러내는 부분을 16:10으로 잘라 담았습니다. 日本語·简体中文·한국어 태그가 붙은 카드는 해당 언어의 샘플 입력을 사용합니다. 이미지를 클릭하면 원본 크기의 PNG가 열리고, 다크 모드에서는 지원되는 카드가 Night 캔버스 버전으로 바뀝니다.
+아래 12개 카드는 내장 템플릿(및 해당 현지화 샘플 입력)에서 내보낸 것으로, 각 템플릿의 특징을 가장 잘 드러내는 16:10 영역을 잘라 담았습니다. 히어로는 템플릿에서 생성한 것이 아니라 사람이 직접 관리하는 Sketch 렌더러의 엄선된 CI/CD 샘플입니다. 日本語·简体中文·한국어 태그가 붙은 카드는 해당 언어의 샘플 입력을 사용합니다. 이미지를 클릭하면 더 큰 미리보기 PNG(1200 px로 축소)가 열리고, 다크 모드에서는 지원되는 카드가 나이트(Night) 캔버스 버전으로 바뀝니다.
 
 <p align="center">
   <a href="docs/samples/cicd.png"><img src="docs/samples/cards/cicd.png" alt="AI 모델 릴리스 CI/CD 파이프라인 블루프린트(Sketch 렌더러)" width="860"></a><br>
@@ -107,15 +107,15 @@
 
 ## 설치
 
-**요구 사항**: Node.js 18 이상. 릴리스 zip에는 `@d2lang/d2`가 번들되어 있고(`npm install` 불필요), 셀프 테스트에는 Node.js 22 이상과 로컬 Chrome, Edge 또는 Chromium이 추가로 필요합니다.
+**요구 사항**: Node.js 18 이상(CI는 Node.js 18, 22, 24에서 테스트). 릴리스 zip에는 `@d2lang/d2`가 번들되어 있고(`npm install` 불필요), 셀프 테스트에는 Node.js 22 이상과 로컬 Chrome, Edge 또는 Chromium이 추가로 필요합니다.
 
 ### 방법 1: 릴리스 zip 다운로드
 
 [최신 안정 버전 GitHub Release](https://github.com/417294448/d2graph-skill/releases)에서 [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip)을 다운로드합니다. 아카이브에는 바로 쓸 수 있는 `d2graph-skill/` 스킬 폴더가 들어 있습니다:
 
-- **Claude.ai**: **Settings → Capabilities → Skills**에서 `d2graph.zip`을 업로드합니다.
+- **Claude.ai**: Claude.ai의 Skills 설정에서 `d2graph.zip`을 업로드합니다(최신 단계는 [Use Skills in Claude](https://support.claude.com/en/articles/12512180-use-skills-in-claude) 참고).
 - **모든 코딩 에이전트**: 아래 표의 스킬 디렉터리에 아카이브를 압축 해제합니다(예: `unzip d2graph.zip -d ~/.claude/skills` → `~/.claude/skills/d2graph-skill/`).
-- **릴리스 아카이브로 모든 에이전트에 한 번에 설치**(저장소 또는 압축 해제된 사본에서 실행): `node scripts/install.mjs --from-release`는 최신 아카이브를 내려받아 자체 포함 사본을 설치하고, `--from-zip ./d2graph.zip`은 로컬 아카이브를 사용합니다. `--force`로 기존 설치를 교체합니다.
+- **릴리스 아카이브로 모든 에이전트에 한 번에 설치**(저장소 또는 압축 해제된 사본에서 실행): `node scripts/install.mjs --from-release`는 최신 아카이브를 내려받아 자체 완결형 사본을 설치하고, `--from-zip ./d2graph.zip`은 로컬 아카이브를 사용합니다. `--force`로 기존 설치를 교체합니다.
 
 ### 방법 2: 클론 후 링크
 
@@ -124,6 +124,8 @@ git clone https://github.com/417294448/d2graph-skill.git
 cd d2graph-skill
 npm install
 ```
+
+`node_modules/`는 저장소에 커밋되지 않으며, `npm install`이 `@d2lang/d2`(0.4.0으로 고정)를 내려받습니다.
 
 내장 설치 스크립트로 각 코딩 에이전트에 스킬을 설치하세요.
 
@@ -170,7 +172,7 @@ dsh, OpenCode, Gemini CLI, GitHub Copilot은 공유 `.agents/skills/` 디렉터�
 ```bash
 # 빌드: 단일 아트보드 .d2 -> 단일 HTML
 # (기본적으로 정적 버전으로 열림. --animated를 붙이면 애니메이션 버전으로 열림.
-#  --layout을 생략하면 .d2에 선언된 layout-engine을 사용)
+#  --layout을 생략하면 .d2에 선언된 layout-engine을 사용하고, 없으면 elk)
 node scripts/build.mjs <input.d2> <output.html>
 
 # 셀프 테스트: 내보내기, 재생/일시정지, 정적/애니메이션, SVG / Sketch,
@@ -188,6 +190,8 @@ node scripts/check.mjs <output.html> --out <images-dir> --screenshot <shot.png> 
 | `build.mjs --interval <ms>` / `--duration <ms>` | 애니메이션 타이밍(기본값: 2600 ms / 400 ms) |
 | `check.mjs --out <dir>` | 아트보드 PNG, SVG, 애니메이션 SVG(`--anim`), ZIP을 지정 디렉터리에 내보내기 |
 | `check.mjs --screenshot <file>` / `--board <n>` | 페이지 스크린샷 저장 / 캡처할 아트보드 지정 |
+| `check.mjs --chrome <path>` | 셀프 테스트에 사용할 브라우저 실행 파일(환경 변수 `CHROME_PATH` 또는 `BROWSER_PATH`로도 지정 가능. 없으면 Chrome, Edge, Chromium을 자동 탐색) |
+| `check.mjs --wait <ms>` | 페이지 내 셀프 테스트 결과를 기다리는 제한 시간(기본값 90000 ms) |
 
 시험해 보기:
 
@@ -196,7 +200,7 @@ node scripts/build.mjs templates/microservices.d2 .d2-page/demo/demo.html
 node scripts/build.mjs examples/i18n/hello.ko.d2 .d2-page/demo/hello-ko.html
 ```
 
-빌드 결과에는 아트보드 크기, 도형과 연결 수, 기본 "Fit width" 확대율 추정치가 표시됩니다. 45% 미만이면 다이어그램이 너무 넓어 읽기 어렵다는 뜻이므로 [references/templates.md](references/templates.md)의 "Readability tuning"을 참고해 조정하세요.
+빌드 결과에는 아트보드 크기, 도형과 연결 수, 기본 "너비 맞춤"(Fit width) 확대율 추정치가 표시됩니다. 45% 미만이면 다이어그램이 너무 넓어 읽기 어렵다는 뜻이므로 [references/templates.md](references/templates.md)의 "Readability tuning"을 참고해 조정하세요.
 
 ## 다국어 입력
 
@@ -212,24 +216,24 @@ node scripts/build.mjs examples/i18n/hello.ko.d2 .d2-page/demo/hello-ko.html
 
 ## 생성되는 페이지
 
-- 내보내기 범위를 표시하는 재단선이 있는 격자 캔버스. 왼쪽 위에 캔버스 크기와 확대율을 표시합니다.
-- `Static` / `Animated` 전환(`A`)과 캔버스 배경(`B`): `Mist`, `White`, `Sand`, `Mint`, `Night`, `Dots`, `Blueprint`, `Gradient`, `Transparent`. `Night`은 시스템 다크 모드를 따르며, `Transparent`는 PNG와 WebP에서 배경을 채우지 않고 JPG는 항상 불투명입니다.
-- 노드 테두리 스타일(`O`): `Card`, `White card`, `Neon`, `Flat`, `Outline`, `Stacked`, `Wireframe`, `Blueprint`, `Draft`.
-- 렌더러(`R`): `SVG` 또는 `Sketch`. 빌드 시 둘 다 미리 렌더링하므로 전환이 즉시 이루어지고, 내보내기도 현재 선택을 따릅니다(Sketch 파일 이름에는 `-sketch` 접미사가 붙습니다).
-- 선 스타일(`L`): `Original`, `Solid`, `Dashed`, `Dotted`, `Main path`, `Round`. 내보내기도 따릅니다.
-- 브랜딩(도구 모음 `Branding`): 로고(150×40 안에 맞춤)와 서명(20px, 중국어·일본어·한국어·영어를 지원하는 글꼴 스타일 15종, Windows 및 macOS 시스템 글꼴 사용)을 각각 네 모서리 중 한 곳에 배치합니다. 내보내기에 포함되며 설정은 브라우저 localStorage에 저장됩니다.
-- 다이어그램 내 제목 전환(도구 모음 `Title` 또는 `T`; URL에 `?title=0`을 붙이면 숨긴 상태로 열림): 템플릿 상단의 제목 블록과 범례를 숨기고 위쪽 여백을 줄이며 페이지와 모든 내보내기에 일관되게 적용됩니다. 다이어그램 내 제목이 없는 템플릿(ER 다이어그램, 마인드맵, 상태 머신)에서는 버튼이 표시되지 않습니다.
-- 텍스트 편집(`E` 또는 라벨 더블클릭): 노드와 연결선 텍스트를 그 자리에서 수정합니다. 변경 사항은 메모리에만 저장되어 새로 고치면 사라지며, 소스 패널의 `Copy` 또는 `Download .d2`에는 반영됩니다.
-- 내보내기 그룹: `Vector`(SVG), `Raster`(PNG @1x/@2x/@3x, WebP @2x, JPG @2x), `Animated`(애니메이션 SVG, GIF; 애니메이션 모드에서만 표시, 큰 보드는 긴 변 2400px, 약 8fps).
-- 하단 도크: `Play`(애니메이션 모드) | `Static` / `Animated` | `Background`, `Border`, `Lines`, `Renderer`, `Edit text`, `Title`, `Branding` | `Fit width`, `Fit window`, `Actual size`, `Fullscreen`. `?`를 누르면 단축키 목록이 열리고, 휴대폰에서는 패널이 하단 시트로 바뀝니다.
-- 하단에 `Copy`와 `Download .d2`를 제공하는 `D2 source` 패널이 있습니다. 푸터에는 생성 시각, D2 버전, 레이아웃 엔진과 GitHub 프로젝트로 연결되는 GitHub 아이콘 링크가 표시됩니다.
-- 밝은 테마와 어두운 테마는 시스템을 따르며 글자 대비는 WCAG AA를 충족합니다.
+- 내보내기 범위를 표시하는 재단선이 있는 격자 캔버스. 왼쪽 위에 캔버스 크기(Canvas)와 확대율(Zoom)을 표시합니다.
+- `정적` / `애니메이션`(Static / Animated) 전환(`A`)과 캔버스 배경(`B`): `미스트`(Mist), `화이트`(White), `샌드`(Sand), `민트`(Mint), `나이트`(Night), `도트`(Dots), `청사진`(Blueprint), `그라데이션`(Gradient), `투명`(Transparent). `나이트`는 시스템 다크 모드를 따르며, `투명`은 PNG와 WebP에서 배경을 채우지 않고 JPG는 항상 불투명입니다.
+- 노드 테두리 스타일(`O`): `카드`(Card), `화이트 카드`(White card), `네온`(Neon), `플랫`(Flat), `외곽선`(Outline), `스택`(Stacked), `와이어프레임`(Wireframe), `청사진`(Blueprint), `드래프트`(Draft).
+- 렌더러(`R`, Renderer): `SVG` 또는 `Sketch`. 빌드 시 둘 다 미리 렌더링하므로 전환이 즉시 이루어지고, 내보내기도 현재 선택을 따릅니다(Sketch 파일 이름에는 `-sketch` 접미사가 붙습니다).
+- 선 스타일(`L`, Lines): `원본`(Original), `실선`(Solid), `파선`(Dashed), `점선`(Dotted), `주요 경로`(Main path), `둥근 끝`(Round). 내보내기도 따릅니다.
+- 브랜딩(하단 도크 `브랜딩`, Branding): 로고(150×40 안에 맞춤)를 업로드하고 서명(20px, 중국어·일본어·한국어·영어를 지원하는 글꼴 스타일 15종, Windows 및 macOS 시스템 글꼴 사용)을 입력하며, 로고와 서명을 각각 네 모서리 중 한 곳에 배치합니다. 내보내기에 포함되며 설정은 브라우저 localStorage에 저장됩니다.
+- 다이어그램 내 제목 전환(하단 도크 `제목`, Title, 또는 `T`; URL에 `?title=0`을 붙이면 숨긴 상태로 열림): 템플릿 상단의 제목 블록과 범례를 숨기고 위쪽 여백을 줄이며 페이지와 모든 내보내기에 일관되게 적용됩니다. 다이어그램 내 제목이 없는 템플릿(ER 다이어그램, 마인드맵, 상태 머신)에서는 버튼이 표시되지 않습니다.
+- 텍스트 편집(`E`, Edit text, 또는 라벨 더블클릭): 노드와 연결선 텍스트를 그 자리에서 수정합니다. 변경 사항은 메모리에만 저장되어 새로 고치면 사라지며, 소스 패널의 `복사`(Copy) 또는 `.d2 다운로드`(Download .d2)에는 반영됩니다.
+- 내보내기 그룹: `벡터`(Vector, SVG), `래스터`(Raster, PNG @1x/@2x/@3x, WebP @2x, JPG @2x), `애니메이션`(Animated, 애니메이션 SVG, GIF; 애니메이션 모드에서만 표시, 큰 보드는 긴 변 2400px, 약 8fps).
+- 하단 도크: `재생`(Play, 애니메이션 모드에서만 표시) | `정적` / `애니메이션`(Static / Animated) | `배경`(Background), `테두리`(Border), `선`(Lines), `렌더러`(Renderer), `텍스트 편집`(Edit text), `제목`(Title), `브랜딩`(Branding)(좁은 화면에서는 하나의 `모양`(Appearance) 버튼으로 접힘) | `보기`(View) 버튼을 누르면 `너비 맞춤`(Fit width), `창 맞춤`(Fit window), `실제 크기`(Actual size), `전체 화면`(Fullscreen) 팝오버가 열립니다. `?`를 누르면 단축키 목록이 열립니다(`A` 정적/애니메이션, `B` 배경, `O` 테두리, `L` 선, `R` 렌더러, `E` 텍스트 편집, `T` 다이어그램 제목, `Z` 확대/축소, `F` 전체 화면, `P` / `Space` 재생/일시정지). 휴대폰에서는 패널이 바텀 시트(bottom sheet)로 바뀝니다.
+- 하단에 `복사`(Copy)와 `.d2 다운로드`(Download .d2)를 제공하는 `D2 소스`(D2 source) 패널이 있습니다. 푸터에는 생성 시각(페이지 언어에 맞게 현지화되고 시간대 포함), D2 버전, 레이아웃 엔진, GitHub 프로젝트로 연결되는 아이콘 링크가 표시됩니다.
+- 밝은 테마와 어두운 테마는 시스템을 따르며, UI 글자 색은 기본 밝은 종이와 캔버스에서 WCAG AA 대비를 기준으로 선택했습니다.
 
 ## 프로젝트 구조
 
 ```text
 SKILL.md                    스킬 진입점과 워크플로(Agent Skills 표준)
-AGENTS.md                   Codex / Cursor / Qoder / TRAE용 저장소 가이드
+AGENTS.md                   코딩 에이전트용 저장소 가이드
 agents/openai.yaml          Codex 선택적 UI 메타데이터
 scripts/build.mjs           .d2 -> 단일 HTML
 scripts/check.mjs           헤드리스 브라우저 셀프 테스트와 이미지 내보내기
@@ -252,8 +256,8 @@ CHANGELOG.md  CONTRIBUTING.md  CODE_OF_CONDUCT.md  SECURITY.md  LICENSE
 
 ## 제한 사항
 
-- WASM 렌더러만 사용합니다. 내보내기 형식은 SVG, 애니메이션 SVG, PNG, WebP, JPG, ZIP이며, GIF는 페이지 안에서 합성합니다(256색, 긴 변 2400px, 약 8fps). GIF의 크기와 선명도는 형식 제약을 받습니다. MP4, PDF, PPTX에는 네이티브 D2 CLI가 필요합니다.
-- D2 애니메이션은 아직 알파 기능이므로 `@d2lang/d2` 버전을 `package-lock.json`에 고정했습니다.
+- WASM 렌더러만 사용합니다. 페이지에서 내보낼 수 있는 형식은 SVG, 애니메이션 SVG, PNG, WebP, JPG이며, GIF는 페이지 안에서 합성합니다(256색, 긴 변 2400px, 약 8fps). GIF의 크기와 선명도는 형식 제약을 받습니다. 아트보드 ZIP 번들은 명령줄 셀프 테스트(`check.mjs --out`)에서만 생성됩니다. MP4, PDF, PPTX에는 네이티브 D2 CLI가 필요합니다.
+- D2 애니메이션은 아직 알파 기능이므로 `@d2lang/d2` 버전을 `package.json`에서 정확한 버전(`0.4.0`)으로 고정했습니다.
 - 한국어 등 비라틴 문자는 시스템 글꼴을 사용하므로 PNG와 GIF 내보내기 결과가 컴퓨터마다 약간 다를 수 있습니다.
 - 언어 판별은 휴리스틱입니다: 라틴 문자 언어는 기본 `en`, 러시아어가 아닌 키릴 문자는 `ru`, 가나가 없는 일본어는 중국어로 판별됩니다. 필요하면 `vars.d2-config.data.lang`이나 `--lang`을 지정하세요.
 - 서명 글꼴 프리셋은 중국어·영어·일본어·한국어를 지원하며 다른 문자는 시스템 글꼴로 대체됩니다.

@@ -1,7 +1,7 @@
 # Template: CI/CD Pipeline Diagram (cicd)
 # Answers: Which stages does code pass from commit to production, where are the gates/checkpoints/rollbacks, and what does the platform base provide?
 # Use for: DevSecOps pipelines, build & release processes, GitOps release standards, platform engineering foundation overviews
-# Budget: 4 stage columns (4 nodes each) + 1 platform base bar (4 nodes), about 26 shapes / 19 edges
+# Budget: 4 stage columns (4 nodes each) + 1 platform base bar (4 nodes), about 28 shapes / 20 connections
 # Adaptation rules:
 #   - Keep vars layout-engine: tala, theme: 200, pad: 36, and all classes; only change vars title / description / data.root, the top title block, and the body
 #   - Structure is fixed to "four horizontal stages on top + platform base below": the outer pipeline uses pipeline_stack (label: "", direction: down, transparent borderless) to stack stages and platform vertically; stages uses stages_grid (grid-rows: 1 / grid-columns: 4 / grid-gap: 48) to line up s1–s4 horizontally, and each stage column uses col_base (grid-columns: 1 / grid-rows: 4 / grid-gap: 24) to stack 4 nodes vertically, with the stage's stroke and title color set on the node
@@ -30,7 +30,7 @@ vars: {
 direction: down
 
 title: ||md
-  # Cloud-Native DevSecOps CI/CD Pipeline Blueprint (Midnight Engineering Edition)
+  # Cloud-Native DevSecOps CI/CD Pipeline Blueprint
   Blue solid: in-stage steps  |  Green animated: cross-stage handoff  |  Red dashed: SLO auto-rollback  |  Amber dotted: platform base support
 || {
   near: top-center
@@ -246,9 +246,9 @@ pipeline: {
       style.font-color: "#93C5FD"
 
       s1_1: "▶ Source Commit & MR\nGitLab · Webhook Trigger" {class: card_pill_start}
-      s1_2: "Quality & Security Checks\nSAST · Secrets · Unit ≥80%" {class: card_std; style.stroke: "#3B82F6"}
+      s1_2: "Quality & Security Checks\nSAST · Secrets\nUnit Coverage ≥80%" {class: card_std; style.stroke: "#3B82F6"}
       s1_3: "Multi-stage Container Build\nDocker BuildKit · Caching" {class: card_std; style.stroke: "#3B82F6"}
-      s1_4: "◆ CI Image Security Gate\nBlock Trivy High CVEs" {class: card_gate}
+      s1_4: "◆ CI Image Security Gate\nTrivy: Block High-Severity CVEs" {class: card_gate}
 
       s1_1 -> s1_2 -> s1_3 -> s1_4: {class: step_line}
     }
@@ -307,8 +307,8 @@ pipeline: {
 
     p_sec: "Secrets & Signing Center\nHashiCorp Vault · KMS" {class: card_ops}
     p_policy: "Cluster Audit & Policy\nKyverno · Audit Logs" {class: card_ops}
-    p_test: "Elastic Load & Mock Pool\nK8s Runner · Traffic Replay" {class: card_ops}
-    p_obs: "Full-stack Monitoring & Alerts\nPrometheus · Feishu / DingTalk Alerts" {class: card_ops; width: 656}
+    p_test: "On-Demand Load-Test Pool\nK8s Runner · Traffic Replay" {class: card_ops}
+    p_obs: "Full-stack Monitoring & Alerts\nPrometheus · Slack / PagerDuty Alerts" {class: card_ops; width: 656}
   }
 
   stages.s1 -> platform.p_sec: "Signing credential check" {class: ops_line}

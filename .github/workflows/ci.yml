@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [18, 22]
+        node: [18, 22, 24]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -63,7 +63,7 @@ jobs:
       - name: Build every template and sample
         run: |
           mkdir -p .d2-page/ci
-          for file in templates/*.d2 examples/*.d2 examples/i18n/*.d2; do
+          for file in templates/*.d2 examples/*.d2 examples/i18n/*.d2 examples/samples/*.d2; do
             name="$(basename "$file" .d2)"
             echo "::group::build $file"
             node scripts/build.mjs "$file" ".d2-page/ci/$name.html"
@@ -99,13 +99,13 @@ jobs:
           node -e "
           const { readFileSync } = require('node:fs');
           const expected = {
-            'hello.en': 'en', 'hello.zh-CN': 'zh-CN', 'hello.ja': 'ja', 'hello.ko': 'ko',
-            'zh-tw': 'zh-TW', 'zh-kana': 'zh-CN', 'fr-override': 'fr',
-            'layered': 'en', 'flowchart': 'en', 'cicd': 'en',
+            'ci/hello.en': 'en', 'ci/hello.zh-CN': 'zh-CN', 'ci/hello.ja': 'ja', 'ci/hello.ko': 'ko',
+            'ci/deployment.ko': 'ko', 'ci/flowchart.ja': 'ja', 'ci/mindmap.zh-CN': 'zh-CN',
+            'ci/layered': 'en', 'ci/flowchart': 'en', 'ci/cicd': 'en',
+            'ci-lang/zh-tw': 'zh-TW', 'ci-lang/zh-kana': 'zh-CN', 'ci-lang/fr-override': 'fr',
           };
           for (const [name, lang] of Object.entries(expected)) {
-            const dir = name.startsWith('hello.') ? '.d2-page/ci/' : (name === 'zh-tw' || name === 'zh-kana' || name === 'fr-override' ? '.d2-page/ci-lang/' : '.d2-page/ci/');
-            const html = readFileSync(dir + name + '.html', 'utf8');
+            const html = readFileSync('.d2-page/' + name + '.html', 'utf8');
             const htmlLang = (html.match(/<html[^>]*\blang=\"([^\"]+)\"/) || [])[1];
             const payload = JSON.parse((html.match(/<script id=\"payload\"[^>]*>([\s\S]*?)<\/script>/) || [])[1]);
             if (htmlLang !== 'en') {

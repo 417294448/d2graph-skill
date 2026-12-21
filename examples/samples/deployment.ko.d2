@@ -6,7 +6,7 @@ vars: {
     title: 온라인 티켓 예매 플랫폼 고가용성 배포 아키텍처
     description: 멀티 AZ 액티브-액티브 이중화, 계층별 네트워크 격리, 통합 운영 및 관측성을 갖춘 온라인 티켓 예매 플랫폼 운영 배포 구조
     data: {
-      root: "온라인 티켓 예매 플랫폼 HA 배포|인터넷 엣지 → DMZ 로드밸런싱 → K8s 듀얼 AZ 컴퓨트 클러스터 → 프라이빗 데이터 계층; 독립 운영 및 관측 플레인"
+      root: "온라인 티켓 예매 플랫폼 HA 배포|인터넷 엣지 → DMZ 로드밸런싱 → K8s 듀얼 AZ 컴퓨팅 클러스터 → 프라이빗 데이터 계층; 독립 운영 및 관측 플레인"
     }
   }
 }
@@ -289,7 +289,7 @@ main_plane: {
   edge: "01  |  인터넷 및 엣지 접속 계층" {
     class: tier_edge
 
-    clients: "최종 사용자 트래픽\n웹 · 앱 · OpenAPI" {
+    clients: "최종 사용자 트래픽\n웹 · 앱 · REST API" {
       class: edge_card
       style.stroke: "#94A3B8"
       style.bold: true
@@ -301,7 +301,7 @@ main_plane: {
       style.bold: true
     }
 
-    dns: "스마트 DNS 라우팅\nGSLB · 멀티라인 · 페일오버" {
+    dns: "스마트 DNS 라우팅\nGSLB · 멀티 ISP · 페일오버" {
       class: edge_card
     }
 
@@ -310,18 +310,18 @@ main_plane: {
     }
 
     dns -> cdn_waf: "DNS 조회" {
-      class: ops_line
+      class: biz_line
     }
   }
 
   dmz: "02  |  DMZ 엣지 로드밸런싱 · 10.0.1.0/24 · VIP 10.0.1.10" {
     class: tier_dmz
 
-    lb_master: "액티브 LB SLB-01 · AZ-1\nNginx · Keepalived · 8C16G" {
+    lb_master: "액티브 LB-01 · AZ-1\nNginx · Keepalived · 8 vCPU / 16 GB" {
       class: dmz_card
     }
 
-    lb_backup: "스탠바이 LB SLB-02 · AZ-2\nNginx · Keepalived · 8C16G" {
+    lb_backup: "스탠바이 LB-02 · AZ-2\nNginx · Keepalived · 8 vCPU / 16 GB" {
       class: dmz_card
     }
 
@@ -330,13 +330,13 @@ main_plane: {
     }
   }
 
-  compute: "03  |  핵심 업무 컴퓨트 클러스터 · 쿠버네티스 운영 클러스터" {
+  compute: "03  |  핵심 업무 컴퓨팅 클러스터 · 쿠버네티스 프로덕션 클러스터" {
     class: tier_compute
 
     az1: "가용 영역 A · AZ-1 · 10.0.10.0/24" {
       class: az_box
 
-      node1: "접속 노드 · Node-01 · 16C32G" {
+      node1: "접속 노드 · Node-01 · 16 vCPU / 32 GB" {
         class: host_node
 
         ing1: "인그레스 게이트웨이\nEnvoy · :80/:443" {
@@ -352,7 +352,7 @@ main_plane: {
         }
       }
 
-      node2: "업무 노드 · Node-02 · 32C64G" {
+      node2: "애플리케이션 노드 · Node-02 · 32 vCPU / 64 GB" {
         class: host_node
 
         ord1: "예매 서비스 Pod ×3\ngRPC · :9090" {
@@ -372,7 +372,7 @@ main_plane: {
         }
       }
 
-      node1 -> node2: "라우팅" {
+      node1 -> node2: "서비스 라우팅" {
         class: biz_line
       }
     }
@@ -380,7 +380,7 @@ main_plane: {
     az2: "가용 영역 B · AZ-2 · 10.0.20.0/24" {
       class: az_box
 
-      node3: "접속 노드 · Node-03 · 16C32G" {
+      node3: "접속 노드 · Node-03 · 16 vCPU / 32 GB" {
         class: host_node
 
         ing2: "인그레스 게이트웨이\nEnvoy · :80/:443" {
@@ -396,7 +396,7 @@ main_plane: {
         }
       }
 
-      node4: "업무 노드 · Node-04 · 32C64G" {
+      node4: "애플리케이션 노드 · Node-04 · 32 vCPU / 64 GB" {
         class: host_node
 
         ord2: "예매 서비스 Pod ×3\ngRPC · :9090" {
@@ -416,7 +416,7 @@ main_plane: {
         }
       }
 
-      node3 -> node4: "라우팅" {
+      node3 -> node4: "서비스 라우팅" {
         class: biz_line
       }
     }
@@ -429,7 +429,7 @@ main_plane: {
       class: db_card
     }
 
-    db_master: "MySQL 프라이머리\n쓰기 전용\n10.0.30.11 · :3306" {
+    db_master: "MySQL 프라이머리\n쓰기 담당\n10.0.30.11 · :3306" {
       class: db_card
     }
 
@@ -488,11 +488,11 @@ main_plane: {
 ops_plane: "05  |  통합 운영 및 관측성 플레인 · 10.0.40.0/24" {
   class: tier_ops
 
-  bastion: "배스천 · 키 관리 센터\nJumpServer · KMS · SSH :22" {
+  bastion: "배스천 호스트 · 키 관리\nTeleport · KMS · SSH :22" {
     class: ops_card
   }
 
-  registry: "이미지 · 설정 저장소\nHarbor · Nacos · HTTPS :443" {
+  registry: "이미지 · 설정 서비스\nHarbor · Nacos · HTTPS :443" {
     class: ops_card
   }
 
@@ -509,7 +509,7 @@ ops_plane: "05  |  통합 운영 및 관측성 플레인 · 10.0.40.0/24" {
 # Operations connections
 # ============================================================
 
-main_plane.dmz -> ops_plane.bastion: "SSH 감사" {
+main_plane.dmz -> ops_plane.bastion: "SSH\n세션 감사" {
   class: ops_line
 }
 

@@ -1,6 +1,6 @@
 # Contributing to d2graph-skill
 
-Thanks for your interest in improving `d2graph-skill`. This project is a portable Agent Skills skill (usable in Claude Code, OpenAI Codex, Cursor, Qoder, TRAE and other compatible agents) that turns one input into one D2 diagram and a single offline HTML page. Contributions of every size are welcome: bug reports, new or improved templates, language support, documentation and translations.
+Thanks for your interest in improving `d2graph-skill`. This project is a portable skill that follows the Agent Skills standard (usable in Claude Code, OpenAI Codex, Cursor, Qoder, TRAE and other compatible agents) that turns one input into one D2 diagram and a single offline HTML page. Contributions of every size are welcome: bug reports, new or improved templates, language support, documentation and translations.
 
 By participating you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
@@ -13,13 +13,15 @@ By participating you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Development setup
 
-Requirements: Node.js 18+ for building. Node.js 22+ and a local Chrome, Edge or Chromium for the self-test.
+Requirements: Node.js 18+ for building (CI tests Node.js 18, 22 and 24). Node.js 22+ and a local Chrome, Edge or Chromium for the self-test.
 
 ```bash
 git clone https://github.com/417294448/d2graph-skill.git
 cd d2graph-skill
 npm install
 ```
+
+`node_modules/` is git-ignored and not committed, so run `npm install` after cloning; release zips bundle `node_modules/@d2lang/d2`, so extracted copies need no install.
 
 Build a template and open the result:
 
@@ -53,7 +55,7 @@ node scripts/samples.mjs                 # all 13 samples
 node scripts/samples.mjs --only er,cicd  # a subset
 ```
 
-For each sample the script builds the page, exports the board at @2x on the default canvas and on the Night canvas, writes the 1200 px click-through preview to `docs/samples/<id>.png`, and cuts a 16:10 card from the region listed in `SAMPLES` to `docs/samples/cards/<id>.png` plus `<id>-dark.png`. Samples marked `dark: false` skip the Night card because that palette leaves their connector label pills unreadable. The `cicd` hero is a curated MLOps sketch export kept in place (`custom: true`), so the script skips it. Update `SAMPLES` when a template's layout or wording changes so the crops stay clean.
+For each generated sample the script builds the page, exports the board at @2x on the default canvas and on the Night canvas, writes the preview (downscaled to 1200 px) to `docs/samples/<id>.png`, and cuts a 16:10 card from the region listed in `SAMPLES` to `docs/samples/cards/<id>.png` plus `<id>-dark.png`. Samples marked `dark: false` skip the Night card because that palette leaves their connector label pills unreadable. The `cicd` hero is a curated MLOps sketch export kept in place (`custom: true`), so the script skips it. Update `SAMPLES` when a template's layout or wording changes so the crops stay clean.
 
 ### Releases
 
@@ -66,7 +68,7 @@ For each sample the script builds the page, exports the board at @2x on the defa
 | Path | Purpose |
 |---|---|
 | `SKILL.md` | Skill entry point and workflow read by the assistant (Agent Skills standard) |
-| `AGENTS.md` | Short repository guide for Codex / Cursor / Qoder / TRAE and other agents |
+| `AGENTS.md` | Short repository guide for coding agents |
 | `agents/openai.yaml` | Optional Codex UI metadata |
 | `scripts/build.mjs` | `.d2` to single-file HTML, post-processing of layouts and routes |
 | `scripts/check.mjs` | Headless-browser self-test and image export |
@@ -103,7 +105,7 @@ Diagram content in `templates/` is English sample text. At run time the skill wr
 - Keep `SKILL.md` frontmatter within the Agent Skills spec (`name` ≤ 64 chars, `description` ≤ 1024 chars) and keep the workflow tool-neutral so every supported agent can follow it.
 - The page must stay a single offline file: no CDN links, no network requests.
 - If you add a page feature, extend the in-page self-test and the parser in `check.mjs` so regressions are caught.
-- The page and every export (SVG, PNG, WebP, JPG, animated SVG, GIF, ZIP) must agree about what the user sees.
+- The page and every export (SVG, PNG, WebP, JPG, animated SVG, GIF, and the `check.mjs --out` ZIP bundle) must agree about what the user sees.
 
 ### Commits and pull requests
 

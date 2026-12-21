@@ -9,7 +9,7 @@
 #   - The core service matrix does not use a single 2×4 grid: D2 cannot draw edges between grid cells, so placing 8 directly-connected nodes in one grid overlaps them. Instead, tier_core (grid-rows: 2 / grid-columns: 1 / grid-gap: 16) holds two core_row containers row_a and row_b (4-column grid, gap 80, label: ""); service nodes live inside the row containers and both in-row and cross-row edges are written in the core container scope using paths like row_a.order_svc, row_b.pay_svc
 #   - Node classes by domain color: edge_card access card, svc_base user/product (blue), svc_promo promotion (purple), svc_core order (indigo bold), svc_fulfill inventory/logistics (teal), svc_fin payment/finance (orange), db_card database cylinder (height: 120 so two-line labels sit on the cylinder body, per the global cylinder label rule), mq_card message queue, ops_card side support card
 #   - Edge semantics: blue solid sync_line synchronous RPC / HTTP, teal solid data_line data store read/write, orange dashed async_line async domain events (animated: true), gray dotted ext_line external ecosystem & observability; the one-line top title block explains the four line types
-#   - Spacing and labels: D2 grids count grid-gap as outer padding too, so an overly large gap bloats the whole layout. Use gap: 80 + width: 1272 (4×210 cards + 5×80); keep in-row dependency labels to about 2 CJK (4 Latin) characters so they fit the 80px gap — if you want longer labels you must raise the gap and re-run the build to confirm no short-edge warnings
+#   - Spacing and labels: D2 grids count grid-gap as outer padding too, so an overly large gap bloats the whole layout. Use gap: 80 + width: 1272 (4×210 cards + 3×80 inner gaps + 2×96 side margins, where 96 = 80 grid-gap outer pad + 16; the same 1272 comes from tier_core's 1240-wide core_row plus 2×16 grid-gap padding); keep in-row dependency labels to ≤ 2 CJK (about 7 Latin) characters so they fit the 80px gap — if you want longer labels you must raise the gap and re-run the build to confirm no short-edge warnings
 #   - Cross-tier edges target specific services: edge.api_gw → core.row_a.user_svc, core.row_b.inv_svc → data.mysql; external channels start from the actual caller (logistics_svc → ext_logistics, pay_svc → pay_channel, kafka → notify_center) — do not aggregate them into an adapter layer
 #   - Keep the top title markdown block (near: top-center, transparent borderless): the H1 is the diagram name (an English subtitle is optional), and the next line explains the four line types; vars.title matches the title
 #   - This template has dedicated styles (main_stack / tier_edge / core_row / tier_core / tier_data / tier_ops / edge_card / svc_* / db_card / mq_card / ops_card / sync_line / data_line / async_line / ext_line) and does not use the shared classes / theme-overrides of other templates
@@ -19,7 +19,7 @@ vars: {
     layout-engine: tala
     theme: 0
     pad: 36
-    title: E-Commerce Core Microservices Architecture
+    title: E-commerce Core Microservices Architecture
     description: Omnichannel clients enter through the API gateway and BFF into a 2×4 core e-commerce microservice matrix, while the data layer persists state and collaborates asynchronously over the domain event bus
     data: {
       root: "E-commerce Microservices|Clients → Gateway/BFF → 2×4 Microservice Cluster → Storage & Event Bus; external channels and observability support on the right"
@@ -30,8 +30,8 @@ vars: {
 direction: right
 
 title: ||md
-  # E-Commerce Core Microservices Architecture (Microservice Components)
-  Blue solid: sync RPC / HTTP  |  Green solid: data store read/write  |  Orange dashed: async domain events  |  Gray dotted: external ecosystem & observability
+  # E-commerce Core Microservices Architecture
+  Blue solid: sync RPC / HTTP  |  Teal solid: data store read/write  |  Orange dashed: async domain events  |  Gray dotted: external ecosystem & observability
 || {
   near: top-center
   style: {
@@ -305,7 +305,7 @@ main_stack: {
   edge: "01 · Clients & Unified API Gateway Tier" {
     class: tier_edge
 
-    clients: "Omnichannel Clients\nWeb · App · MiniApp · Seller" {class: edge_card; style.bold: true}
+    clients: "Omnichannel Clients\nWeb · Mobile · Partner Portal" {class: edge_card; style.bold: true}
     api_gw: "API Gateway (APISIX)\nRoute · Rate Limit · JWT" {
       class: edge_card
       style.fill: "#EFF6FF"
@@ -319,7 +319,7 @@ main_stack: {
     api_gw -> bff: "Route" {class: sync_line}
   }
 
-  core: "02 · Core E-Commerce Microservices (2×4 Domain Matrix)" {
+  core: "02 · Core E-commerce Microservices (2×4 Domain Matrix)" {
     class: tier_core
 
     row_a: {
@@ -327,12 +327,12 @@ main_stack: {
       user_svc: "User Service (User)\nMembership · Addresses · RBAC" {class: svc_base}
       promo_svc: "Promotion Service (Promo)\nCoupons · Discounts · Flash Sale" {class: svc_promo}
       order_svc: "Order Service (Order)\nCart · Split · State Machine" {class: svc_core}
-      logistics_svc: "Logistics Service\nPick · Waybill · Delivery Sync" {class: svc_fulfill}
+      logistics_svc: "Logistics Service\nPick · Shipping Label · Tracking" {class: svc_fulfill}
     }
 
     row_b: {
       class: core_row
-      product_svc: "Product Service\nSPU / SKU · Category · Price" {class: svc_base}
+      product_svc: "Product Service\nSKU / Variant · Category · Price" {class: svc_base}
       inv_svc: "Inventory Service\nReserve · Deduct · Rollback" {class: svc_fulfill}
       pay_svc: "Payment Service\nAcquire · Channels · Refund" {class: svc_fin}
       finance_svc: "Finance Service\nSettle · Ledger · Reconcile" {class: svc_fin; style.stroke: "#D97706"}
@@ -369,12 +369,12 @@ ops_plane: "04 · External Channels & Cross-cutting Support" {
   class: tier_ops
 
   obs: "Observability Platform\nPrometheus · SkyWalking · ELK" {class: ops_card}
-  ext_logistics: "3rd-party Logistics Gateway\nSF · Cainiao · E-Waybill" {class: ops_card}
-  pay_channel: "3rd-party Payment Channels\nWeChat Pay · Alipay · UnionPay" {class: ops_card}
-  notify_center: "Unified Notification Service\nSMS · App Push · Template Msg" {class: ops_card}
+  ext_logistics: "3rd-party Logistics Gateway\nDHL · FedEx · UPS" {class: ops_card}
+  pay_channel: "3rd-party Payment Channels\nVisa · Mastercard · PayPal" {class: ops_card}
+  notify_center: "Unified Notification Service\nSMS · Push · Email" {class: ops_card}
 }
 
 main_stack.core -> ops_plane.obs: "Metrics / Trace / Logs" {class: ext_line}
-main_stack.core.row_a.logistics_svc -> ops_plane.ext_logistics: "Waybill ship / query" {class: ext_line}
+main_stack.core.row_a.logistics_svc -> ops_plane.ext_logistics: "Shipment / tracking" {class: ext_line}
 main_stack.core.row_b.pay_svc -> ops_plane.pay_channel: "HTTPS acquire / refund" {class: ext_line}
 main_stack.data.kafka -> ops_plane.notify_center: "Async notify trigger" {class: async_line}
