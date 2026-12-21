@@ -418,7 +418,11 @@ function rebuildLeftToRightRoutes(diagram) {
     const ty = t.pos.y + t.height / 2;
     const sRight = s.pos.x + s.width;
     const tLeft = t.pos.x;
-    if (Math.abs(ty - sy) < 0.5) {
+    // Two rows whose centers sit within one card's vertical span are effectively level: route them along the
+    // midline from the source's right edge. Using a bare 0.5px test here would push a nearly-level edge (common
+    // after compaction, e.g. a branch aligned with the root) into the top/bottom-edge branch below, producing an
+    // awkward curve that leaves the top edge only to dip back to the target.
+    if (Math.abs(ty - sy) <= s.height / 2) {
       const gap = tLeft - sRight;
       c.route = [
         { x: sRight, y: sy },
