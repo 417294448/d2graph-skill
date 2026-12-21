@@ -31,6 +31,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Animated SVG export now includes in-page text edits; zh / ja / ko tooltips show the current `O` shortcut for Border; signature font presets, Sketch and other remaining UI strings are translated.
 - `templates/sequence.d2` no longer renders a stray shape; `templates/flowchart.d2` defines `title` / `description` and keeps decision labels inside the diamond.
 - `SECURITY.md` points D2 issues to `d2lang/d2`; `CODE_OF_CONDUCT.md` no longer routes conduct reports through the security advisory form.
+- Stacked border in the Sketch renderer: the offset ghost card now composes the base shape's absolute `translate()` transform instead of overwriting it, so ghosts stay behind their own nodes instead of piling up at the canvas origin.
 
 ## [0.2.0] - 2026-12-20
 
