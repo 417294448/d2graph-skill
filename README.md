@@ -20,6 +20,14 @@ English | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국�
 
 Rendering uses [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2) (WASM); neither the native D2 CLI nor administrator rights are required. The `.d2` source is a temporary intermediate kept in the system temp directory, and the generated page is written to `.d2-page/<slug>/` in your workspace. The page embeds the `.d2` source in a read-only source panel for copying or downloading; in-page text edits are included.
 
+## Product video
+
+[![Watch the d2graph-skill product tour](docs/media/product-tour.jpg)](docs/media/d2graph-skill-cinematic-en.mp4)
+
+**[Watch the product tour](docs/media/d2graph-skill-cinematic-en.mp4)** · 2 min 12 sec · English narration · 1080p
+
+See real interactions: change styles, switch SVG / Sketch, animate connections, edit labels, add branding, and export images and D2 source. Click the preview to open the MP4; download it if your viewer does not support playback.
+
 ## Table of Contents
 
 - [Features](#features)

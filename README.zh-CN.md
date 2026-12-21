@@ -20,6 +20,14 @@
 
 渲染使用 [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2)（WASM），无需安装原生 D2 CLI，也不需要管理员权限。`.d2` 源码只是临时中间产物，保存在系统临时目录；生成的页面写入工作区的 `.d2-page/<slug>/` 目录。页面把 `.d2` 源码嵌入只读源码面板，可复制或下载；页面内的改字也会同步到复制/下载的内容中。
 
+## 产品介绍视频
+
+[![观看 d2graph-skill 产品介绍视频](docs/media/product-tour.jpg)](docs/media/d2graph-skill-cinematic-en.mp4)
+
+**[观看产品介绍视频](docs/media/d2graph-skill-cinematic-en.mp4)** · 2 分 12 秒 · 英文配音 · 1080p
+
+通过真实操作了解样式切换、SVG / Sketch 渲染、连线动画、文字编辑、品牌标识，以及图片和 D2 源码导出。点击封面打开 MP4；若当前查看器不支持播放，可下载后观看。
+
 ## 目录
 
 - [特性](#特性)
