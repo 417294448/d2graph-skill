@@ -2,8 +2,9 @@
 // Headless-browser self-test: opens a built page, verifies per-board PNG exports and ZIP integrity,
 // prints the measured default "fit width" zoom, and can write the images to disk.
 // The page embeds both a static and an animated diagram; the self-test checks in order:
-// in animated mode playback advances and pausing stops every animation (including SMIL icon transfer);
-// switching back to static leaves no animations behind; each canvas background preset changes the fill;
+// in animated mode playback advances and pausing stops every animation (including SMIL icon transfer),
+// and every animated-connection flow animation is running; switching back to static leaves no animations behind;
+// each canvas background preset changes the fill;
 // each border style sets the expected stroke width, dash pattern and shadow, exports follow the current
 // style, and switching back to card restores the original; each line style sets the expected connection
 // dash pattern, exports follow, and switching back to original restores it;
@@ -287,6 +288,11 @@ const withTimeout = (promise, ms, label) => {
     const pauseMatch = selftest.match(/pause:(ok|fail)\(([^)]*)\)/);
     if (!pauseMatch) problems.push('missing pause check record');
     else if (pauseMatch[1] !== 'ok') problems.push(`animations still running after pause (${pauseMatch[2]})`);
+    if (playMatch) {
+      const flowMatch = selftest.match(/flow:(ok|fail|none)\(([^)]*)\)/);
+      if (!flowMatch) problems.push('missing connection flow check record');
+      else if (flowMatch[1] === 'fail') problems.push(`animated connection flow is not running in animated mode (${flowMatch[2]})`);
+    }
     const staticMatch = selftest.match(/static:(ok|fail)\(([^)]*)\)/);
     if (!staticMatch) problems.push('missing static-mode check record');
     else if (staticMatch[1] !== 'ok') problems.push(`static mode still has animations (${staticMatch[2]})`);

@@ -127,7 +127,7 @@ The mind map follows its reference sample style completely; it does not use the 
 | Branch palette | `branchBlue`: `#eff6ff / #2563eb / #1e3a8a`; `branchGreen`: `#f0fdf4 / #16a34a / #14532d`; `branchPurple`: `#faf5ff / #9333ea / #581c87` (background / stroke / text color in order) |
 | Branches 4–6 | Follow the same pattern with `branchAmber`: `#fffbeb / #d97706 / #78350f`; `branchTeal`: `#f0fdfa / #0d9488 / #115e59`; branches and their points share one branch class; don't mix light and dark branch palettes |
 | Card shape | Radius 10, 2px stroke; a branch node and all its points carry the branch's class; **do not** use `muted` / `core` or other classes |
-| Connections | Only `->` (center → branch, branch → point), no connection classes, no color/dash/animation; keep D2 native defaults: `#0D32B2`, `1.5px`, default filled triangle arrowhead |
+| Connections | Only `->` (center → branch, branch → point), every edge carrying `class: link_line` (`style.animated: true` only); no other connection classes, colors, or dashes — static mode keeps D2 native defaults: `#0D32B2`, `1.5px`, default filled triangle arrowhead; Animated mode flows along the links |
 | Layout | `direction: right`; `vars.d2-config.layout-engine: dagre` (matches the sample's D2 default layout, connections are smooth arcs; switching back to elk produces orthogonal polylines, inconsistent with the sample) |
 | Child spacing | **Child spacing under the same parent must be uniform**; do not hand-write coordinates or rely on D2's raw spacing (with an even number of children the parent card lands in the middle gap and stretches the middle gap); `build.mjs` automatically re-spaces them evenly |
 | Canvas and theme | Don't write top-level `style` or `theme-overrides`; the canvas keeps D2's default white background (`#FFFFFF`); the page's default Mist preset paints `#F6F9FC` |
@@ -166,7 +166,7 @@ The ER diagram follows the ER reference style completely: **light table header +
 **Connections and layout**
 
 - Connections use only `->`, from foreign-key fields to referenced primary-key fields; keep D2 defaults: ELK native orthogonal routing (the build doesn't rewrite connections), rendered as **rounded orthogonal polylines** (horizontal/vertical routing, small rounded corners, arrowhead landing on the referenced field row, color `#0D32B2`, `1.5px`, filled triangle arrowhead).
-- Connection labels state cardinality (`N:1`, `1:1`) or a short relationship phrase (e.g. "owns", "details"); no animation; don't write `style` / `class` / dashes / hand-written `route` on connections in `.d2`.
+- Connection labels state cardinality (`N:1`, `1:1`) or a short relationship phrase (e.g. "owns", "details"). Every connection carries `class: rel_line` (`style.animated: true` only, so Animated mode flows along the relationships without changing the static look); don't write other `style` / `class` / dashes / hand-written `route` on connections in `.d2`.
 - Layout is fixed to `layout-engine: elk`, `direction: right`; don't change to dagre (which yields smooth curves), and don't apply top-level `style` or `theme-overrides` (which turns connections gray-blue and changes the canvas style).
 
 **Self-check and delivery**
@@ -189,7 +189,7 @@ The org chart uses the enterprise standard style of "dark CEO + colored centers 
 **Connections and layout**
 
 - Fixed `layout-engine: tala`, `direction: down`, `pad: 32` (keeps orthogonal reporting lines and dashed staff lines; don't switch back to `dagre` / `elk`).
-- Solid reporting uses `direct_line`: `ceo -> each center`, `each center -> its team_group`; connections only draw reporting / ownership relationships.
+- Solid reporting uses `direct_line` (`#64748B`, 2px, `animated: true` so Animated mode flows down the reporting lines): `ceo -> each center`, `each center -> its team_group`; connections only draw reporting / ownership relationships.
 - Staff / cross-functional collaboration uses `dotted_line`: `ceo -> pmo`, etc., with relationship labels (e.g. "Staff support"); don't hand-write lateral collaboration lines.
 - Keep the `title` markdown title block at the top (`near: top-center`, transparent, no border): H1 is the diagram name (may include an English name); the next line explains "Solid lines: direct reporting | Dashed lines: staff support".
 - Hierarchy budget: CEO → center / staff → `team_group` container → team card, 4 levels total; 2–6 direct centers under the CEO, 2–5 teams per center, ≤ 26 shapes total (including title block and containers).

@@ -16,6 +16,7 @@ classes: {
   branchPurple: { style: { fill: "#faf5ff"; stroke: "#9333ea"; stroke-width: 2; border-radius: 10; font-color: "#581c87" } }
   branchAmber: { style: { fill: "#fffbeb"; stroke: "#d97706"; stroke-width: 2; border-radius: 10; font-color: "#78350f" } }
   branchTeal: { style: { fill: "#f0fdfa"; stroke: "#0d9488"; stroke-width: 2; border-radius: 10; font-color: "#115e59" } }
+  link_line: { style: { animated: true } }
 }
 
 direction: right
@@ -52,32 +53,32 @@ v2: "天幕与灯串" { class: branchTeal }
 v3: "蓝牙音箱" { class: branchTeal }
 v4: "垃圾收纳袋" { class: branchTeal }
 
-root -> stay
-stay -> s1
-stay -> s2
-stay -> s3
-stay -> s4
+root -> stay {class: link_line}
+stay -> s1 {class: link_line}
+stay -> s2 {class: link_line}
+stay -> s3 {class: link_line}
+stay -> s4 {class: link_line}
 
-root -> kitchen
-kitchen -> k1
-kitchen -> k2
-kitchen -> k3
-kitchen -> k4
+root -> kitchen {class: link_line}
+kitchen -> k1 {class: link_line}
+kitchen -> k2 {class: link_line}
+kitchen -> k3 {class: link_line}
+kitchen -> k4 {class: link_line}
 
-root -> wear
-wear -> w1
-wear -> w2
-wear -> w3
-wear -> w4
+root -> wear {class: link_line}
+wear -> w1 {class: link_line}
+wear -> w2 {class: link_line}
+wear -> w3 {class: link_line}
+wear -> w4 {class: link_line}
 
-root -> safety
-safety -> f1
-safety -> f2
-safety -> f3
-safety -> f4
+root -> safety {class: link_line}
+safety -> f1 {class: link_line}
+safety -> f2 {class: link_line}
+safety -> f3 {class: link_line}
+safety -> f4 {class: link_line}
 
-root -> vibe
-vibe -> v1
-vibe -> v2
-vibe -> v3
-vibe -> v4
+root -> vibe {class: link_line}
+vibe -> v1 {class: link_line}
+vibe -> v2 {class: link_line}
+vibe -> v3 {class: link_line}
+vibe -> v4 {class: link_line}

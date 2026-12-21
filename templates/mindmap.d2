@@ -6,7 +6,7 @@
 #   - Follow the sample style exactly: the center is a dark solid rounded block (rootTopic); each branch gets a light colored fill + matching stroke + dark text,
 #     and both the branch node and its key points use the same branch class (e.g. branchBlue); do not mix other classes
 #   - Keep the vars and classes blocks; only change vars and the body. Three palettes (blue/green/purple) are provided, plus branchAmber / branchTeal for the 4th–6th branches
-#   - Use arrow edges -> (center to branch, branch to key points) without edge style classes, colors, dashes, or animation; keep D2's native blue thin line and triangle arrowhead (#0D32B2 / 1.5px)
+#   - Use arrow edges -> (center to branch, branch to key points) with class: link_line (animated: true only), keeping D2's native blue thin line and triangle arrowhead (#0D32B2 / 1.5px) in the static diagram; no color/dash overrides. Keep the class so Animated mode flows along the links
 #   - Do not introduce other templates' top-level style, theme-overrides, or main/back edge classes; keep the canvas on the default light background #F6F9FC
 #   - Direction is fixed to direction: right and layout is fixed to layout-engine: dagre (matches the sample's default D2 layout, where edges are smooth arcs; switching back to elk turns them into right-angle polylines)
 #   - Left-aligning cards on the same level, vertical compression of overly tall canvases, even re-spacing of siblings under the same parent, and recomputing edge curves in native D2 dagre style are all handled automatically by build.mjs; do not hand-write coordinates or edge styles in the .d2
@@ -32,6 +32,7 @@ classes: {
   branchPurple: { style: { fill: "#faf5ff"; stroke: "#9333ea"; stroke-width: 2; border-radius: 10; font-color: "#581c87" } }
   branchAmber: { style: { fill: "#fffbeb"; stroke: "#d97706"; stroke-width: 2; border-radius: 10; font-color: "#78350f" } }
   branchTeal: { style: { fill: "#f0fdfa"; stroke: "#0d9488"; stroke-width: 2; border-radius: 10; font-color: "#115e59" } }
+  link_line: { style: { animated: true } }
 }
 
 direction: right
@@ -51,15 +52,15 @@ team: "Team Collaboration" { class: branchPurple }
 t1: "Weekly & Standup Meetings" { class: branchPurple }
 t2: "On-call & Incident Response" { class: branchPurple }
 
-root -> account
-account -> a1
-account -> a2
-account -> a3
+root -> account {class: link_line}
+account -> a1 {class: link_line}
+account -> a2 {class: link_line}
+account -> a3 {class: link_line}
 
-root -> env
-env -> e1
-env -> e2
+root -> env {class: link_line}
+env -> e1 {class: link_line}
+env -> e2 {class: link_line}
 
-root -> team
-team -> t1
-team -> t2
+root -> team {class: link_line}
+team -> t1 {class: link_line}
+team -> t2 {class: link_line}

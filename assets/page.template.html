@@ -2267,7 +2267,9 @@
     }
   }
 
-  const autoPlay = () => { if (playerReady && !reducedMotion && !params.has('selftest')) setPlaying(true); };
+  // Explicit user switches (Animated / renderer / title) always start playback, even when the OS requests reduced motion:
+  // the page opens static by default, which already honors that preference; a --animated open still waits for a click.
+  const autoPlay = () => { if (playerReady && !params.has('selftest')) setPlaying(true); };
   function setBg(index) {
     presetChosen = true;
     presetIndex = (index + PRESETS.length) % PRESETS.length;
@@ -3448,6 +3450,10 @@
         await new Promise((resolve) => setTimeout(resolve, 3500));
         const endedAt = Number(clock()?.currentTime || 0);
         lines.push(`play:${Math.round(startedAt)}->${Math.round(endedAt)}@board${current + 1}@playing${playing}`);
+        // Connection flow (style.animated) is a separate CSS animation per animated-connection path; in Animated mode each one must exist and run.
+        const flowPaths = [...svg.querySelectorAll('path.animated-connection')];
+        const flowRunning = flowPaths.length ? free.filter((a) => flowPaths.includes(a.effect && a.effect.target) && a.playState === 'running').length : 0;
+        lines.push(`flow:${flowPaths.length ? (flowRunning === flowPaths.length ? 'ok' : 'fail') : 'none'}(${flowRunning}/${flowPaths.length})`);
         // After pausing: SMIL clocks (icon travel) no longer advance and no Web Animations (connection flow etc.) remain running.
         setPlaying(false);
         const clockBefore = smilClocks.map((s) => s.getCurrentTime());

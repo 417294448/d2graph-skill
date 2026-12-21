@@ -1515,6 +1515,30 @@ function tagCanvas(svg) {
   });
 }
 
+// D2's animated SVGs embed `@media (prefers-reduced-motion: reduce)` rules that remove the connection flow animation
+// and force the board groups paused. The static diagram is the reduced-motion default; Animated mode is an explicit
+// user choice (and the exported animated SVG / GIF are explicit exports), so drop those rules: otherwise systems with
+// animations disabled (Windows animation effects off, remote desktop, accessibility settings) get a dead Animated mode.
+function stripReducedMotion(svg) {
+  let out = svg;
+  for (;;) {
+    const match = /@media[^{]*prefers-reduced-motion\s*:\s*reduce[^{]*\{/.exec(out);
+    if (!match) break;
+    let depth = 0;
+    let end = -1;
+    for (let i = match.index + match[0].length - 1; i < out.length; i += 1) {
+      if (out[i] === '{') depth += 1;
+      else if (out[i] === '}') {
+        depth -= 1;
+        if (depth === 0) { end = i; break; }
+      }
+    }
+    if (end < 0) break;
+    out = out.slice(0, match.index) + out.slice(end + 1);
+  }
+  return out;
+}
+
 // Recolor ER diagrams (sql-table) to the reference look: native D2 sql-table treats fill as header/border and
 // stroke as table body, so light fills with colored strokes produce saturated bodies. Rewrite after rendering:
 // white rounded table body + light header + 2px colored stroke + light grey divider lines + dark text.
@@ -1693,12 +1717,12 @@ try {
     animateProgress: boards.length > 1,
   };
   const animatedTitleClasses = titleShapes(freeze(diagram)).map((shape) => Buffer.from(shape.id).toString('base64'));
-  const polishAnimated = (svg) => centerTitleBlock(styleErTables(tagCanvas(svg)), animatedTitleClasses);
+  const polishAnimated = (svg) => stripReducedMotion(centerTitleBlock(styleErTables(tagCanvas(svg)), animatedTitleClasses));
   const animatedSvg = polishAnimated(await d2.render(diagram, { ...animatedBase, noXMLTag: true }));
   const animatedFile = polishAnimated(await d2.render(diagram, { ...animatedBase, noXMLTag: false }));
   const sketchAnimatedBase = { ...animatedBase, sketch: true };
-  const sketchAnimatedSvg = styleErTables(tagCanvas(await d2.render(diagram, { ...sketchAnimatedBase, noXMLTag: true })));
-  const sketchAnimatedFile = styleErTables(tagCanvas(await d2.render(diagram, { ...sketchAnimatedBase, noXMLTag: false })));
+  const sketchAnimatedSvg = stripReducedMotion(styleErTables(tagCanvas(await d2.render(diagram, { ...sketchAnimatedBase, noXMLTag: true }))));
+  const sketchAnimatedFile = stripReducedMotion(styleErTables(tagCanvas(await d2.render(diagram, { ...sketchAnimatedBase, noXMLTag: false }))));
   const staticSvg = boards[0].page;
   const sketchStaticSvg = boards[0].sketchPage;
 

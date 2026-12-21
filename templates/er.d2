@@ -11,8 +11,9 @@
 #   - Tables must keep a light body + dark text: do not give tables a dark style.fill; page border presets (including the dark neon card) only redraw the outer border of tables,
 #     while header, divider, and text colors stay unchanged so dark-on-dark text never becomes unreadable (this also holds in sketch mode)
 #   - Relationship lines go from a foreign key field to the referenced primary key field: orders.user_id -> users.id
-#   - Keep lines at D2 defaults: ELK native orthogonal routing (rounded right-angle polylines), default blue 1.5px stroke, and triangle arrowheads; no style / class / dashed / animation
-#   - Edge labels use cardinality (1:N, N:1, 1:1) or a short relationship phrase (e.g. "owns", "line items"); no animation; table keys use the actual table name
+#   - Keep lines at D2 defaults: ELK native orthogonal routing (rounded right-angle polylines), default blue 1.5px stroke, and triangle arrowheads; no color / dash overrides.
+#     Every line carries class: rel_line, which only sets animated: true so Animated mode flows along the relationships without changing the static look; keep it on adapted diagrams
+#   - Edge labels use cardinality (1:N, N:1, 1:1) or a short relationship phrase (e.g. "owns", "line items"); table keys use the actual table name
 #   - Layout is fixed to layout-engine: elk, direction: right; do not switch to dagre (lines would become smooth curves)
 #   - If a field name conflicts with a reserved word (label, style, shape, width, etc.), wrap it in quotes: "label": varchar
 
@@ -33,6 +34,7 @@ classes: {
   tableBlue: {style: {fill: "#eff6ff"; stroke: "#2563eb"; stroke-width: 2; font-color: "#1e3a8a"}}
   tableGreen: {style: {fill: "#f0fdf4"; stroke: "#16a34a"; stroke-width: 2; font-color: "#14532d"}}
   tablePurple: {style: {fill: "#faf5ff"; stroke: "#9333ea"; stroke-width: 2; font-color: "#581c87"}}
+  rel_line: {style: {animated: true}}
 }
 
 direction: right
@@ -75,6 +77,6 @@ products: {
   stock: int
 }
 
-orders.user_id -> users.id: N:1
-order_items.order_id -> orders.id: N:1
-order_items.product_id -> products.id: N:1
+orders.user_id -> users.id: N:1 {class: rel_line}
+order_items.order_id -> orders.id: N:1 {class: rel_line}
+order_items.product_id -> products.id: N:1 {class: rel_line}

@@ -7,7 +7,7 @@
 #   - Direction is fixed to direction: down, top to bottom; do not switch back to dagre / elk (tala preserves the template's right-angle lines and dashed staff lines)
 #   - Keep the top title block (markdown, near: top-center, transparent borderless): the H1 is the diagram name (an English subtitle is optional), and the next line explains what solid/dashed lines mean
 #   - Levels: ceo_node (dark primary node) → vp_base (each center, light fill + same-hue stroke/text per business) → team_group container (light fill + dashed stroke, grid-columns: 1 stacks team cards vertically) → team_card (white rounded card)
-#   - Staff roles such as Strategy / PMO use staff_node (light gray fill + dashed stroke), connected from the CEO with the dashed dotted_line class and a relationship label; direct reporting uses direct_line
+#   - Staff roles such as Strategy / PMO use staff_node (light gray fill + dashed stroke), connected from the CEO with the dashed dotted_line class and a relationship label; direct reporting uses direct_line (animated: true, so Animated mode flows down the reporting lines; keep it)
 #   - Give each center a different color family (blue / purple / green / amber); team_group container fill and stroke stay in the same family as the team_card strokes
 #   - vp_base labels have two lines: center name (short acronym) + owner · core responsibilities; team_card labels have two lines: team name + responsibilities / headcount
 #   - Edges express reporting/ownership only: CEO → each center, each center → its team_group; staff support is conveyed by the dashed staff line (ceo → pmo) — do not hand-write collaboration edges
@@ -111,6 +111,7 @@ classes: {
     style: {
       stroke: "#64748B"
       stroke-width: 2
+      animated: true
     }
   }
 

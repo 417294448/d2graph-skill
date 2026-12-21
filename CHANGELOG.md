@@ -32,6 +32,9 @@ All notable changes to this project are documented here. The format follows [Kee
 - `templates/sequence.d2` no longer renders a stray shape; `templates/flowchart.d2` defines `title` / `description` and keeps decision labels inside the diamond.
 - `SECURITY.md` points D2 issues to `d2lang/d2`; `CODE_OF_CONDUCT.md` no longer routes conduct reports through the security advisory form.
 - Stacked border in the Sketch renderer: the offset ghost card now composes the base shape's absolute `translate()` transform instead of overwriting it, so ghosts stay behind their own nodes instead of piling up at the canvas origin.
+- Animated mode on systems with reduced motion (Windows animation effects off, remote desktop): D2's `@media (prefers-reduced-motion: reduce)` rules that disable connection flow and pause board groups are stripped from the embedded animated SVGs, and explicit Animated / renderer / title switches start playback; static remains the reduced-motion default.
+- ER, mind map and org chart templates now have animated flow in Animated mode: relationship lines carry `rel_line`, mind-map links `link_line`, and org-chart reporting lines `direct_line` (`animated: true` only, static appearance unchanged).
+- Self-test checks that every `path.animated-connection` flow animation exists and is running in Animated mode (`flow:` record; `check.mjs` fails on `flow:fail`).
 
 ## [0.2.0] - 2026-12-20
 
