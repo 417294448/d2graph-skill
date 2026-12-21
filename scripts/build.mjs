@@ -429,7 +429,10 @@ function rebuildLeftToRightRoutes(diagram) {
     } else {
       const dir = ty > sy ? 1 : -1;
       const startY = sy + dir * s.height / 2;
-      const startX = sx + 0.65 * (tLeft - sx) * (s.height / 2) / Math.abs(ty - sy);
+      // Keep the departure point on the source's top/bottom edge between its center and right edge. When two
+      // connected rows are only slightly offset, the raw offset divides by a near-zero dy and overshoots past the
+      // source's right edge, so the curve sweeps back across the card and crosses its label; clamp to sRight.
+      const startX = Math.min(sRight, sx + 0.65 * (tLeft - sx) * (s.height / 2) / Math.abs(ty - sy));
       c.route = [
         { x: startX, y: startY },
         { x: startX + 0.47 * (tLeft - startX), y: startY + 0.8 * (ty - startY) },
