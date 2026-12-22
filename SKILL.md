@@ -9,7 +9,7 @@ Each run generates **one diagram only**: match the input (a code repository, a d
 
 Rendering uses `@d2lang/d2` (WASM): no native D2 CLI dependency, no admin privileges needed, offline and self-contained output. The page and exports use D2's native render results directly: connections keep the layout engine's (ELK / dagre / TALA) native routing and anchors, with no curve smoothing or round-trip line offsets; static, animated, SVG / Sketch and exports all use the same paths. Sequence-diagram messages keep their original straight-line semantics; ER diagrams (`shape: sql-table`) keep ELK's native orthogonal routing, rendered as rounded right-angle polylines; left-to-right tree diagrams such as mind maps still get automatic alignment / compression / even re-spacing and connection recomputation per composition experience.
 
-**Works in any Agent Skills client** — Claude Code, OpenAI Codex, Cursor, Qoder, TRAE, DeepSeek Harness (dsh), OpenCode, Gemini CLI, GitHub Copilot and other agents or harnesses that load `SKILL.md`. The skill root is the directory containing this `SKILL.md`; all relative paths below resolve from there, and `<skill>` in commands is that absolute path. Each stable GitHub Release attaches `d2graph.zip` (the `d2graph-skill/` folder with `@d2lang/d2` bundled, no `npm install` needed) for manual upload/extraction. To install or link this skill for one or more agents, run `node scripts/install.mjs`; add `--from-release` to install the latest stable `d2graph.zip` or `--from-zip <file>` for a local archive (`--help` for options; see the README's Installation section).
+**Works in any Agent Skills client** — Claude Code, OpenAI Codex, Cursor, Qoder, TRAE, DeepSeek Harness (dsh), OpenCode, Gemini CLI, GitHub Copilot and other agents or harnesses that load `SKILL.md`. The skill root is the directory containing this `SKILL.md`; all relative paths below resolve from there, and `<skill>` in commands is that absolute path. Each stable GitHub Release attaches `d2graph.zip` (the `d2graph-skill/` folder with `@d2lang/d2` bundled, no `npm install` needed) for manual upload/extraction. To install or link this skill for one or more agents, run `node scripts/install.mjs`; add `--from-release` to install the latest stable `d2graph.zip` or `--from-zip <file>` for a local archive; `--doctor` verifies Node.js, the bundled `@d2lang/d2` runtime and the installed copies (`--help` for options; see the README's Installation section). `llms.txt` at the skill root is the one-prompt installation guide for AI agents.
 
 **Two hard rules**
 
@@ -22,11 +22,12 @@ Rendering uses `@d2lang/d2` (WASM): no native D2 CLI dependency, no admin privil
 d2graph-skill/
 ├── SKILL.md                          ← this file
 ├── AGENTS.md                         ← repo guide for Codex / Cursor / Qoder / TRAE and other agents
+├── llms.txt                          ← one-prompt installation guide read by AI agents
 ├── agents/openai.yaml                ← optional Codex UI metadata
 ├── scripts/
 │   ├── build.mjs                     ← single-board .d2 → single-file HTML (with read-only source panel)
 │   ├── check.mjs                     ← headless browser self-test + export images to disk
-│   ├── install.mjs                   ← install / link the skill for all supported agents, or install from a release zip
+│   ├── install.mjs                   ← install / link the skill, install from a release zip, or verify with --doctor
 │   ├── package.mjs                   ← build the d2graph.zip release asset (bundles @d2lang/d2)
 │   ├── samples.mjs                   ← regenerate README sample images from templates and examples/samples
 │   ├── worker-crypto-polyfill.cjs    ← Web Crypto polyfill loaded in D2's worker thread on Node 18

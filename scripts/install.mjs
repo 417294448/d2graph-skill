@@ -8,7 +8,7 @@
 // Usage: node scripts/install.mjs [--agent all|claude,codex,cursor,qoder,trae,dsh,opencode,gemini,copilot,shared]
 //          [--scope global|project] [--project <dir>] [--copy] [--force]
 //          [--from-zip <file>] [--from-release]
-//          [--uninstall] [--status] [--dry-run] [--help]
+//          [--uninstall] [--status] [--doctor] [--dry-run] [--help]
 import {
   cpSync,
   existsSync,
@@ -96,6 +96,8 @@ Options:
   --from-zip <file>    Install from a local d2graph.zip release archive
   --uninstall          Remove installed links / copies created by this script
   --status             Show the current install state for each destination
+  --doctor             Check Node.js, bundled @d2lang/d2 and installed copies for --agent/--scope
+                       (alias: --check)
   --dry-run            Print what would happen without changing the filesystem
   --help               Show this help
 
@@ -106,6 +108,7 @@ Examples:
   node scripts/install.mjs --from-release --agent all
   node scripts/install.mjs --from-zip ./d2graph.zip --agent dsh --scope project --project ./my-app
   node scripts/install.mjs --status
+  node scripts/install.mjs --doctor --agent codex --scope global
 `;
 
 function parseArgs(argv) {
@@ -119,6 +122,7 @@ function parseArgs(argv) {
     fromRelease: false,
     uninstall: false,
     status: false,
+    doctor: false,
     dryRun: false,
     help: false,
   };
@@ -135,6 +139,7 @@ function parseArgs(argv) {
     else if (arg === '--force' || arg === '-f') opts.force = true;
     else if (arg === '--uninstall') opts.uninstall = true;
     else if (arg === '--status') opts.status = true;
+    else if (arg === '--doctor' || arg === '--check') opts.doctor = true;
     else if (arg === '--dry-run') opts.dryRun = true;
     else if (arg === '--from-release') opts.fromRelease = true;
     else if (arg === '--from-zip' || arg.startsWith('--from-zip=')) {
@@ -308,6 +313,7 @@ const COPY_INCLUDE = [
   'README.ja.md',
   'README.ko.md',
   'CHANGELOG.md',
+  'llms.txt',
   'CONTRIBUTING.md',
   'CODE_OF_CONDUCT.md',
   'SECURITY.md',
@@ -432,6 +438,85 @@ function statusDestination(dest) {
   return { status: 'warn', message: 'path exists but is not a skill install' };
 }
 
+function hasRuntime(root) {
+  return existsSync(path.join(root, ...BUNDLED_DEP.split('/')));
+}
+
+function runDoctor(opts) {
+  const agents = resolveAgents(opts.agents);
+  const scopeLabel = opts.scope === 'project' ? `project: ${opts.project}` : 'global';
+  let failures = 0;
+  let installed = 0;
+  let ready = 0;
+  console.log('Doctor');
+  const nodeMajor = Number(String(process.versions.node).split('.')[0]);
+  if (nodeMajor >= 18) {
+    console.log(`  [ok] Node.js v${process.versions.node}`);
+  } else {
+    console.log(`  [fail] Node.js v${process.versions.node} (requires >= 18)`);
+    failures += 1;
+  }
+  if (existsSync(path.join(SKILL_ROOT, 'SKILL.md'))) {
+    console.log(`  [ok] SKILL.md: ${displayPath(SKILL_ROOT)}`);
+  } else {
+    console.log(`  [fail] SKILL.md missing: ${displayPath(SKILL_ROOT)}`);
+    failures += 1;
+  }
+  const sourceReady = hasRuntime(SKILL_ROOT);
+  console.log(`  [${sourceReady ? 'ok' : 'warn'}] @d2lang/d2 in source tree: ${sourceReady ? 'present' : 'missing (run "npm install" here if you link this checkout)'}`);
+  console.log(`Installs (${scopeLabel})`);
+  const seen = new Set();
+  for (const agentKey of agents) {
+    for (const dest of destinationsFor(agentKey, opts)) {
+      const key = norm(dest);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const label = AGENTS[agentKey].label;
+      if (isInside(dest, SKILL_ROOT)) {
+        console.log(`  [skip] ${label}: ${displayPath(dest)} — inside the skill repository`);
+        continue;
+      }
+      const info = inspect(dest);
+      if (info.kind === 'missing') {
+        console.log(`  [not installed] ${label}: ${displayPath(dest)}`);
+        continue;
+      }
+      if (info.kind === 'link' && !info.pointsHere) {
+        console.log(`  [warn] ${label}: ${displayPath(dest)} — link points elsewhere`);
+        continue;
+      }
+      if (info.kind !== 'link' && info.kind !== 'copy') {
+        const why = info.kind === 'other-dir'
+          ? 'another directory with SKILL.md (not installed by this script)'
+          : 'path exists but is not a skill install';
+        console.log(`  [warn] ${label}: ${displayPath(dest)} — ${why}`);
+        continue;
+      }
+      installed += 1;
+      const root = info.kind === 'link' ? (safeRealpath(dest) || SKILL_ROOT) : dest;
+      if (hasRuntime(root)) {
+        ready += 1;
+        const how = info.kind === 'link' ? 'linked' : `copied${info.source ? ` from ${displayPath(info.source)}` : ''}`;
+        console.log(`  [ready] ${label}: ${displayPath(dest)} — ${how}, @d2lang/d2 available`);
+      } else {
+        failures += 1;
+        const hint = info.kind === 'link'
+          ? 'run "npm install" in the source tree'
+          : 'run "npm install --omit=dev" in the installed folder';
+        console.log(`  [fail] ${label}: ${displayPath(dest)} — missing @d2lang/d2 (${hint})`);
+      }
+    }
+  }
+  console.log('');
+  if (installed === 0) {
+    console.log(`Summary: no installation found (${scopeLabel}).`);
+  } else {
+    const degraded = installed - ready;
+    console.log(`Summary: ${ready}/${installed} installed target(s) ready${degraded ? `, ${degraded} need attention` : ''}`);
+  }
+  if (failures) process.exitCode = 1;
+}
+
 function detectArchivePrefix(entries) {
   const prefixes = entries
     .filter((entry) => !entry.directory
@@ -550,8 +635,15 @@ async function main() {
   }
   if (!existsSync(path.join(SKILL_ROOT, 'SKILL.md'))) fail(`SKILL.md not found in skill root: ${SKILL_ROOT}`);
   const archiveMode = Boolean(opts.fromZip || opts.fromRelease);
-  if (archiveMode && (opts.status || opts.uninstall)) {
-    fail('--from-zip / --from-release cannot be combined with --status or --uninstall');
+  if (archiveMode && (opts.status || opts.uninstall || opts.doctor)) {
+    fail('--from-zip / --from-release cannot be combined with --status, --uninstall or --doctor');
+  }
+  if (opts.doctor && (opts.status || opts.uninstall || opts.dryRun)) {
+    fail('--doctor cannot be combined with --status, --uninstall or --dry-run');
+  }
+  if (opts.doctor) {
+    runDoctor(opts);
+    return;
   }
   const archive = archiveMode ? await loadArchive(opts) : null;
   const agents = resolveAgents(opts.agents);

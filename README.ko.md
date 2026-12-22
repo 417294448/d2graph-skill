@@ -117,6 +117,16 @@ https://github.com/user-attachments/assets/d0d8f029-2b6d-4460-913c-ab5466b22572
 
 **요구 사항**: Node.js 18 이상(CI는 Node.js 18, 22, 24에서 테스트). 릴리스 zip에는 `@d2lang/d2`가 번들되어 있고(`npm install` 불필요), 셀프 테스트에는 Node.js 22 이상과 로컬 Chrome, Edge 또는 Chromium이 추가로 필요합니다.
 
+### AI 에이전트에게 설치 맡기기
+
+Claude Code, Codex, Cursor, TRAE 등 지원 에이전트에 다음을 붙여넣습니다:
+
+```text
+d2graph-skill을 설치해 주세요. https://raw.githubusercontent.com/417294448/d2graph-skill/main/llms.txt 를 읽고 진행해 주세요.
+```
+
+에이전트는 global / project 범위와 대상 에이전트를 먼저 확인한 뒤, `@d2lang/d2`가 번들된 자체 완결형 사본을 설치하고 `node scripts/install.mjs --doctor`로 검증합니다.
+
 ### 방법 1: 릴리스 zip 다운로드
 
 [최신 안정 버전 GitHub Release](https://github.com/417294448/d2graph-skill/releases)에서 [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip)을 다운로드합니다. 아카이브에는 바로 쓸 수 있는 `d2graph-skill/` 스킬 폴더가 들어 있습니다:
@@ -145,8 +155,9 @@ node scripts/install.mjs
 node scripts/install.mjs --agent codex,cursor --scope global
 node scripts/install.mjs --agent all --scope project --project /path/to/your-project
 
-# 상태 확인 및 제거
+# 상태 확인, 자가 진단 및 제거
 node scripts/install.mjs --status
+node scripts/install.mjs --doctor
 node scripts/install.mjs --uninstall --agent all
 ```
 
@@ -242,11 +253,12 @@ node scripts/build.mjs examples/i18n/hello.ko.d2 .d2-page/demo/hello-ko.html
 ```text
 SKILL.md                    스킬 진입점과 워크플로(Agent Skills 표준)
 AGENTS.md                   코딩 에이전트용 저장소 가이드
+llms.txt                    AI 에이전트가 읽는 한 줄 설치 안내
 agents/openai.yaml          Codex 선택적 UI 메타데이터
 scripts/build.mjs           .d2 -> 단일 HTML
 scripts/check.mjs           헤드리스 브라우저 셀프 테스트와 이미지 내보내기
 scripts/samples.mjs         README 샘플 미리보기와 카드 다시 생성
-scripts/install.mjs         지원되는 모든 에이전트에 설치/링크, 또는 릴리스 zip에서 설치
+scripts/install.mjs         지원되는 모든 에이전트에 설치/링크, 릴리스 zip에서 설치, --doctor 검증
 scripts/package.mjs         d2graph.zip 릴리스 자산 생성(@d2lang/d2 번들)
 scripts/zip.mjs             package.mjs와 install.mjs가 사용하는 의존성 없는 ZIP 리더/라이터
 assets/page.template.html   페이지 템플릿

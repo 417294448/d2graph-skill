@@ -117,6 +117,16 @@ https://github.com/user-attachments/assets/03fd0fd1-5fef-487b-a0d0-7cfd11aae39a
 
 **环境要求**：Node.js 18 或更高版本（CI 在 Node.js 18、22 和 24 上测试）。Release zip 已内置 `@d2lang/d2`（无需 `npm install`）；自检另需 Node.js 22+ 与本机 Chrome、Edge 或 Chromium。
 
+### 交给 AI 智能体一键安装
+
+把下面这句话粘贴给 Claude Code、Codex、Cursor、TRAE 或其他受支持的编程智能体：
+
+```text
+帮我安装 d2graph-skill，阅读 https://raw.githubusercontent.com/417294448/d2graph-skill/main/llms.txt
+```
+
+智能体会先确认全局或项目级范围与目标智能体，安装内置 `@d2lang/d2` 的自包含副本，再用 `node scripts/install.mjs --doctor` 自检。
+
 ### 方式一：下载 Release zip
 
 从 [最新稳定版 GitHub Release](https://github.com/417294448/d2graph-skill/releases) 下载 [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip)。压缩包内是可直接使用的 `d2graph-skill/` 技能文件夹：
@@ -145,8 +155,9 @@ node scripts/install.mjs
 node scripts/install.mjs --agent codex,cursor --scope global
 node scripts/install.mjs --agent all --scope project --project /path/to/your-project
 
-# 查看或卸载
+# 查看、自检或卸载
 node scripts/install.mjs --status
+node scripts/install.mjs --doctor
 node scripts/install.mjs --uninstall --agent all
 ```
 
@@ -242,11 +253,12 @@ node scripts/build.mjs examples/i18n/hello.zh-CN.d2 .d2-page/demo/hello-zh.html
 ```text
 SKILL.md                    skill 入口与工作流（Agent Skills 标准）
 AGENTS.md                   面向编程智能体的仓库指南
+llms.txt                    供 AI 智能体读取的一句话安装说明
 agents/openai.yaml          Codex 可选的界面元数据
 scripts/build.mjs           .d2 -> 单文件 HTML
 scripts/check.mjs           无头浏览器自检与图片导出
 scripts/samples.mjs         重新生成 README 样例预览图与卡片
-scripts/install.mjs         为所有受支持的智能体安装 / 链接技能，或从 Release 压缩包安装
+scripts/install.mjs         为所有受支持的智能体安装 / 链接技能、从 Release 压缩包安装或用 --doctor 自检
 scripts/package.mjs         构建 d2graph.zip Release 资产（内置 @d2lang/d2）
 scripts/zip.mjs             package.mjs 与 install.mjs 共用的零依赖 ZIP 读写模块
 assets/page.template.html   页面模板

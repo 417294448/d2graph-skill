@@ -1,0 +1,54 @@
+# d2graph-skill
+
+> Portable Agent Skill that turns a codebase, document, or system description into one D2 diagram (13 scenario templates), delivered as a self-contained offline HTML page with SVG / PNG / WebP / JPG / animated SVG / GIF export.
+
+Repository: https://github.com/417294448/d2graph-skill
+
+## Install for the user
+
+If asked to install d2graph-skill, do only these steps. Tell the user what each command runs, then confirm the scope before you install. Do not generate a diagram, scan a repository, or change anything else.
+
+Confirm scope first:
+- Global (`--scope global`) or current project only (`--scope project --project <dir>`).
+- Target agents: `claude`, `codex`, `cursor`, `qoder`, `trae`, `dsh`, `opencode`, `gemini`, `copilot`, `shared`, or `all`.
+
+1. Discover the skill (lists only, installs nothing):
+
+   `npx -y skills@latest add https://github.com/417294448/d2graph-skill --list --full-depth`
+
+   Stop unless the listing contains exactly one skill named `d2graph-skill`. If discovery cannot run offline, continue with the release-archive installer below.
+
+2. Before installing, inspect every selected agent destination. If an existing `d2graph-skill` destination contains unmanaged files, stop and report the conflict before installing; preserve those files.
+
+3. Install self-contained copies with `@d2lang/d2` bundled (no `npm install` needed):
+
+   Clone the repository to a temporary folder:
+
+   `git clone --depth 1 https://github.com/417294448/d2graph-skill.git <temp>/d2graph-skill`
+
+   Run the installer (use `--agent all` to cover every agent; omit `--project <dir>` for global scope):
+
+   `node <temp>/d2graph-skill/scripts/install.mjs --from-release --agent <agent> --scope global`
+
+   `node <temp>/d2graph-skill/scripts/install.mjs --from-release --agent <agent> --scope project --project <dir>`
+
+   `--from-release` downloads the latest stable `d2graph.zip` from GitHub Releases, which already bundles `@d2lang/d2`. Use `--from-zip <file>` for an offline local archive. If the installer reports a conflict, stop and ask the user before using `--force`. Remove the temporary clone when done.
+
+   Alternatively: `npx -y skills@latest add https://github.com/417294448/d2graph-skill --skill d2graph-skill --agent <agent> --global --copy --yes` also installs the skill, but it clones the git repository without `node_modules`; run `npm install --omit=dev` inside the installed skill folder before use.
+
+4. Verify (run from the temporary clone or an extracted release archive, using the same scope):
+
+   `node <temp>/d2graph-skill/scripts/install.mjs --doctor --agent <agent> --scope global`
+
+   `node <temp>/d2graph-skill/scripts/install.mjs --doctor --agent <agent> --scope project --project <dir>`
+
+   Report each target and result. Treat a target as ready only when install and doctor both succeeded; report skipped and failed targets separately.
+
+If only asked to install, stop here.
+
+## Documentation
+
+- [README](https://github.com/417294448/d2graph-skill#readme): workflow, templates, exports and CLI options
+- [SKILL.md](https://raw.githubusercontent.com/417294448/d2graph-skill/main/SKILL.md): full diagram workflow used by the skill
+- [AGENTS.md](https://raw.githubusercontent.com/417294448/d2graph-skill/main/AGENTS.md): repository guide for coding agents
+- [Release archive](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip): `d2graph.zip` for manual upload (for example Claude.ai Skills) or offline extraction

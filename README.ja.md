@@ -117,6 +117,16 @@ https://github.com/user-attachments/assets/d0d8f029-2b6d-4460-913c-ab5466b22572
 
 **必要なもの**：Node.js 18 以上（CI は Node.js 18、22、24 でテスト）。リリース zip には `@d2lang/d2` が同梱済み（`npm install` 不要）で、セルフテストにはさらに Node.js 22 以上と、ローカルの Chrome、Edge、Chromium が必要です。
 
+### AI エージェントにインストールを任せる
+
+Claude Code、Codex、Cursor、TRAE などの対応エージェントに次を貼り付けます：
+
+```text
+d2graph-skill をインストールしてください。手順は https://raw.githubusercontent.com/417294448/d2graph-skill/main/llms.txt を読んでください。
+```
+
+エージェントは global / project のスコープと対象エージェントを確認し、`@d2lang/d2` 同梱の自己完結コピーをインストールした後、`node scripts/install.mjs --doctor` で検証します。
+
 ### 方法 1：リリース zip をダウンロード
 
 [最新安定版の GitHub Release](https://github.com/417294448/d2graph-skill/releases) から [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip) をダウンロードします。アーカイブにはすぐ使える `d2graph-skill/` スキルフォルダが入っています：
@@ -145,8 +155,9 @@ node scripts/install.mjs
 node scripts/install.mjs --agent codex,cursor --scope global
 node scripts/install.mjs --agent all --scope project --project /path/to/your-project
 
-# 状態の確認とアンインストール
+# 状態の確認・自己診断・アンインストール
 node scripts/install.mjs --status
+node scripts/install.mjs --doctor
 node scripts/install.mjs --uninstall --agent all
 ```
 
@@ -242,11 +253,12 @@ node scripts/build.mjs examples/i18n/hello.ja.d2 .d2-page/demo/hello-ja.html
 ```text
 SKILL.md                    スキルのエントリポイントとワークフロー（Agent Skills 標準）
 AGENTS.md                   コーディングエージェント向けのリポジトリガイド
+llms.txt                    AI エージェントが読むワンコマンドインストール手順
 agents/openai.yaml          Codex の任意 UI メタデータ
 scripts/build.mjs           .d2 -> 単一 HTML
 scripts/check.mjs           ヘッドレスブラウザによるセルフテストと画像書き出し
 scripts/samples.mjs         README サンプルのプレビューとカードを再生成
-scripts/install.mjs         対応エージェントへのインストール、またはリリース zip からのインストール
+scripts/install.mjs         対応エージェントへのインストール、リリース zip からのインストール、--doctor による検証
 scripts/package.mjs         d2graph.zip リリースアセットを生成（@d2lang/d2 を同梱）
 scripts/zip.mjs             package.mjs と install.mjs が使う依存なしの ZIP リーダー/ライター
 assets/page.template.html   ページテンプレート

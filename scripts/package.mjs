@@ -50,6 +50,7 @@ const INCLUDE = [
   'SKILL.md',
   'AGENTS.md',
   'LICENSE',
+  'llms.txt',
   'package.json',
   'package-lock.json',
   'README.md',

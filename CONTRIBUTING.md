@@ -42,6 +42,7 @@ Build and test the release archive:
 ```bash
 node scripts/package.mjs                 # writes dist/d2graph.zip and prints its SHA-256
 node scripts/install.mjs --from-zip dist/d2graph.zip --agent all --scope project --project /tmp/d2graph-check
+node scripts/install.mjs --doctor --agent all --scope project --project /tmp/d2graph-check
 ```
 
 The archive keeps the `d2graph-skill/` folder at its root (the layout Claude.ai expects for manual skill upload) and bundles `node_modules/@d2lang/d2`, so an extracted copy builds without `npm install`. The build is reproducible: the same tree always produces identical bytes (timestamps default to a fixed UTC epoch; set `SOURCE_DATE_EPOCH` to override). Never commit `dist/` or the generated zip.

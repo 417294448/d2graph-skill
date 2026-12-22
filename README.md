@@ -117,6 +117,16 @@ The 12 cards below are exported from the built-in templates (and their localized
 
 **Requirements:** Node.js 18 or newer (CI tests Node.js 18, 22 and 24). The release zip already bundles `@d2lang/d2` (no `npm install`); the self-test additionally needs Node.js 22+ and a local Chrome, Edge or Chromium.
 
+### Quick install with an AI agent
+
+Paste this into Claude Code, Codex, Cursor, TRAE or any supported agent:
+
+```text
+Install d2graph-skill for me by reading https://raw.githubusercontent.com/417294448/d2graph-skill/main/llms.txt
+```
+
+The agent confirms global or project scope and the target agents, installs a self-contained copy with `@d2lang/d2` bundled, then verifies it with `node scripts/install.mjs --doctor`.
+
 ### Option 1: download the release zip
 
 Download [`d2graph.zip`](https://github.com/417294448/d2graph-skill/releases/latest/download/d2graph.zip) from the [latest stable GitHub Release](https://github.com/417294448/d2graph-skill/releases). The archive contains the ready-to-use `d2graph-skill/` skill folder:
@@ -145,8 +155,9 @@ node scripts/install.mjs
 node scripts/install.mjs --agent codex,cursor --scope global
 node scripts/install.mjs --agent all --scope project --project /path/to/your-project
 
-# Inspect or remove installs
+# Inspect, verify or remove installs
 node scripts/install.mjs --status
+node scripts/install.mjs --doctor
 node scripts/install.mjs --uninstall --agent all
 ```
 
@@ -242,11 +253,12 @@ Sample sources in several languages live in [`examples/i18n/`](examples/i18n/).
 ```text
 SKILL.md                    skill entry point and workflow (Agent Skills standard)
 AGENTS.md                   repository guide for coding agents
+llms.txt                    one-prompt installation guide read by AI agents
 agents/openai.yaml          optional Codex UI metadata
 scripts/build.mjs           .d2 -> single-file HTML
 scripts/check.mjs           headless-browser self-test and image export
 scripts/samples.mjs         regenerate the README sample previews and cards
-scripts/install.mjs         install / link the skill for all supported agents, or install from a release zip
+scripts/install.mjs         install / link the skill for all supported agents, install from a release zip, or run --doctor checks
 scripts/package.mjs         build the d2graph.zip release asset (bundles @d2lang/d2)
 scripts/zip.mjs             dependency-free ZIP reader/writer used by package.mjs and install.mjs
 assets/page.template.html   page template

@@ -48,6 +48,7 @@ jobs:
             test -f "$project/$dir/skills/d2graph-skill/SKILL.md" || { echo "missing skill for $dir"; exit 1; }
           done
           node scripts/install.mjs --status --agent all --scope project --project "$project"
+          node scripts/install.mjs --doctor --agent all --scope project --project "$project"
           node scripts/install.mjs --uninstall --agent all --scope project --project "$project"
       - name: Check release archive
         run: |
@@ -59,6 +60,8 @@ jobs:
           project="${{ runner.temp }}/d2graph-release-check"
           node scripts/install.mjs --from-zip dist/d2graph.zip --agent codex --scope project --project "$project"
           test -f "$project/.agents/skills/d2graph-skill/node_modules/@d2lang/d2/dist/wasm/d2.wasm"
+          grep -q "d2graph-skill/llms.txt" dist/zip-list.txt
+          node scripts/install.mjs --doctor --agent codex --scope project --project "$project"
           node scripts/install.mjs --uninstall --agent codex --scope project --project "$project"
       - name: Build every template and sample
         run: |
