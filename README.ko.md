@@ -22,13 +22,11 @@
 
 ## 제품 소개 영상
 
-[![15초 애니메이션 미리보기](docs/media/d2graph-skill-arcade-en-highlight.webp)](docs/media/d2graph-skill-arcade-en.mp4)
+https://github.com/user-attachments/assets/d0d8f029-2b6d-4460-913c-ab5466b22572
 
 **[제품 소개 영상 보기](docs/media/d2graph-skill-arcade-en.mp4)** · 1분 12초 · 영어 내레이션 · 자막 · 1080p
 
-*소리 없는 15초 애니메이션 미리보기(WebP) — 클릭하면 전체 영상이 재생됩니다.*
-
-스타일 변경, SVG / Sketch 전환, 연결선 애니메이션, 텍스트 편집, 로고와 서명 추가, 이미지와 D2 소스 내보내기를 실제 조작으로 소개합니다. 애니메이션 미리보기를 클릭하면 MP4가 열립니다. 뷰어에서 재생을 지원하지 않으면 다운로드해서 시청하세요.
+스타일 변경, SVG / Sketch 전환, 연결선 애니메이션, 텍스트 편집, 로고와 서명 추가, 이미지와 D2 소스 내보내기를 실제 조작으로 소개합니다. 위 영상에서 바로 재생할 수 있습니다. 인라인 재생을 지원하지 않는 뷰어에서는 MP4를 다운로드해서 시청하세요.
 
 ## 목차
 

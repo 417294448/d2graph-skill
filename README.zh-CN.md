@@ -22,13 +22,11 @@
 
 ## 产品介绍视频
 
-[![15 秒无声动态预览](docs/media/d2graph-skill-arcade-en-highlight.webp)](docs/media/d2graph-skill-arcade-zh.mp4)
+https://github.com/user-attachments/assets/03fd0fd1-5fef-487b-a0d0-7cfd11aae39a
 
 **[观看产品介绍视频](docs/media/d2graph-skill-arcade-zh.mp4)** · 1 分 4 秒 · 中文配音 · 中文字幕 · 1080p
 
-*15 秒无声动态预览（WebP，英文界面），点击观看带中文配音的完整视频。*
-
-通过真实操作了解样式切换、SVG / Sketch 渲染、连线动画、文字编辑、品牌标识，以及图片和 D2 源码导出。点击动态预览打开 MP4；若当前查看器不支持播放，可下载后观看。
+通过真实操作了解样式切换、SVG / Sketch 渲染、连线动画、文字编辑、品牌标识，以及图片和 D2 源码导出。可直接播放上方视频；若当前查看器不支持内嵌播放，可下载 MP4 观看。
 
 ## 目录
 
