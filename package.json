@@ -1,6 +1,6 @@
 {
   "name": "d2graph-skill",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Portable Agent Skill that turns a codebase, document or system description into one D2 diagram (13 scenario templates), delivered as a self-contained offline HTML page with SVG / PNG / WebP / JPG / animated SVG / GIF / ZIP export.",

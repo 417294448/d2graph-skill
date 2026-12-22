@@ -38,6 +38,7 @@ jobs:
         run: |
           unzip -l "$RUNNER_TEMP/release/d2graph.zip" > zip-list.txt
           grep -q "d2graph-skill/SKILL.md" zip-list.txt
+          grep -q "d2graph-skill/llms.txt" zip-list.txt
           grep -q "d2graph-skill/node_modules/@d2lang/d2/" zip-list.txt
           mkdir -p "$RUNNER_TEMP/package"
           unzip -q "$RUNNER_TEMP/release/d2graph.zip" -d "$RUNNER_TEMP/package"
@@ -54,6 +55,7 @@ jobs:
           done
           test -f "$project/.dsh/skills/d2graph-skill/node_modules/@d2lang/d2/dist/wasm/d2.wasm"
           node scripts/install.mjs --status --agent all --scope project --project "$project"
+          node scripts/install.mjs --doctor --agent all --scope project --project "$project"
       - name: Create or update the GitHub Release
         if: github.ref_type == 'tag'
         env:

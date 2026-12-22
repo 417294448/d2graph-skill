@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
 ### Added
 
 - One-prompt AI-agent installation: root `llms.txt` walks agents through scope confirmation, a release-archive install with `@d2lang/d2` bundled, and verification; localized README installation sections point to it, `scripts/install.mjs --doctor` (alias `--check`) checks Node.js, the bundled runtime and the readiness of installed copies, and `llms.txt` ships in the release archive.
