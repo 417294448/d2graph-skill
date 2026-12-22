@@ -4,6 +4,14 @@ node_modules/
 # Local build output from running the skill (HTML / exported images / ZIP)
 .d2-page/
 
+# Product video pipeline intermediates and renders (see video/README.md)
+video/.cache/
+video/out/
+
+# Python bytecode caches (video pipeline)
+__pycache__/
+*.pyc
+
 # Release archives built by scripts/package.mjs
 dist/
 

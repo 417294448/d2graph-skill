@@ -1,0 +1,201 @@
+{
+  "chapters": [
+    {
+      "id": "intro",
+      "badge": {"en": "", "zh": ""},
+      "callout": {"en": "", "zh": ""},
+      "lines": [
+        {"en": {"text": "Complex systems. Clear stories."}, "zh": {"text": "复杂系统，一图讲清。"}},
+        {"en": {"text": "This is d2graph-skill.", "tts": "This is Dee-two graph skill."}, "zh": {"text": "这就是 d2graph-skill。", "tts": "这就是 D2 Graph Skill。"}}
+      ],
+      "steps": []
+    },
+    {
+      "id": "page",
+      "badge": {"en": "One page", "zh": "一页即全部"},
+      "callout": {"en": "Single HTML · Offline", "zh": "单个 HTML · 离线可用"},
+      "lines": [
+        {"en": {"text": "One diagram. One self-contained HTML page."}, "zh": {"text": "一张图，一个独立的 HTML 页面。"}},
+        {"en": {"text": "And it works completely offline."}, "zh": {"text": "完全离线可用。"}}
+      ],
+      "steps": [
+        {"line": 0, "delay": 0.2, "do": "camera", "selector": "#viewport", "scale": 1.3},
+        {"line": 1, "delay": 0.1, "do": "camera", "selector": "header.bar .file", "scale": 1.9},
+        {"line": 1, "delay": 0.3, "do": "move", "selector": "#file"},
+        {"line": -1, "delay": 0.0, "do": "camera", "selector": "full"}
+      ]
+    },
+    {
+      "id": "canvas",
+      "badge": {"en": "Canvas", "zh": "画布"},
+      "callout": {"en": "Light ↔ Dark", "zh": "浅色 ↔ 暗色"},
+      "lines": [
+        {"en": {"text": "Switch the canvas from clean light to bold dark, in a single click."}, "zh": {"text": "一键切换画布，从清爽浅色到深邃暗色。"}}
+      ],
+      "steps": [
+        {"line": 0, "delay": 0.0, "do": "click", "selector": "#look-bg"},
+        {"line": 0, "delay": 0.4, "do": "camera", "selector": "#look-panel", "scale": 1.6},
+        {"line": 0, "delay": 1.4, "do": "click", "selector": "#opt-bg [data-value=\"4\"]"},
+        {"line": 0, "delay": 2.0, "do": "key", "key": "Escape"},
+        {"line": 0, "delay": 2.1, "do": "camera", "selector": "#viewport", "scale": 1.15},
+        {"line": -1, "delay": 0.0, "do": "camera", "selector": "full"},
+        {"line": -1, "delay": 0.1, "do": "restore", "selector": "#opt-bg [data-value=\"0\"]"}
+      ]
+    },
+    {
+      "id": "renderer",
+      "badge": {"en": "Renderer", "zh": "渲染"},
+      "callout": {"en": "SVG ↔ Sketch", "zh": "SVG ↔ 手绘"},
+      "lines": [
+        {"en": {"text": "Want personality? Flip to a hand-drawn sketch."}, "zh": {"text": "想要个性？切换手绘风格。"}},
+        {"en": {"text": "The structure stays exact."}, "zh": {"text": "结构丝毫不变。"}}
+      ],
+      "steps": [
+        {"line": 0, "delay": 0.0, "do": "click", "selector": "#look-renderer"},
+        {"line": 0, "delay": 0.4, "do": "camera", "selector": "#look-panel", "scale": 1.6},
+        {"line": 0, "delay": 1.3, "do": "click", "selector": "#opt-renderer [data-value=\"sketch\"]"},
+        {"line": 1, "delay": 0.0, "do": "key", "key": "Escape"},
+        {"line": 1, "delay": 0.1, "do": "camera", "selector": "#viewport", "scale": 1.7},
+        {"line": -1, "delay": 0.0, "do": "camera", "selector": "full"},
+        {"line": -1, "delay": 0.1, "do": "restore", "selector": "#opt-renderer [data-value=\"svg\"]"}
+      ]
+    },
+    {
+      "id": "styling",
+      "badge": {"en": "Styling", "zh": "样式"},
+      "callout": {"en": "Live styling", "zh": "实时样式"},
+      "lines": [
+        {"en": {"text": "Restyle every card and every connection, and watch it update live."}, "zh": {"text": "卡片边框、连线样式，随心调整，实时生效。"}}
+      ],
+      "steps": [
+        {"line": 0, "delay": 0.0, "do": "click", "selector": "#look-border"},
+        {"line": 0, "delay": 0.4, "do": "camera", "selector": "#look-panel", "scale": 1.5},
+        {"line": 0, "delay": 1.0, "do": "click", "selector": "#opt-border [data-value=\"2\"]"},
+        {"line": 0, "delay": 1.6, "do": "click", "selector": "#look-line"},
+        {"line": 0, "delay": 2.1, "do": "click", "selector": "#opt-line [data-value=\"4\"]"},
+        {"line": 0, "delay": 2.8, "do": "key", "key": "Escape"},
+        {"line": 0, "delay": 2.9, "do": "camera", "selector": "#viewport", "scale": 1.2},
+        {"line": -1, "delay": 0.0, "do": "camera", "selector": "full"},
+        {"line": -1, "delay": 0.1, "do": "restore", "selector": "#look-reset"}
+      ]
+    },
+    {
+      "id": "motion",
+      "badge": {"en": "Motion", "zh": "动效"},
+      "callout": {"en": "Animated flow", "zh": "连线流动"},
+      "lines": [
+        {"en": {"text": "Turn on motion, and the connections start to flow."}, "zh": {"text": "开启动效，连线流动起来。"}},
+        {"en": {"text": "Your story unfolds at your pace."}, "zh": {"text": "按你的节奏讲述。"}}
+      ],
+      "steps": [
+        {"line": 0, "delay": 0.0, "do": "click", "selector": "#mode-seg [data-value=\"animated\"]"},
+        {"line": 0, "delay": 0.5, "do": "camera", "selector": "#viewport", "scale": 1.6},
+        {"line": 1, "delay": 0.0, "do": "camera", "selector": "full"},
+        {"line": 1, "delay": 0.4, "do": "click", "selector": "#play"},
+        {"line": 1, "delay": 0.85, "do": "click", "selector": "#play"},
+        {"line": -1, "delay": 0.15, "do": "restore", "selector": "#mode-seg [data-value=\"static\"]"}
+      ]
+    },
+    {
+      "id": "edit",
+      "badge": {"en": "Edit", "zh": "编辑"},
+      "callout": {"en": "Edit in place", "zh": "原地编辑"},
+      "lines": [
+        {"en": {"text": "Fix a label right inside the diagram."}, "zh": {"text": "直接在图上修改文字。"}},
+        {"en": {"text": "The layout holds."}, "zh": {"text": "布局纹丝不动。"}}
+      ],
+      "steps": [
+        {"line": 0, "delay": 0.0, "do": "click", "selector": "#edit"},
+        {"line": 0, "delay": 0.5, "do": "camera", "selector": "#viewport svg text:text-is(\"Advisory support\")", "scale": 2.0},
+        {"line": 0, "delay": 1.0, "do": "click", "selector": "#viewport svg text:text-is(\"Advisory support\")"},
+        {"line": 0, "delay": 1.5, "do": "type", "text": "Advisory & synod support"},
+        {"line": 1, "delay": 0.2, "do": "key", "key": "Escape"},
+        {"line": 1, "delay": 0.4, "do": "camera", "selector": "full"},
+        {"line": 1, "delay": 0.6, "do": "click", "selector": "#edit"}
+      ]
+    },
+    {
+      "id": "branding",
+      "badge": {"en": "Branding", "zh": "品牌"},
+      "callout": {"en": "Logo + signature", "zh": "Logo + 签名"},
+      "lines": [
+        {"en": {"text": "Add your logo and signature."}, "zh": {"text": "加上你的 logo 和签名。"}},
+        {"en": {"text": "Every export carries your name."}, "zh": {"text": "每次导出，都带着你的品牌。"}}
+      ],
+      "steps": [
+        {"line": 0, "delay": 0.0, "do": "click", "selector": "#brand-btn"},
+        {"line": 0, "delay": 0.4, "do": "camera", "selector": "#brand-panel", "scale": 1.6},
+        {"line": 0, "delay": 0.9, "do": "upload", "selector": "#brand-pick", "file": "source/logo.svg"},
+        {"line": 0, "delay": 1.6, "do": "click", "selector": "#brand-logo-pos [data-value=\"br\"]"},
+        {"line": 1, "delay": 0.0, "do": "click", "selector": "#brand-sign"},
+        {"line": 1, "delay": 0.3, "do": "type", "text": "Made with d2graph-skill"},
+        {"line": -1, "delay": 0.0, "do": "key", "key": "Escape"},
+        {"line": -1, "delay": 0.0, "do": "camera", "selector": "full"}
+      ]
+    },
+    {
+      "id": "focus",
+      "badge": {"en": "Focus", "zh": "专注"},
+      "callout": {"en": "Distraction-free", "zh": "专注呈现"},
+      "lines": [
+        {"en": {"text": "Hide the title, fit the canvas, and present without distraction."}, "zh": {"text": "隐藏标题，适配画布，专注呈现。"}}
+      ],
+      "steps": [
+        {"line": 0, "delay": 0.0, "do": "click", "selector": "#title-btn"},
+        {"line": 0, "delay": 0.9, "do": "click", "selector": "#view"},
+        {"line": 0, "delay": 1.4, "do": "click", "selector": "#view-panel [data-value=\"fit\"]"},
+        {"line": 0, "delay": 1.9, "do": "key", "key": "Escape"},
+        {"line": -1, "delay": 0.0, "do": "camera", "selector": "full"},
+        {"line": -1, "delay": 0.1, "do": "restore", "selector": "#title-btn"},
+        {"line": -1, "delay": 0.2, "do": "restore", "selector": "#view-panel [data-value=\"fill\"]"}
+      ]
+    },
+    {
+      "id": "export",
+      "badge": {"en": "Export", "zh": "导出"},
+      "callout": {"en": "PNG · SVG · Animated SVG", "zh": "PNG · SVG · 动画 SVG"},
+      "lines": [
+        {"en": {"text": "Export a crisp PNG, a vector SVG, or an animated SVG."}, "zh": {"text": "高清 PNG、矢量 SVG、动画 SVG，一键导出。"}},
+        {"en": {"text": "Exactly what you see."}, "zh": {"text": "所见即所得。"}}
+      ],
+      "steps": [
+        {"line": 0, "delay": 0.0, "do": "click", "selector": "#mode-seg [data-value=\"animated\"]"},
+        {"line": 0, "delay": 0.4, "do": "scroll", "selector": "section.downloads"},
+        {"line": 0, "delay": 1.0, "do": "camera", "selector": "section.downloads", "scale": 1.6},
+        {"line": 0, "delay": 1.2, "do": "click", "selector": ".exp[data-act=\"png2\"]"},
+        {"line": 0, "delay": 2.2, "do": "click", "selector": ".exp[data-act=\"svg\"]"},
+        {"line": 0, "delay": 3.2, "do": "click", "selector": ".exp[data-act=\"anim\"]"},
+        {"line": -1, "delay": 0.0, "do": "camera", "selector": "full"}
+      ]
+    },
+    {
+      "id": "source",
+      "badge": {"en": "Source", "zh": "源码"},
+      "callout": {"en": "Edits included", "zh": "修改一并保留"},
+      "lines": [
+        {"en": {"text": "And the D2 source travels with the page, edits included."}, "zh": {"text": "D2 源码随页面同行，连你的修改也一并保留。", "tts": "D two 源码随页面同行，连你的修改也一并保留。"}}
+      ],
+      "steps": [
+        {"line": 0, "delay": 0.0, "do": "click", "selector": "#source-details summary"},
+        {"line": 0, "delay": 0.3, "do": "scroll", "selector": "#source-details"},
+        {"line": 0, "delay": 0.9, "do": "camera", "selector": "#source-details .source-bar", "scale": 1.6},
+        {"line": 0, "delay": 2.6, "do": "click", "selector": "#download-source"},
+        {"line": -1, "delay": 0.0, "do": "camera", "selector": "full"},
+        {"line": -1, "delay": 0.0, "do": "scroll", "selector": "header.bar"},
+        {"line": -1, "delay": 0.8, "do": "restore", "selector": "#mode-seg [data-value=\"static\"]"}
+      ]
+    },
+    {
+      "id": "outro",
+      "badge": {"en": "", "zh": ""},
+      "callout": {"en": "", "zh": ""},
+      "lines": [
+        {"en": {"text": "Thirteen templates. One offline page. Built for your coding agent."}, "zh": {"text": "十三套模板，一个离线页面，为你的编程助手而生。"}},
+        {"en": {"text": "d2graph-skill. Clarity, delivered.", "tts": "Dee-two graph skill. Clarity, delivered."}, "zh": {"text": "d2graph-skill，清晰，即刻呈现。", "tts": "D2 Graph Skill，清晰，即刻呈现。"}}
+      ],
+      "steps": [
+        {"line": 0, "delay": 0.0, "do": "camera", "selector": "full"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 120" width="440" height="120" fill="none">
+  <g>
+    <path d="M 34 26 H 54 A 34 34 0 0 1 54 94 H 34 Z"
+          stroke="#F8FAFC" stroke-width="7" stroke-linejoin="round"/>
+    <circle cx="34" cy="26" r="8" fill="#F8FAFC" stroke="#0B1021" stroke-width="3"/>
+    <circle cx="34" cy="94" r="8" fill="#F8FAFC" stroke="#0B1021" stroke-width="3"/>
+    <circle cx="88" cy="60" r="8" fill="#A5B4FC" stroke="#0B1021" stroke-width="3"/>
+  </g>
+  <text x="124" y="73"
+        font-family="Inter, -apple-system, 'Segoe UI', Roboto, sans-serif"
+        font-size="40" font-weight="650" letter-spacing="-0.8" fill="#F8FAFC">d2graph<tspan font-weight="400" fill="#A5B4FC">-skill</tspan></text>
+</svg>

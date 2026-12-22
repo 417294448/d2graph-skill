@@ -22,11 +22,13 @@ Rendering uses [`@d2lang/d2`](https://www.npmjs.com/package/@d2lang/d2) (WASM); 
 
 ## Product video
 
-[![Watch the d2graph-skill product tour](docs/media/product-tour.jpg)](docs/media/d2graph-skill-cinematic-en.mp4)
+[![15-second animated preview of d2graph-skill](docs/media/d2graph-skill-arcade-en-highlight.webp)](docs/media/d2graph-skill-arcade-en.mp4)
 
-**[Watch the product tour](docs/media/d2graph-skill-cinematic-en.mp4)** · 2 min 12 sec · English narration · 1080p
+**[Watch the product tour](docs/media/d2graph-skill-arcade-en.mp4)** · 1 min 12 sec · English narration · subtitles · 1080p
 
-See real interactions: change styles, switch SVG / Sketch, animate connections, edit labels, add branding, and export images and D2 source. Click the preview to open the MP4; download it if your viewer does not support playback.
+*Silent 15-second animated preview (WebP) — click to watch the full narrated video.*
+
+See real interactions: change styles, switch SVG / Sketch, animate connections, edit labels, add branding, and export images and D2 source. Click the animated preview to open the MP4; download it if your viewer does not support playback.
 
 ## Table of Contents
 

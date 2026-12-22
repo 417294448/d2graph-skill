@@ -1,0 +1,88 @@
+1
+00:00:00,400 --> 00:00:02,838
+Complex systems. Clear stories.
+
+2
+00:00:03,138 --> 00:00:04,882
+This is d2graph-skill.
+
+3
+00:00:05,882 --> 00:00:09,650
+One diagram. One self-contained HTML page.
+
+4
+00:00:09,950 --> 00:00:11,674
+And it works completely offline.
+
+5
+00:00:12,674 --> 00:00:16,813
+Switch the canvas from clean light
+to bold dark, in a single click.
+
+6
+00:00:17,813 --> 00:00:20,991
+Want personality?
+Flip to a hand-drawn sketch.
+
+7
+00:00:21,291 --> 00:00:22,992
+The structure stays exact.
+
+8
+00:00:23,992 --> 00:00:28,055
+Restyle every card and every connection,
+and watch it update live.
+
+9
+00:00:29,055 --> 00:00:31,766
+Turn on motion,
+and the connections start to flow.
+
+10
+00:00:32,066 --> 00:00:34,139
+Your story unfolds at your pace.
+
+11
+00:00:35,139 --> 00:00:37,701
+Fix a label right inside the diagram.
+
+12
+00:00:38,001 --> 00:00:39,141
+The layout holds.
+
+13
+00:00:40,141 --> 00:00:42,107
+Add your logo and signature.
+
+14
+00:00:42,407 --> 00:00:44,194
+Every export carries your name.
+
+15
+00:00:45,194 --> 00:00:49,724
+Hide the title, fit the canvas,
+and present without distraction.
+
+16
+00:00:50,724 --> 00:00:56,213
+Export a crisp PNG,
+a vector SVG, or an animated SVG.
+
+17
+00:00:56,513 --> 00:00:57,727
+Exactly what you see.
+
+18
+00:00:58,727 --> 00:01:02,313
+And the D2 source travels
+with the page, edits included.
+
+19
+00:01:03,913 --> 00:01:08,107
+Thirteen templates. One offline page.
+Built for your coding agent.
+
+20
+00:01:08,407 --> 00:01:11,321
+d2graph-skill. Clarity, delivered.
+

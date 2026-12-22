@@ -22,11 +22,13 @@
 
 ## 製品紹介動画
 
-[![d2graph-skill の製品紹介動画を見る](docs/media/product-tour.jpg)](docs/media/d2graph-skill-cinematic-en.mp4)
+[![15 秒のアニメーションプレビュー](docs/media/d2graph-skill-arcade-en-highlight.webp)](docs/media/d2graph-skill-arcade-en.mp4)
 
-**[製品紹介動画を見る](docs/media/d2graph-skill-cinematic-en.mp4)** · 2 分 12 秒 · 英語ナレーション · 1080p
+**[製品紹介動画を見る](docs/media/d2graph-skill-arcade-en.mp4)** · 1 分 12 秒 · 英語ナレーション · 字幕付き · 1080p
 
-スタイル変更、SVG / Sketch の切り替え、接続線のアニメーション、テキスト編集、ロゴと署名の追加、画像と D2 ソースの書き出しを実際の操作で紹介します。プレビューをクリックすると MP4 が開きます。再生に対応していないビューアーでは、ダウンロードしてご覧ください。
+*音声なしの 15 秒アニメーションプレビュー（WebP）。クリックでフル動画を再生します。*
+
+スタイル変更、SVG / Sketch の切り替え、接続線のアニメーション、テキスト編集、ロゴと署名の追加、画像と D2 ソースの書き出しを実際の操作で紹介します。アニメーションプレビューをクリックすると MP4 が開きます。再生に対応していないビューアーでは、ダウンロードしてご覧ください。
 
 ## 目次
 
