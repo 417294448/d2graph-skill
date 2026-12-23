@@ -46,8 +46,10 @@ function parseArgs(argv) {
 }
 
 const SKIP_FILES = new Set(['.DS_Store', 'Thumbs.db', 'Desktop.ini', '.d2graph-install.json']);
-// README-only promotional media is not needed at runtime and would bloat the archive.
-const SKIP_DIRS = new Set(['docs/media']);
+// README-only media and sample previews are not needed at runtime and would bloat the archive.
+const SKIP_DIRS = new Set(['docs/media', 'docs/samples']);
+// The browser bundle inlines its own WASM copy and is never loaded by the Node-based build scripts.
+const SKIP_PATHS = new Set(['node_modules/@d2lang/d2/dist/browser/index.js']);
 const INCLUDE = [
   'SKILL.md',
   'AGENTS.md',
@@ -73,7 +75,7 @@ const INCLUDE = [
 const BUNDLED_DEP = 'node_modules/@d2lang/d2';
 
 function collect(absolute, relative, files) {
-  if (SKIP_FILES.has(path.basename(absolute)) || SKIP_DIRS.has(relative)) return;
+  if (SKIP_FILES.has(path.basename(absolute)) || SKIP_DIRS.has(relative) || SKIP_PATHS.has(relative)) return;
   const stat = statSync(absolute);
   if (stat.isDirectory()) {
     const children = readdirSync(absolute).sort();
