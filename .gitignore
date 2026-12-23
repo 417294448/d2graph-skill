@@ -4,11 +4,8 @@ node_modules/
 # Local build output from running the skill (HTML / exported images / ZIP)
 .d2-page/
 
-# Product video pipeline intermediates and renders (see video/README.md)
-video/.cache/
-video/out/
-
-# Python bytecode caches (video pipeline)
+# One-off local video workspace (caches, renders and bytecode are never committed)
+video/
 __pycache__/
 *.pyc
 
@@ -17,6 +14,10 @@ dist/
 
 # Temporary test documents (not part of version control)
 project/
+
+# Local scratch directories (screenshots, agent planning workspaces)
+.screenshots/
+.superpowers/
 
 # Temporary .d2 intermediate files (normally written to the system temp directory; keep stray ones out of the repo)
 *.d2

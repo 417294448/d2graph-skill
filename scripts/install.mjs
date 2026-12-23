@@ -326,13 +326,19 @@ const COPY_INCLUDE = [
   'templates',
 ];
 const COPY_SKIP_FILES = new Set(['.DS_Store', 'Thumbs.db', 'Desktop.ini', INSTALL_MARKER]);
+// README-only promotional media is not needed at runtime (kept in sync with scripts/package.mjs).
+const COPY_SKIP_DIRS = new Set(['docs/media']);
 const BUNDLED_DEP = 'node_modules/@d2lang/d2';
 
 function copySkill(dest) {
   mkdirSync(path.dirname(dest), { recursive: true });
   const copyEntry = (source, target) => cpSync(source, target, {
     recursive: true,
-    filter: (src) => !COPY_SKIP_FILES.has(path.basename(src)),
+    filter: (src) => {
+      if (COPY_SKIP_FILES.has(path.basename(src))) return false;
+      const relative = path.relative(SKILL_ROOT, src).split(path.sep).join('/');
+      return !COPY_SKIP_DIRS.has(relative);
+    },
   });
   for (const item of COPY_INCLUDE) {
     const source = path.join(SKILL_ROOT, item);
