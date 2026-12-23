@@ -4,11 +4,18 @@ node_modules/
 # Local build output from running the skill (HTML / exported images / ZIP)
 .d2-page/
 
+# One-off local video workspace (not used again)
+video/
+
 # Release archives built by scripts/package.mjs
 dist/
 
 # Temporary test documents (not part of version control)
 project/
+
+# Local scratch directories (screenshots, agent planning workspaces)
+.screenshots/
+.superpowers/
 
 # Temporary .d2 intermediate files (normally written to the system temp directory; keep stray ones out of the repo)
 *.d2
