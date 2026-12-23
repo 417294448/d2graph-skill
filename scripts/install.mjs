@@ -326,8 +326,10 @@ const COPY_INCLUDE = [
   'templates',
 ];
 const COPY_SKIP_FILES = new Set(['.DS_Store', 'Thumbs.db', 'Desktop.ini', INSTALL_MARKER]);
-// README-only promotional media is not needed at runtime (kept in sync with scripts/package.mjs).
-const COPY_SKIP_DIRS = new Set(['docs/media']);
+// README-only media and sample previews are not needed at runtime (kept in sync with scripts/package.mjs).
+const COPY_SKIP_DIRS = new Set(['docs/media', 'docs/samples']);
+// The browser bundle inlines its own WASM copy and is never loaded by the Node-based build scripts.
+const COPY_SKIP_PATHS = new Set(['node_modules/@d2lang/d2/dist/browser/index.js']);
 const BUNDLED_DEP = 'node_modules/@d2lang/d2';
 
 function copySkill(dest) {
@@ -337,7 +339,7 @@ function copySkill(dest) {
     filter: (src) => {
       if (COPY_SKIP_FILES.has(path.basename(src))) return false;
       const relative = path.relative(SKILL_ROOT, src).split(path.sep).join('/');
-      return !COPY_SKIP_DIRS.has(relative);
+      return !COPY_SKIP_DIRS.has(relative) && !COPY_SKIP_PATHS.has(relative);
     },
   });
   for (const item of COPY_INCLUDE) {
