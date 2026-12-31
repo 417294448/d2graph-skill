@@ -1294,6 +1294,157 @@ function routeSwimlaneOrthogonal(diagram) {
   placeSwimlaneLabels(lanes, leaves, routes);
 }
 
+// Flowchart: stages drift horizontally because tala spaces each stage independently. Group leaf cards whose
+// centers are within COLUMN_TOLERANCE across stages 2-4 into shared columns, snap each group to its median
+// center, then snap stage 1's columns to the first shared columns (stage 1 has the same left-side main columns:
+// start, first step, review/loop, decision). Move the cards horizontally and update attached connection routes.
+// Y coordinates stay untouched.
+function alignFlowchartColumns(diagram) {
+  const COLUMN_TOLERANCE = 80;
+  const COLUMN_SNAP_TOLERANCE = 4;
+  const shapes = diagram.shapes || [];
+  const conns = diagram.connections || [];
+  const flow = shapes.find((shape) => (shape.classes || []).includes('stage_grid') && shape.id);
+  if (!flow || !flow.pos || !flow.width) return;
+  const directChildren = (id) => shapes.filter((shape) => {
+    if (!shape.id || !shape.id.startsWith(`${id}.`)) return false;
+    return !shape.id.slice(id.length + 1).includes('.');
+  });
+  const stages = directChildren(flow.id)
+    .filter((shape) => shape.pos && shape.width && shape.height)
+    .sort((a, b) => a.pos.y - b.pos.y);
+  if (stages.length < 2) return;
+  const leavesOf = (stage) => directChildren(stage.id).filter((shape) => shape.pos && shape.width && shape.height && shape.width > 2);
+  const leaves = stages.slice(1).flatMap(leavesOf);
+  if (!leaves.length) return;
+  const entries = leaves.map((shape) => ({ shape, center: shape.pos.x + shape.width / 2 }));
+  entries.sort((a, b) => a.center - b.center);
+  const clusters = [];
+  for (const entry of entries) {
+    const last = clusters[clusters.length - 1];
+    if (last && entry.center - last[last.length - 1].center <= COLUMN_TOLERANCE) last.push(entry);
+    else clusters.push([entry]);
+  }
+  const moved = new Map();
+  const moveTo = (shape, target) => {
+    const oldX = shape.pos.x;
+    const nextX = Math.round(target - shape.width / 2);
+    if (nextX !== oldX) {
+      moved.set(shape.id, { oldX, width: shape.width });
+      shape.pos.x = nextX;
+    }
+  };
+  const targets = clusters.map((cluster) => {
+    const sorted = cluster.map((entry) => entry.center).sort((a, b) => a - b);
+    const median = sorted.length % 2
+      ? sorted[(sorted.length - 1) / 2]
+      : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
+    return Math.round(median);
+  });
+  clusters.forEach((cluster, index) => {
+    for (const { shape } of cluster) moveTo(shape, targets[index]);
+  });
+  const p1Columns = [];
+  for (const shape of leavesOf(stages[0]).sort((a, b) => (a.pos.x + a.width / 2) - (b.pos.x + b.width / 2))) {
+    const center = shape.pos.x + shape.width / 2;
+    const last = p1Columns[p1Columns.length - 1];
+    if (last && Math.abs(center - last.center) <= COLUMN_SNAP_TOLERANCE) last.shapes.push(shape);
+    else p1Columns.push({ center, shapes: [shape] });
+  }
+  p1Columns.forEach((column, index) => {
+    if (index >= targets.length) return;
+    for (const shape of column.shapes) moveTo(shape, targets[index]);
+  });
+  if (!moved.size) return;
+  const byId = new Map(shapes.map((shape) => [shape.id, shape]));
+  const centerX = (shape) => shape.pos.x + shape.width / 2;
+  const endpointX = (point, next, shape, oldX, width, isStart) => {
+    const oldCenter = oldX + width / 2;
+    const oldLeft = oldX;
+    const oldRight = oldX + width;
+    const newCenter = centerX(shape);
+    const newLeft = shape.pos.x;
+    const newRight = shape.pos.x + shape.width;
+    const diagonal = isStart ? Math.abs(point.x - next.x) > 0.5 && Math.abs(point.y - next.y) > 0.5 : Math.abs(point.x - next.x) > 0.5 && Math.abs(point.y - next.y) > 0.5;
+    if (diagonal) {
+      if (Math.abs(point.x - oldCenter) <= 1) return newCenter;
+      if (Math.abs(point.x - oldLeft) <= 1) return newLeft;
+      if (Math.abs(point.x - oldRight) <= 1) return newRight;
+      return point.x + (shape.pos.x - oldX);
+    }
+    const vertical = Math.abs(point.x - next.x) <= 0.5;
+    if (vertical) return newCenter;
+    if (isStart) return next.x > point.x ? newRight : newLeft;
+    return point.x > next.x ? newLeft : newRight;
+  };
+  for (const c of conns) {
+    const srcInfo = moved.get(c.src);
+    const dstInfo = moved.get(c.dst);
+    if ((!srcInfo && !dstInfo) || !Array.isArray(c.route) || c.route.length < 2) continue;
+    const src = byId.get(c.src);
+    const dst = byId.get(c.dst);
+    if (!src || !dst || !src.pos || !dst.pos) continue;
+    const pts = c.route.map((point) => ({ x: point.x, y: point.y }));
+    const n = pts.length;
+    const firstOldX = srcInfo ? srcInfo.oldX : src.pos.x;
+    const firstWidth = srcInfo ? srcInfo.width : src.width;
+    const lastOldX = dstInfo ? dstInfo.oldX : dst.pos.x;
+    const lastWidth = dstInfo ? dstInfo.width : dst.width;
+    const startX = endpointX(pts[0], pts[1], src, firstOldX, firstWidth, true);
+    const endX = endpointX(pts[n - 1], pts[n - 2], dst, lastOldX, lastWidth, false);
+    const leadingVertical = n > 2 && Math.abs(pts[0].x - pts[1].x) <= 0.5;
+    const trailingVertical = n > 2 && Math.abs(pts[n - 1].x - pts[n - 2].x) <= 0.5;
+    pts[0].x = startX;
+    pts[n - 1].x = endX;
+    if (leadingVertical) pts[1].x = startX;
+    if (trailingVertical) pts[n - 2].x = endX;
+    c.route = pts;
+    delete c.isCurve;
+  }
+}
+
+// Flowchart: the pass link from stage 1 to stage 2 runs right -> down -> left -> down so it leaves the stage-1
+// decision from its right vertex, follows the stage's right margin, crosses the gap between the two stages and
+// drops into the stage-2 entry card from above (tala otherwise wraps the link up and around the stage top).
+function routeFlowchartStageLinks(diagram) {
+  const shapes = diagram.shapes || [];
+  const conns = diagram.connections || [];
+  const flow = shapes.find((shape) => (shape.classes || []).includes('stage_grid') && shape.id);
+  if (!flow || !flow.pos || !flow.width) return;
+  const directChildren = (id) => shapes.filter((shape) => {
+    if (!shape.id || !shape.id.startsWith(`${id}.`)) return false;
+    return !shape.id.slice(id.length + 1).includes('.');
+  });
+  const stages = directChildren(flow.id)
+    .filter((shape) => shape.pos && shape.width && shape.height)
+    .sort((a, b) => a.pos.y - b.pos.y);
+  if (stages.length < 2) return;
+  const [p1, p2] = stages;
+  const inStage = (id, stage) => typeof id === 'string'
+    && id.startsWith(`${stage.id}.`)
+    && !id.slice(stage.id.length + 1).includes('.');
+  const byId = new Map(shapes.map((shape) => [shape.id, shape]));
+  for (const c of conns) {
+    if (!inStage(c.src, p1) || !inStage(c.dst, p2)) continue;
+    const src = byId.get(c.src);
+    const dst = byId.get(c.dst);
+    if (!src?.pos || !src.width || !src.height || !dst?.pos || !dst.width || !dst.height) continue;
+    const start = { x: src.pos.x + src.width, y: Math.round(src.pos.y + src.height / 2) };
+    const corridorX = Math.round(p1.pos.x + p1.width - 36);
+    const laneY = Math.round((p1.pos.y + p1.height + p2.pos.y) / 2);
+    const endX = Math.round(dst.pos.x + dst.width / 2);
+    const endY = Math.round(dst.pos.y);
+    c.route = [
+      start,
+      { x: corridorX, y: start.y },
+      { x: corridorX, y: laneY },
+      { x: endX, y: laneY },
+      { x: endX, y: endY },
+    ];
+    delete c.isCurve;
+  }
+}
+
 // Swimlane connection labels default to the path midpoint, which for a vertical line in the left column often
 // lands on the next lane's top-left name. Try several fractional positions along the path and take the first
 // that overlaps no lane name, card or already placed label (D2's UNLOCKED_MIDDLE + labelPercentage); if all
@@ -1644,6 +1795,8 @@ try {
   rebuildLeftToRightRoutes(diagram);
   alignLayeredRows(diagram);
   routeSwimlaneOrthogonal(diagram);
+  alignFlowchartColumns(diagram);
+  routeFlowchartStageLinks(diagram);
   const crowded = crowdedLabels(diagram);
   const boards = collectBoards(diagram, [], 'root', []);
   if (boards.length !== 1) {
@@ -1675,6 +1828,8 @@ try {
     rebuildLeftToRightRoutes(compiled.diagram);
     alignLayeredRows(compiled.diagram);
     routeSwimlaneOrthogonal(compiled.diagram);
+    alignFlowchartColumns(compiled.diagram);
+    routeFlowchartStageLinks(compiled.diagram);
     // Exported SVG / PNG are always static; animation exists only when the page switches to animated mode and in the animated SVG.
     const still = freeze(compiled.diagram);
     const titleClasses = titleShapes(still).map((shape) => Buffer.from(shape.id).toString('base64'));
