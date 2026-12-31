@@ -2,7 +2,16 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.2] - 2026-12-31
+
+### Added
+
+- Business flowchart template (`flowchart.d2`): stage 1 now uses a 4×2 grid with start → apply → review → budget decision across row 1 and the revision card directly below the review card; `build.mjs` routes the stage-1 → stage-2 pass link right → down → left → down (`routeFlowchartStageLinks`) and aligns cards across all stages into shared vertical columns (`alignFlowchartColumns`, stage 1 snapping to the first four shared columns); labels, samples, README previews, and docs updated accordingly.
+- Global authoring rule recorded in `SKILL.md`, `references/templates.md`, and template headers: stage, layer, branch, column, and node counts follow the actual scenario, with templates serving only as reference examples.
+
+### Changed
+
+- Release archives and `install.mjs --copy` now also exclude `@d2lang/d2/dist/browser/index.js` and `docs/samples`, shrinking `d2graph.zip` from about 15.8 MB to about 5.7 MB while keeping the Node-side runtime intact.
 
 ## [0.3.1] - 2026-12-23
 
