@@ -44,7 +44,6 @@ classes: {
   }
 
   stage_1: {
-    direction: right
     style: {
       fill: "#F1F5F9"
       stroke: "#CBD5E1"
@@ -259,6 +258,17 @@ classes: {
       animated: true
     }
   }
+
+  spacer: {
+    label: ""
+    width: 1
+    height: 1
+    style: {
+      opacity: 0
+      fill: transparent
+      stroke-width: 0
+    }
+  }
 }
 
 flow: {
@@ -266,12 +276,19 @@ flow: {
 
   p1: "01 · 申請と予算確認" {
     class: stage_1
+    grid-columns: 4
+    grid-rows: 2
+    horizontal-gap: 188
+    vertical-gap: 80
 
     start: "開始 · 経費申請" {class: start_node}
+    spacer_c1r2: "" {class: spacer}
     apply: "経費精算申請書\n用途・金額・領収書" {class: step_node}
+    spacer_c2r2: "" {class: spacer}
     dept_review: "上長による内容確認\n業務の必要性を審査" {class: step_node}
-    budget_gate: "部門予算は\n十分か?" {class: decision_node}
     budget_fix: "予算に収まるよう\n申請内容を修正" {class: warn_node}
+    budget_gate: "部門予算は\n十分か?" {class: decision_node}
+    spacer_c4r2: "" {class: spacer}
 
     start -> apply: {class: main_line}
     apply -> dept_review: "上長へ提出" {class: main_line}
@@ -308,8 +325,8 @@ flow: {
     fix_handle: "不足書類の提出を依頼\n再提出を待つ" {class: warn_node}
 
     entry_doc -> pay_register: "仕訳を起票" {class: main_line}
-    pay_register -> acc_review: "支払情報を連携" {class: main_line}
-    acc_review -> review_gate: "チェック開始" {class: main_line}
+    pay_register -> acc_review: "支払連携" {class: main_line}
+    acc_review -> review_gate: "照合開始" {class: main_line}
     review_gate -> fix_handle: "No: 不備あり" {class: loop_line}
     fix_handle -> acc_review: "修正して再確認" {class: loop_line}
   }
