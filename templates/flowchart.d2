@@ -1,21 +1,22 @@
 # Template: Business Process / Enterprise Approval Flowchart (flowchart)
 # Answers: Which stages does a task go through, where does it branch/loop back within a stage, and how does it end?
 # Use for: approval flows, business handling processes, enterprise processes like procurement/payment/expense, operational SOPs, incident handling steps
-# Budget: reference example has 4 stage containers (stage_1 ~ stage_4), 4–6 nodes per stage, about 25–35 shapes — actual stage/branch/node counts follow the real scenario (templates are reference only)
+# Budget: reference example has 4 stage containers (stage_1 ~ stage_4), 4–6 nodes per stage, about 30–38 shapes (including 5 invisible flow_wrap cells + 3 invisible spacers) — actual stage/branch/node counts follow the real scenario (templates are reference only)
 # Adaptation rules:
 #   - Keep vars layout-engine: tala, theme: 0, pad: 36, direction: down, and all classes; only change vars title / description / data.root, the top title block, and the body
 #   - Structure: the outer flow container uses stage_grid (grid-columns: 1 / grid-rows: N / grid-gap: 44) to stack p1–pN top to bottom; the sample's four stages and five columns are reference counts, not limits — add/remove stage containers and update grid-rows to match the real number of stages, and reuse stage_1–stage_4 colors cyclically (or add stage classes) when there are more stages
-#   - Stage 1 (p1) uses a 4×2 grid (`grid-columns: 4` / `grid-rows: 2` / `horizontal-gap: 188` / `vertical-gap: 80`) with transparent `spacer` cells so its layout spreads across the full stage width: row 1 holds start → apply → dept_review → budget_gate left to right, and row 2 holds budget_fix directly below dept_review; cells fill column by column, so keep the written order (col 1: start, spacer; col 2: apply, spacer; col 3: dept_review, budget_fix; col 4: budget_gate, spacer). `horizontal-gap: 188` makes the grid width match the other stages; `vertical-gap: 80` keeps the loop row tight; do not remove the spacer cells or move p1's nodes into plain flow layout
+#   - Stage 1 (p1) uses a 4×2 grid (`grid-columns: 4` / `grid-rows: 2` / `horizontal-gap: 188` / `vertical-gap: 80`) with transparent `spacer` cells so its layout spreads across the full stage width: row 1 holds start → apply → dept_review → budget_gate left to right, and row 2 holds budget_fix directly below dept_review; cells fill column by column, so keep the written order (col 1: w_start, spacer; col 2: w_apply, spacer; col 3: w_dept_review, w_budget_fix; col 4: w_budget_gate, spacer). `horizontal-gap: 188` makes the grid width match the other stages; `vertical-gap: 80` keeps the loop row tight; do not remove the spacer cells or move p1's nodes into plain flow layout
+#   - No grid-cell stretching: every p1 card is wrapped in a transparent `flow_wrap` container (1×1 grid with `grid-gap: 0`, class `flow_wrap`), so the outer 4×2 grid pins the wrapper cell while the inner card keeps its declared natural height (78 / 64 / 76; only the decision diamond is 116) instead of being stretched to the row's tallest item; do NOT remove wrapper containers or the `grid-columns: 1` / `grid-rows: 1` / `grid-gap: 0` settings (plain containers default to 60px padding and inflate the layout). `build.mjs` centerFlowchartGridCards vertically centers each card in its wrapper and updates routes. Connections to p1 cards must use the inner card paths (e.g. `w_start.start`, `w_budget_gate.budget_gate`)
 #   - Stages 2+ (sample p2–p4) keep direction: right (in stage_2 / stage_3 / stage_4, or the added stage class) so their nodes lay out horizontally
 #   - Column alignment: later stages keep horizontal main columns (sample: five — entry, check, branch/handling, approval, exception) and p1 keeps four (start, apply, review/loop, decision); build.mjs's alignFlowchartColumns snaps later stages to shared column medians and p1's four columns to the first four shared columns so upper/lower cards line up vertically across stages — do not hand-write x offsets, node widths or per-stage padding to fake alignment
 #   - Layout is fixed to tala: the stage containers align to equal widths and stage 2+ loop-backs are arranged automatically by tala (p1's loop is fixed by its 4×2 grid; do not switch back to elk / dagre); start_node / end_node / closed_node / decision_node set label.near: center-center to stop tala from moving labels outside the shape
 #   - Stage colors: p1 uses stage_1 light gray, p2 uses stage_2 light blue, p3 uses stage_3 light teal, p4 uses stage_4 light amber; stage names read "01 · Stage Name"
-#   - Node classes: start_node dark start oval, end_node green end oval, closed_node light red rejection end oval, step_node white regular step card, core_node indigo key step, doc_node light yellow output document (page), warn_node orange exception handling, decision_node purple decision diamond (label ends with "?"), spacer invisible grid placeholder
+#   - Node classes: start_node dark start oval, end_node green end oval, closed_node light red rejection end oval, step_node white regular step card, core_node indigo key step, doc_node light yellow output document (page), warn_node orange exception handling, decision_node purple decision diamond (label ends with "?"), spacer invisible grid placeholder, flow_wrap transparent 1×1 zero-gap grid cell wrapper for p1 cards
 #   - Edge semantics: main_line blue solid main flow, pass_line green solid check passed, branch_line purple dashed tiered branch, loop_line orange dotted exception loop-back, reject_line red dashed rejection end; outgoing edges from decision nodes must carry labels (Yes/No + condition)
-#   - In-stage loops are written inside the stage container; cross-stage main links use pass_line to the entry node of the next stage (e.g. p1.budget_gate -> p2.sourcing); build.mjs's routeFlowchartStageLinks automatically routes the p1 → p2 pass link right → down → left → down (p1 decision right vertex → right margin → gap between stages → left → down into p2 entry top) — do not write manual route configs
+#   - In-stage loops are written inside the stage container; cross-stage main links use pass_line to the entry node of the next stage (e.g. p1.w_budget_gate.budget_gate -> p2.sourcing); build.mjs's routeFlowchartStageLinks automatically routes the p1 → p2 pass link right → down → left → down (p1 decision right vertex → right margin → gap between stages → left → down into p2 entry top) — do not write manual route configs
 #   - Label length follows the aligned column spacing: labeled horizontal gaps between adjacent columns are about 112–125px, so keep edge labels short (e.g. Auto check / System check is too long at 116px; Japanese 照合開始 instead of チェック開始) or build.mjs will flag the labeled connection as too short
 #   - Keep the top title markdown block (near: top-center, transparent borderless): the H1 is the diagram name (an English subtitle is optional), and the next line explains the five edge types; vars.title matches the title
-#   - This template has dedicated styles (stage_grid / stage_* / start_node / end_node / closed_node / step_node / core_node / doc_node / warn_node / decision_node / spacer / main_line / pass_line / branch_line / loop_line / reject_line) and does not use the shared classes / theme-overrides of other templates
+#   - This template has dedicated styles (stage_grid / stage_* / start_node / end_node / closed_node / step_node / core_node / doc_node / warn_node / decision_node / spacer / flow_wrap / main_line / pass_line / branch_line / loop_line / reject_line) and does not use the shared classes / theme-overrides of other templates
 
 vars: {
   d2-config: {
@@ -288,6 +289,17 @@ classes: {
       stroke-width: 0
     }
   }
+
+  flow_wrap: {
+    label: ""
+    grid-columns: 1
+    grid-rows: 1
+    grid-gap: 0
+    style: {
+      fill: transparent
+      stroke-width: 0
+    }
+  }
 }
 
 flow: {
@@ -300,20 +312,35 @@ flow: {
     horizontal-gap: 188
     vertical-gap: 80
 
-    start: "Start · Request" {class: start_node}
+    w_start: "" {
+      class: flow_wrap
+      start: "Start · Request" {class: start_node}
+    }
     spacer_c1r2: "" {class: spacer}
-    apply: "Fill Purchase Request\nItems · Lead Time · Account" {class: step_node}
+    w_apply: "" {
+      class: flow_wrap
+      apply: "Fill Purchase Request\nItems · Lead Time · Account" {class: step_node}
+    }
     spacer_c2r2: "" {class: spacer}
-    dept_review: "Business Need Review\nDept. Head Approval" {class: step_node}
-    budget_fix: "Trim Scope or Request More\nResubmit After Revision" {class: warn_node}
-    budget_gate: "Dept. Budget\nSufficient?" {class: decision_node}
+    w_dept_review: "" {
+      class: flow_wrap
+      dept_review: "Business Need Review\nDept. Head Approval" {class: step_node}
+    }
+    w_budget_fix: "" {
+      class: flow_wrap
+      budget_fix: "Trim Scope or Request More\nResubmit After Revision" {class: warn_node}
+    }
+    w_budget_gate: "" {
+      class: flow_wrap
+      budget_gate: "Dept. Budget\nSufficient?" {class: decision_node}
+    }
     spacer_c4r2: "" {class: spacer}
 
-    start -> apply: {class: main_line}
-    apply -> dept_review: "Submit review" {class: main_line}
-    dept_review -> budget_gate: "Auto check" {class: main_line}
-    budget_gate -> budget_fix: "No: Insufficient" {class: loop_line}
-    budget_fix -> apply: "Return to adjust" {class: loop_line}
+    w_start.start -> w_apply.apply: {class: main_line}
+    w_apply.apply -> w_dept_review.dept_review: "Submit review" {class: main_line}
+    w_dept_review.dept_review -> w_budget_gate.budget_gate: "Auto check" {class: main_line}
+    w_budget_gate.budget_gate -> w_budget_fix.budget_fix: "No: Insufficient" {class: loop_line}
+    w_budget_fix.budget_fix -> w_apply.apply: "Return to adjust" {class: loop_line}
   }
 
   p2: "02 · Sourcing & Approval" {
@@ -366,7 +393,7 @@ flow: {
     pay_exec -> done: "Payment done" {class: pass_line}
   }
 
-  p1.budget_gate -> p2.sourcing: "Yes: To sourcing" {class: pass_line}
+  p1.w_budget_gate.budget_gate -> p2.sourcing: "Yes: To sourcing" {class: pass_line}
   p2.approve_gate -> p3.po_doc: "Yes: Issue PO" {class: pass_line}
   p3.qc_gate -> p4.reconcile: "Yes: Start settlement" {class: pass_line}
 }

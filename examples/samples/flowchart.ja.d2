@@ -43,6 +43,17 @@ classes: {
     }
   }
 
+  flow_wrap: {
+    label: ""
+    grid-columns: 1
+    grid-rows: 1
+    grid-gap: 0
+    style: {
+      fill: transparent
+      stroke-width: 0
+    }
+  }
+
   stage_1: {
     style: {
       fill: "#F1F5F9"
@@ -281,20 +292,35 @@ flow: {
     horizontal-gap: 188
     vertical-gap: 80
 
-    start: "開始 · 経費申請" {class: start_node}
+    w_start: "" {
+      class: flow_wrap
+      start: "開始 · 経費申請" {class: start_node}
+    }
     spacer_c1r2: "" {class: spacer}
-    apply: "経費精算申請書\n用途・金額・領収書" {class: step_node}
+    w_apply: "" {
+      class: flow_wrap
+      apply: "経費精算申請書\n用途・金額・領収書" {class: step_node}
+    }
     spacer_c2r2: "" {class: spacer}
-    dept_review: "上長による内容確認\n業務の必要性を審査" {class: step_node}
-    budget_fix: "予算に収まるよう\n申請内容を修正" {class: warn_node}
-    budget_gate: "部門予算は\n十分か?" {class: decision_node}
+    w_dept_review: "" {
+      class: flow_wrap
+      dept_review: "上長による内容確認\n業務の必要性を審査" {class: step_node}
+    }
+    w_budget_fix: "" {
+      class: flow_wrap
+      budget_fix: "予算に収まるよう\n申請内容を修正" {class: warn_node}
+    }
+    w_budget_gate: "" {
+      class: flow_wrap
+      budget_gate: "部門予算は\n十分か?" {class: decision_node}
+    }
     spacer_c4r2: "" {class: spacer}
 
-    start -> apply: {class: main_line}
-    apply -> dept_review: "上長へ提出" {class: main_line}
-    dept_review -> budget_gate: "予算照合" {class: main_line}
-    budget_gate -> budget_fix: "No: 予算不足" {class: loop_line}
-    budget_fix -> apply: "再申請" {class: loop_line}
+    w_start.start -> w_apply.apply: {class: main_line}
+    w_apply.apply -> w_dept_review.dept_review: "上長へ提出" {class: main_line}
+    w_dept_review.dept_review -> w_budget_gate.budget_gate: "予算照合" {class: main_line}
+    w_budget_gate.budget_gate -> w_budget_fix.budget_fix: "No: 予算不足" {class: loop_line}
+    w_budget_fix.budget_fix -> w_apply.apply: "再申請" {class: loop_line}
   }
 
   p2: "02 · 証憑審査と承認" {
@@ -347,7 +373,7 @@ flow: {
     pay_exec -> done: "振込完了" {class: pass_line}
   }
 
-  p1.budget_gate -> p2.receipt_check: "Yes: 証憑審査へ" {class: pass_line}
+  p1.w_budget_gate.budget_gate -> p2.receipt_check: "Yes: 証憑審査へ" {class: pass_line}
   p2.approve_gate -> p3.entry_doc: "Yes: 会計処理へ" {class: pass_line}
   p3.review_gate -> p4.reconcile: "Yes: 支払へ" {class: pass_line}
 }

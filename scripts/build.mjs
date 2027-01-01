@@ -1294,11 +1294,73 @@ function routeSwimlaneOrthogonal(diagram) {
   placeSwimlaneLabels(lanes, leaves, routes);
 }
 
+// Flowchart: stage 1 wraps each card in a transparent 1×1 zero-gap grid container (`flow_wrap`) so the outer
+// 4×2 grid no longer stretches cards to the row height (the decision diamond's 116px). D2 still pins the wrapper
+// to the cell and draws the leaf card at the cell top-left; center each card vertically inside its wrapper and
+// shift attached connection route endpoints so row-1 arrows stay horizontal.
+function centerFlowchartGridCards(diagram) {
+  const shapes = diagram.shapes || [];
+  const conns = diagram.connections || [];
+  const flow = shapes.find((shape) => (shape.classes || []).includes('stage_grid') && shape.id);
+  if (!flow || !flow.pos) return;
+  const wrappers = shapes.filter((shape) => (shape.classes || []).includes('flow_wrap') && shape.pos && shape.width && shape.height);
+  if (!wrappers.length) return;
+  const moved = new Map();
+  for (const wrap of wrappers) {
+    const cards = shapes.filter((shape) => {
+      if (!shape.id || !shape.id.startsWith(`${wrap.id}.`)) return false;
+      if (!shape.pos || !shape.width || !shape.height || shape.width <= 2) return false;
+      return !shapes.some((other) => other.id && other.id.startsWith(`${shape.id}.`));
+    });
+    for (const card of cards) {
+      const targetY = Math.round(wrap.pos.y + (wrap.height - card.height) / 2);
+      if (targetY !== card.pos.y) {
+        moved.set(card.id, { oldY: card.pos.y, height: card.height, width: card.width });
+        card.pos.y = targetY;
+      }
+    }
+  }
+  if (!moved.size) return;
+  const byId = new Map(shapes.map((shape) => [shape.id, shape]));
+  const endpointY = (point, shape, oldY, height, width) => {
+    const oldLeft = shape.pos.x;
+    const oldRight = oldLeft + width;
+    const oldTop = oldY;
+    const oldBottom = oldY + height;
+    const newTop = shape.pos.y;
+    const newBottom = shape.pos.y + shape.height;
+    const nearSide = Math.abs(point.x - oldLeft) <= 1 || Math.abs(point.x - oldRight) <= 1;
+    const nearTopBottom = Math.abs(point.y - oldTop) <= 1 || Math.abs(point.y - oldBottom) <= 1;
+    if (nearSide) return newTop + (newBottom - newTop) / 2;
+    if (nearTopBottom) return point.y <= oldTop + height / 2 ? newTop : newBottom;
+    return point.y + (shape.pos.y - oldY);
+  };
+  for (const c of conns) {
+    const srcInfo = moved.get(c.src);
+    const dstInfo = moved.get(c.dst);
+    if ((!srcInfo && !dstInfo) || !Array.isArray(c.route) || c.route.length < 2) continue;
+    const src = byId.get(c.src);
+    const dst = byId.get(c.dst);
+    if (!src || !dst || !src.pos || !dst.pos) continue;
+    const pts = c.route.map((point) => ({ x: point.x, y: point.y }));
+    const n = pts.length;
+    if (srcInfo) pts[0].y = endpointY(pts[0], src, srcInfo.oldY, srcInfo.height, srcInfo.width);
+    if (dstInfo) pts[n - 1].y = endpointY(pts[n - 1], dst, dstInfo.oldY, dstInfo.height, dstInfo.width);
+    const leadingHorizontal = n > 2 && Math.abs(pts[0].y - pts[1].y) <= 0.5;
+    const trailingHorizontal = n > 2 && Math.abs(pts[n - 1].y - pts[n - 2].y) <= 0.5;
+    if (leadingHorizontal && srcInfo) pts[1].y = pts[0].y;
+    if (trailingHorizontal && dstInfo) pts[n - 2].y = pts[n - 1].y;
+    c.route = pts;
+    delete c.isCurve;
+  }
+}
+
 // Flowchart: stages drift horizontally because tala spaces each stage independently. Group leaf cards whose
 // centers are within COLUMN_TOLERANCE across stages 2-4 into shared columns, snap each group to its median
 // center, then snap stage 1's columns to the first shared columns (stage 1 has the same left-side main columns:
-// start, first step, review/loop, decision). Move the cards horizontally and update attached connection routes.
-// Y coordinates stay untouched.
+// start, first step, review/loop, decision). Leaf cards inside flow_wrap grid cells are found recursively;
+// transparent spacers are ignored. Move the cards horizontally and update attached connection routes.
+// Y coordinates were already centered inside their cells by centerFlowchartGridCards.
 function alignFlowchartColumns(diagram) {
   const COLUMN_TOLERANCE = 80;
   const COLUMN_SNAP_TOLERANCE = 4;
@@ -1314,7 +1376,12 @@ function alignFlowchartColumns(diagram) {
     .filter((shape) => shape.pos && shape.width && shape.height)
     .sort((a, b) => a.pos.y - b.pos.y);
   if (stages.length < 2) return;
-  const leavesOf = (stage) => directChildren(stage.id).filter((shape) => shape.pos && shape.width && shape.height && shape.width > 2);
+  const leavesOf = (stage) => shapes.filter((shape) => {
+    if (!shape.id || !shape.id.startsWith(`${stage.id}.`)) return false;
+    if (!shape.pos || !shape.width || !shape.height || shape.width <= 2) return false;
+    if ((shape.classes || []).includes('spacer')) return false;
+    return !shapes.some((other) => other.id && other.id.startsWith(`${shape.id}.`));
+  });
   const leaves = stages.slice(1).flatMap(leavesOf);
   if (!leaves.length) return;
   const entries = leaves.map((shape) => ({ shape, center: shape.pos.x + shape.width / 2 }));
@@ -1420,9 +1487,7 @@ function routeFlowchartStageLinks(diagram) {
     .sort((a, b) => a.pos.y - b.pos.y);
   if (stages.length < 2) return;
   const [p1, p2] = stages;
-  const inStage = (id, stage) => typeof id === 'string'
-    && id.startsWith(`${stage.id}.`)
-    && !id.slice(stage.id.length + 1).includes('.');
+  const inStage = (id, stage) => typeof id === 'string' && id.startsWith(`${stage.id}.`);
   const byId = new Map(shapes.map((shape) => [shape.id, shape]));
   for (const c of conns) {
     if (!inStage(c.src, p1) || !inStage(c.dst, p2)) continue;
@@ -1795,6 +1860,7 @@ try {
   rebuildLeftToRightRoutes(diagram);
   alignLayeredRows(diagram);
   routeSwimlaneOrthogonal(diagram);
+  centerFlowchartGridCards(diagram);
   alignFlowchartColumns(diagram);
   routeFlowchartStageLinks(diagram);
   const crowded = crowdedLabels(diagram);
@@ -1807,8 +1873,10 @@ try {
   // apart with CSS; group classes are base64 of the shape ID, so list container group classes and give
   // containers a lighter border when the border style changes.
   const shapeIds = (diagram.shapes || []).map((shape) => shape.id).filter(Boolean);
+  const shapesById = new Map((diagram.shapes || []).filter((shape) => shape.id).map((shape) => [shape.id, shape]));
   const containers = shapeIds
     .filter((id) => shapeIds.some((other) => other.startsWith(`${id}.`)))
+    .filter((id) => !((shapesById.get(id)?.classes || []).includes('flow_wrap')))
     .map((id) => Buffer.from(id).toString('base64'));
   const captions = diagram.config?.data || {};
   const title = String(diagram.config?.title || path.basename(inputPath, path.extname(inputPath)));
@@ -1828,6 +1896,7 @@ try {
     rebuildLeftToRightRoutes(compiled.diagram);
     alignLayeredRows(compiled.diagram);
     routeSwimlaneOrthogonal(compiled.diagram);
+    centerFlowchartGridCards(compiled.diagram);
     alignFlowchartColumns(compiled.diagram);
     routeFlowchartStageLinks(compiled.diagram);
     // Exported SVG / PNG are always static; animation exists only when the page switches to animated mode and in the animated SVG.

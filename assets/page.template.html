@@ -1962,7 +1962,7 @@
       const groupClasses = [...(group.classList || [])];
       // The in-diagram title markdown block and sequence phase backgrounds are structural, not cards:
       // border presets must not turn them into dark glows, white boxes or borderless frames.
-      if (groupClasses.some((name) => titleClasses.has(name)) || groupClasses.includes('seq_group')) continue;
+      if (groupClasses.some((name) => titleClasses.has(name)) || groupClasses.includes('seq_group') || groupClasses.includes('flow_wrap')) continue;
       // Sequence participant headers may carry activation children and therefore appear in data.containers;
       // they are still cards and must receive the node preset uniformly.
       const isSeqCard = groupClasses.some((name) => /^seq_(?:caller|purple|rose|orange|green|teal|slate)$/.test(name));
@@ -3499,7 +3499,7 @@
       const probeShape = [...svg.querySelectorAll('g.shape')]
         .find((s) => {
           const classes = [...s.parentNode.classList];
-          if (classes.some((c) => containerSet.has(c) || titleProbeClasses.has(c) || c === 'seq_group')) return false;
+          if (classes.some((c) => containerSet.has(c) || titleProbeClasses.has(c) || c === 'seq_group' || c === 'flow_wrap')) return false;
           return [...s.children].some(isPrim);
         });
       const probeEl = probeShape && [...probeShape.children].find(isPrim);
