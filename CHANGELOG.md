@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.3] - 2027-01-01
+
+### Fixed
+
+- Flowchart template stage 1 no longer stretches its cards to the grid row height: every card is wrapped in a transparent `flow_wrap` 1×1 zero-gap grid container, preserving its natural height (`step_node` 78, `start_node` 64, `warn_node` 76; only the decision diamond stays 116) while keeping the 4×2 layout and cross-stage column alignment. `build.mjs` vertically centers the wrapped cards and adjusts attached connection routes (`centerFlowchartGridCards`), finds leaf cards recursively while ignoring spacers (`alignFlowchartColumns`), and accepts nested card paths for the stage-1 → stage-2 route (`routeFlowchartStageLinks`). Page border presets and the self-test now skip `flow_wrap` containers, and `docs/samples/flowchart.html`, sample images, the Japanese example, and docs were updated accordingly.
+
 ## [0.3.2] - 2026-12-31
 
 ### Added
