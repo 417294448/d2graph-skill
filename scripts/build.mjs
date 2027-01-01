@@ -1473,6 +1473,9 @@ function alignFlowchartColumns(diagram) {
 // Flowchart: the pass link from stage 1 to stage 2 runs right -> down -> left -> down so it leaves the stage-1
 // decision from its right vertex, follows the stage's right margin, crosses the gap between the two stages and
 // drops into the stage-2 entry card from above (tala otherwise wraps the link up and around the stage top).
+// If stage 2's entry card has an outgoing route that exits through its top edge (tala does this when a stage-2
+// back-loop offsets the entry card below the main row), a top entry would overlap that route; in that case
+// enter through the entry card's left edge instead, running down stage 2's left margin to the card center.
 function routeFlowchartStageLinks(diagram) {
   const shapes = diagram.shapes || [];
   const conns = diagram.connections || [];
@@ -1497,11 +1500,92 @@ function routeFlowchartStageLinks(diagram) {
     const start = { x: src.pos.x + src.width, y: Math.round(src.pos.y + src.height / 2) };
     const corridorX = Math.round(p1.pos.x + p1.width - 36);
     const laneY = Math.round((p1.pos.y + p1.height + p2.pos.y) / 2);
+    const entryHasTopOutgoing = conns.some((other) => {
+      if (other === c || other.src !== c.dst || !Array.isArray(other.route) || other.route.length < 2) return false;
+      const first = other.route[0];
+      const second = other.route[1];
+      return Math.abs(first.y - dst.pos.y) <= 2 && second.y < first.y - 1;
+    });
+    if (entryHasTopOutgoing) {
+      const marginX = Math.round(Math.max(p2.pos.x + 16, dst.pos.x - 28));
+      const entryY = Math.round(dst.pos.y + dst.height / 2);
+      c.route = [
+        start,
+        { x: corridorX, y: start.y },
+        { x: corridorX, y: laneY },
+        { x: marginX, y: laneY },
+        { x: marginX, y: entryY },
+        { x: dst.pos.x, y: entryY },
+      ];
+    } else {
+      const endX = Math.round(dst.pos.x + dst.width / 2);
+      const endY = Math.round(dst.pos.y);
+      c.route = [
+        start,
+        { x: corridorX, y: start.y },
+        { x: corridorX, y: laneY },
+        { x: endX, y: laneY },
+        { x: endX, y: endY },
+      ];
+    }
+    delete c.isCurve;
+  }
+  // Later consecutive stage links are left as tala routes unless they cross another inter-stage link (for example
+  // a stage-2 back-loop can make tala wrap the stage-2 → stage-3 route over the gap above stage 2 and across
+  // the stage-1 → stage-2 corridor). In that case reroute the link orthogonally: leave the source top edge,
+  // take a shelf above the source row to the stage's right margin, drop to the gap before the next stage, run
+  // left along that gap, then enter the target top edge.
+  const stageIndexOf = (id) => stages.findIndex((stage) => inStage(id, stage));
+  const links = conns.filter((c) => {
+    if (!Array.isArray(c.route) || c.route.length < 2) return false;
+    const si = stageIndexOf(c.src);
+    return si >= 0 && stageIndexOf(c.dst) === si + 1;
+  });
+  const EPS = 0.5;
+  const cross = (a, b, p) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+  const onSegment = (a, b, p) => p.x >= Math.min(a.x, b.x) - EPS && p.x <= Math.max(a.x, b.x) + EPS
+    && p.y >= Math.min(a.y, b.y) - EPS && p.y <= Math.max(a.y, b.y) + EPS;
+  const segmentsIntersect = (a, b, c, d) => {
+    const d1 = cross(a, b, c);
+    const d2 = cross(a, b, d);
+    const d3 = cross(c, d, a);
+    const d4 = cross(c, d, b);
+    if (((d1 > EPS && d2 < -EPS) || (d1 < -EPS && d2 > EPS))
+      && ((d3 > EPS && d4 < -EPS) || (d3 < -EPS && d4 > EPS))) return true;
+    if (Math.abs(d1) <= EPS && onSegment(a, b, c)) return true;
+    if (Math.abs(d2) <= EPS && onSegment(a, b, d)) return true;
+    if (Math.abs(d3) <= EPS && onSegment(c, d, a)) return true;
+    if (Math.abs(d4) <= EPS && onSegment(c, d, b)) return true;
+    return false;
+  };
+  const routesIntersect = (ra, rb) => {
+    for (let i = 1; i < ra.length; i += 1) {
+      for (let j = 1; j < rb.length; j += 1) {
+        if (segmentsIntersect(ra[i - 1], ra[i], rb[j - 1], rb[j])) return true;
+      }
+    }
+    return false;
+  };
+  for (const c of links) {
+    const si = stageIndexOf(c.src);
+    if (si === 0) continue;
+    if (!links.some((other) => other !== c && routesIntersect(c.route, other.route))) continue;
+    const src = byId.get(c.src);
+    const dst = byId.get(c.dst);
+    if (!src?.pos || !src.width || !src.height || !dst?.pos || !dst.width || !dst.height) continue;
+    const stage = stages[si];
+    const next = stages[si + 1];
+    const startX = Math.round(src.pos.x + src.width / 2);
+    const startY = Math.round(src.pos.y);
+    const shelfY = Math.round(Math.max(stage.pos.y + 24, src.pos.y - 20));
+    const corridorX = Math.round(stage.pos.x + stage.width - 20);
+    const laneY = Math.round((stage.pos.y + stage.height + next.pos.y) / 2);
     const endX = Math.round(dst.pos.x + dst.width / 2);
     const endY = Math.round(dst.pos.y);
     c.route = [
-      start,
-      { x: corridorX, y: start.y },
+      { x: startX, y: startY },
+      { x: startX, y: shelfY },
+      { x: corridorX, y: shelfY },
       { x: corridorX, y: laneY },
       { x: endX, y: laneY },
       { x: endX, y: endY },

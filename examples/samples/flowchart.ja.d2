@@ -80,7 +80,6 @@ classes: {
   }
 
   stage_3: {
-    direction: right
     style: {
       fill: "#F0FDFA"
       stroke: "#99F6E4"
@@ -93,7 +92,6 @@ classes: {
   }
 
   stage_4: {
-    direction: right
     style: {
       fill: "#FFFBEB"
       stroke: "#FDE68A"
@@ -343,37 +341,81 @@ flow: {
 
   p3: "03 · 会計処理と支払準備" {
     class: stage_3
+    grid-columns: 4
+    grid-rows: 2
+    horizontal-gap: 130
+    vertical-gap: 80
 
-    entry_doc: "仕訳伝票を作成\n勘定科目を設定" {class: doc_node}
-    pay_register: "支払予定に登録\n振込先を確認" {class: step_node; style.stroke: "#0D9488"}
-    acc_review: "証憑と税区分を確認\n不備がないか点検" {class: step_node; style.stroke: "#0D9488"}
-    review_gate: "経理チェックで\n問題なし?" {class: decision_node}
-    fix_handle: "不足書類の提出を依頼\n再提出を待つ" {class: warn_node}
+    w_entry_doc: "" {
+      class: flow_wrap
+      entry_doc: "仕訳伝票を作成\n勘定科目を設定" {class: doc_node}
+    }
+    spacer_c1r2: "" {class: spacer}
+    w_pay_register: "" {
+      class: flow_wrap
+      pay_register: "支払予定に登録\n振込先を確認" {class: step_node; style.stroke: "#0D9488"}
+    }
+    spacer_c2r2: "" {class: spacer}
+    w_acc_review: "" {
+      class: flow_wrap
+      acc_review: "証憑と税区分を確認\n不備がないか点検" {class: step_node; style.stroke: "#0D9488"}
+    }
+    w_fix_handle: "" {
+      class: flow_wrap
+      fix_handle: "不足書類の提出を依頼\n再提出を待つ" {class: warn_node}
+    }
+    w_review_gate: "" {
+      class: flow_wrap
+      review_gate: "経理チェックで\n問題なし?" {class: decision_node}
+    }
+    spacer_c4r2: "" {class: spacer}
 
-    entry_doc -> pay_register: "仕訳を起票" {class: main_line}
-    pay_register -> acc_review: "支払連携" {class: main_line}
-    acc_review -> review_gate: "照合開始" {class: main_line}
-    review_gate -> fix_handle: "No: 不備あり" {class: loop_line}
-    fix_handle -> acc_review: "修正して再確認" {class: loop_line}
+    w_entry_doc.entry_doc -> w_pay_register.pay_register: "仕訳を起票" {class: main_line}
+    w_pay_register.pay_register -> w_acc_review.acc_review: "支払連携" {class: main_line}
+    w_acc_review.acc_review -> w_review_gate.review_gate: "照合開始" {class: main_line}
+    w_review_gate.review_gate -> w_fix_handle.fix_handle: "No: 不備あり" {class: loop_line}
+    w_fix_handle.fix_handle -> w_acc_review.acc_review: "修正して再確認" {class: loop_line}
   }
 
   p4: "04 · 支払実行と記録保管" {
     class: stage_4
+    grid-columns: 4
+    grid-rows: 2
+    horizontal-gap: 130
+    vertical-gap: 80
 
-    reconcile: "三者照合\n申請・証憑・仕訳" {class: core_node}
-    match_gate: "照合結果は\n一致した?" {class: decision_node}
-    dispute: "差異を調査\n追加書類を依頼" {class: warn_node}
-    pay_exec: "経費を振込で支払\nオンラインバンキングで決済" {class: step_node; style.stroke: "#059669"}
-    done: "記録保管 · 完了" {class: end_node}
+    w_reconcile: "" {
+      class: flow_wrap
+      reconcile: "三者照合\n申請・証憑・仕訳" {class: core_node}
+    }
+    w_dispute: "" {
+      class: flow_wrap
+      dispute: "差異を調査\n追加書類を依頼" {class: warn_node}
+    }
+    w_match_gate: "" {
+      class: flow_wrap
+      match_gate: "照合結果は\n一致した?" {class: decision_node}
+    }
+    spacer_c2r2: "" {class: spacer}
+    w_pay_exec: "" {
+      class: flow_wrap
+      pay_exec: "経費を振込で支払\nオンラインバンキングで決済" {class: step_node; style.stroke: "#059669"}
+    }
+    spacer_c3r2: "" {class: spacer}
+    w_done: "" {
+      class: flow_wrap
+      done: "記録保管 · 完了" {class: end_node}
+    }
+    spacer_c4r2: "" {class: spacer}
 
-    reconcile -> match_gate: "経理が確認" {class: main_line}
-    match_gate -> dispute: "No: 差異あり" {class: loop_line}
-    dispute -> reconcile: "再確認" {class: loop_line}
-    match_gate -> pay_exec: "Yes: 一致" {class: pass_line}
-    pay_exec -> done: "振込完了" {class: pass_line}
+    w_reconcile.reconcile -> w_match_gate.match_gate: "経理が確認" {class: main_line}
+    w_match_gate.match_gate -> w_dispute.dispute: "No: 差異あり" {class: loop_line}
+    w_dispute.dispute -> w_reconcile.reconcile: "再確認" {class: loop_line}
+    w_match_gate.match_gate -> w_pay_exec.pay_exec: "Yes: 一致" {class: pass_line}
+    w_pay_exec.pay_exec -> w_done.done: "振込完了" {class: pass_line}
   }
 
   p1.w_budget_gate.budget_gate -> p2.receipt_check: "Yes: 証憑審査へ" {class: pass_line}
-  p2.approve_gate -> p3.entry_doc: "Yes: 会計処理へ" {class: pass_line}
-  p3.review_gate -> p4.reconcile: "Yes: 支払へ" {class: pass_line}
+  p2.approve_gate -> p3.w_entry_doc.entry_doc: "Yes: 会計処理へ" {class: pass_line}
+  p3.w_review_gate.review_gate -> p4.w_reconcile.reconcile: "Yes: 支払へ" {class: pass_line}
 }
